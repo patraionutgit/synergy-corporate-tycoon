@@ -3,6 +3,8 @@ import { Toasts } from './components/basics';
 import { TabBar } from './components/TabBar';
 import { Office } from './screens/Office';
 import { OkrsScreen } from './screens/Okrs';
+import { CoworkersScreen } from './screens/Coworkers';
+import { CardDetailModal, HeadhuntModal, PackModal, RecruitModal } from './modals/CoworkerModals';
 import { JobHopModal, ReviewModal } from './modals/ReviewModal';
 import { BoostModal, EventToast, UpgradeGenModal, WelcomeModal } from './modals/OfficeModals';
 
@@ -26,6 +28,14 @@ function Modals() {
       return <ReviewModal />;
     case 'jobhop':
       return <JobHopModal />;
+    case 'card':
+      return <CardDetailModal id={modal.id} />;
+    case 'recruit':
+      return <RecruitModal />;
+    case 'pack':
+      return <PackModal cards={modal.cards} />;
+    case 'headhunt':
+      return <HeadhuntModal />;
     case 'welcome':
       return <WelcomeModal report={modal.report} />;
     default:
@@ -38,7 +48,7 @@ function Game() {
   const reduced = useGame((s) => s.settings.reducedMotion);
   return (
     <div className={`app ${reduced ? 'reduce-motion' : ''}`}>
-      {screen === 'office' ? <Office /> : screen === 'okrs' ? <OkrsScreen /> : <Placeholder name={screen.toUpperCase()} />}
+      {screen === 'office' ? <Office /> : screen === 'okrs' ? <OkrsScreen /> : screen === 'coworkers' ? <CoworkersScreen /> : <Placeholder name={screen.toUpperCase()} />}
       <EventToast />
       <TabBar />
       <Modals />
