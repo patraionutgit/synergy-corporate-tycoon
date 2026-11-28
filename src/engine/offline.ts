@@ -2,7 +2,7 @@ import { BALANCE } from '../content/balance';
 import { DEPT_IDS, TIER_COUNT, type DeptId } from '../content/departments';
 import { D, Decimal, ZERO } from './decimal';
 import { computeMods, type Mods } from './modifiers';
-import { assistantActive, assistantIntervalSec, present } from './present';
+import { assistantActive, assistantIntervalSec, assistantReserve, present } from './present';
 import { cycleSec, outputPerUnit } from './production';
 import { isDeptUnlocked, perDept } from './state';
 import type { GameState } from './types';
@@ -83,7 +83,7 @@ export function applyOffline(state: GameState, elapsedMs: number): OfflineReport
   for (let i = 0; i < chunks; i++) {
     const p = advanceContinuous(state, baseMods, step, rateMult);
     for (const d of DEPT_IDS) produced[d] = produced[d].add(p[d]);
-    if (auto) for (const d of DEPT_IDS) present(state, d, baseMods, undefined, true, true);
+    if (auto) for (const d of DEPT_IDS) present(state, d, baseMods, undefined, true, true, assistantReserve(state, d, baseMods));
   }
 
   state.time += away * 1000;

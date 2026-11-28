@@ -26,6 +26,8 @@ export const BALANCE = {
   assistantBaseIntervalSec: 10,
   assistantIntervalPerRank: 0.85,
   assistantMinIntervalSec: 3,
+  /** The assistant keeps enough stock to hire this many units that cost the resource. */
+  assistantReserveUnits: 5,
 
   /** Starting kit after every reset (promotion or job-hop). */
   startVis: 20,

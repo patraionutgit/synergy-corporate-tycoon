@@ -91,7 +91,7 @@ const TABLE: Row[][] = [
     ['present', 'strategy', 40, 'okr.presentStrategy'],
     ['own', 'controlling', 4, 10, 'okr.centersOfExcellence'],
     ['produce', 'strategy', 1e10, 'okr.slidesProduced'],
-    ['openPacks', 3, 'okr.openPacks'],
+    ['openPacks', 2, 'okr.openPacks'],
     ['own', 'strategy', 4, 3, 'okr.hireBigFour'],
     ['events', 4, 'okr.events'],
     ['bigPresent', 1e9, 'okr.bigPresent'],
@@ -118,7 +118,7 @@ const TABLE: Row[][] = [
     ['produce', 'meetings', 1e9, 'okr.meetingHours'],
     ['own', 'meetings', 4, 5, 'okr.offsites'],
     ['produce', 'strategy', 1e16, 'okr.slidesProduced'],
-    ['openPacks', 5, 'okr.openPacks'],
+    ['openPacks', 3, 'okr.openPacks'],
     ['produce', 'kitchen', 1e18, 'okr.coffeesBefore9'],
     ['own', 'strategy', 4, 25, 'okr.hireBigFour'],
     ['events', 8, 'okr.events'],
@@ -133,7 +133,7 @@ const TABLE: Row[][] = [
     ['produce', 'controlling', 1e21, 'okr.fileReports'],
     ['own', 'meetings', 4, 25, 'okr.offsites'],
     ['produce', 'comms', 1e24, 'okr.sendEmails'],
-    ['openPacks', 8, 'okr.openPacks'],
+    ['openPacks', 3, 'okr.openPacks'],
     ['produce', 'meetings', 1e14, 'okr.meetingHours'],
     ['own', 'comms', 5, 25, 'okr.employDirectors'],
     ['events', 10, 'okr.events'],
@@ -150,7 +150,7 @@ const TABLE: Row[][] = [
     ['produce', 'kitchen', 1e27, 'okr.coffeesBefore9'],
     ['own', 'controlling', 5, 25, 'okr.offshore'],
     ['produce', 'meetings', 1e19, 'okr.meetingHours'],
-    ['openPacks', 10, 'okr.openPacks'],
+    ['openPacks', 4, 'okr.openPacks'],
     ['events', 12, 'okr.events'],
     ['genUpgrades', 45, 'okr.genUpgrades'],
     ['present', null, 2_000, 'okr.presentTimes'],
@@ -165,7 +165,7 @@ const TABLE: Row[][] = [
     ['produce', 'meetings', 1e25, 'okr.meetingHours'],
     ['own', 'strategy', 5, 25, 'okr.transformationOffice'],
     ['produce', 'controlling', 1e33, 'okr.fileReports'],
-    ['openPacks', 12, 'okr.openPacks'],
+    ['openPacks', 4, 'okr.openPacks'],
     ['produce', 'strategy', 1e32, 'okr.slidesProduced'],
     ['own', 'comms', 5, 100, 'okr.employDirectors'],
     ['events', 15, 'okr.events'],
@@ -182,7 +182,7 @@ const TABLE: Row[][] = [
     ['produce', 'comms', 1e40, 'okr.sendEmails'],
     ['own', 'controlling', 5, 100, 'okr.offshore'],
     ['produce', 'meetings', 1e32, 'okr.meetingHours'],
-    ['openPacks', 15, 'okr.openPacks'],
+    ['openPacks', 5, 'okr.openPacks'],
     ['produce', 'strategy', 1e40, 'okr.slidesProduced'],
     ['own', 'strategy', 5, 100, 'okr.transformationOffice'],
     ['events', 18, 'okr.events'],
@@ -200,7 +200,7 @@ const TABLE: Row[][] = [
     ['produce', 'comms', 1e50, 'okr.sendEmails'],
     ['own', 'comms', 5, 500, 'okr.employDirectors'],
     ['produce', 'meetings', 1e40, 'okr.meetingHours'],
-    ['openPacks', 20, 'okr.openPacks'],
+    ['openPacks', 5, 'okr.openPacks'],
     ['produce', 'strategy', 1e50, 'okr.slidesProduced'],
     ['own', 'strategy', 5, 500, 'okr.transformationOffice'],
     ['events', 20, 'okr.events'],
@@ -215,6 +215,33 @@ const TABLE: Row[][] = [
     ['earnVis', 1e42, 'okr.earnVis'],
   ],
 ];
+
+/**
+ * Balancing knobs per rank (index = rank): multiply amount targets (produce,
+ * earnVis, bigPresent) and unit-count targets (own). Tune with .
+ */
+export const AMOUNT_SCALE = [4, 1e4, 2e7, 5e10, 1e12, 3e12, 1e12, 1e12, 1e12, 1e12, 1e12, 1e12];
+export const COUNT_SCALE = [2, 3, 4, 6, 8, 6, 6, 6, 6, 6, 6, 6];
+
+function scaleGoal(goal: OkrGoal, rank: number): OkrGoal {
+  const a = AMOUNT_SCALE[rank] ?? 1;
+  const c = COUNT_SCALE[rank] ?? 1;
+  switch (goal.type) {
+    case 'produce':
+    case 'earnVis':
+    case 'bigPresent':
+      return { ...goal, amount: niceRound(goal.amount * a) };
+    case 'own':
+      return { ...goal, count: Math.max(1, Math.round(goal.count * c)) };
+    default:
+      return goal;
+  }
+}
+
+/** Rounds to 2 significant digits so titles read "Send 25B Emails", not "Send 24.7B". */
+function niceRound(n: number): number {
+  return n < 100 ? Math.round(n) : Number(n.toPrecision(2));
+}
 
 function toGoal(r: Row): { goal: OkrGoal; titleKey: string } {
   switch (r[0]) {
@@ -245,7 +272,10 @@ function rewardFor(rank: number, index: number): OkrReward {
 }
 
 export const OKRS: OkrConfig[][] = TABLE.map((rows, rank) =>
-  rows.map((row, i) => ({ id: `r${rank}_${i}`, rank, ...toGoal(row), reward: rewardFor(rank, i) })),
+  rows.map((row, i) => {
+    const { goal, titleKey } = toGoal(row);
+    return { id: `r${rank}_${i}`, rank, titleKey, goal: scaleGoal(goal, rank), reward: rewardFor(rank, i) };
+  }),
 );
 
 export const ACTIVE_OKR_SLOTS = 3;

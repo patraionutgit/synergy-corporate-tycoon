@@ -5,6 +5,7 @@ import { OKRS } from '../src/content/okrs';
 import {
   D,
   advance,
+  assistantReserve,
   buy,
   claimOkr,
   computeMods,
@@ -147,6 +148,20 @@ describe('presenting work', () => {
     expect(present(s, 'comms', mods).toNumber()).toBe(0); // cooldown
     advance(s, 3000);
     expect(present(s, 'comms', computeMods(s)).toNumber()).toBeGreaterThan(0);
+  });
+
+  it('assistant keeps a reserve for cross-department hires the player is about to buy', () => {
+    const s = fresh();
+    s.rank = 1;
+    s.depts.comms.gens[2].owned = D(1); // owns a Team Lead, so a Manager (needs Coffee) is next
+    s.depts.kitchen.resource = D(1e6);
+    const mods = computeMods(s);
+    const keep = assistantReserve(s, 'kitchen', mods);
+    expect(keep.toNumber()).toBe(DEPARTMENTS.comms.tiers[3].cross!.amount * BALANCE.assistantReserveUnits);
+    present(s, 'kitchen', mods, undefined, true, false, keep);
+    expect(s.depts.kitchen.resource.toNumber()).toBe(keep.toNumber());
+    // No reserve while nobody is close to needing the resource.
+    expect(assistantReserve(fresh(), 'kitchen', computeMods(fresh())).toNumber()).toBe(0);
   });
 
   it('executive assistant auto-presents after promotion', () => {

@@ -33,3 +33,10 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 
 ## Saves
 - Save format version 2. Version 1 is the pre-release layout and exists so the migration path is tested from day one.
+
+## Balancing (from `npm run sim`)
+- OKR targets are written per rank in `okrs.ts` and multiplied by `AMOUNT_SCALE` / `COUNT_SCALE` (per rank) so the whole curve can be tuned with two arrays.
+- Simulated results (seed 1234): first promotion after ~8 min of non-stop optimal tapping, which is 10–15 min for a real first-time player reading the tutorial. Manager after **~2.5 days** for "10 minutes of play every 2 hours", ~1 day for non-stop play.
+- After Manager the ranks take several days each on purpose; job-hopping (Endorsements) is the intended accelerator from there.
+- The sim exposed a design issue: the Executive Assistant presented every department, so resources needed for cross-department hires never accumulated. The assistant now keeps a reserve (5 units' worth) of any resource needed by a tier the player is about to buy. Manual presenting still uses the whole stock.
+- Office events (one per 3–5 min of active play) gate the "Survive N office events" OKRs; that is intended, it rewards coming back.

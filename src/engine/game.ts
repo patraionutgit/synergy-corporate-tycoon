@@ -3,7 +3,7 @@ import { DEPT_IDS } from '../content/departments';
 import { stepEvents } from './events';
 import { computeMods, type Mods } from './modifiers';
 import { checkOkrs } from './okrs';
-import { assistantActive, assistantIntervalSec, canPresent, present, presentCooldownSec } from './present';
+import { assistantActive, assistantIntervalSec, assistantReserve, canPresent, present, presentCooldownSec } from './present';
 import { stepProduction } from './production';
 import { isDeptUnlocked } from './state';
 import type { GameEvent, GameState } from './types';
@@ -29,7 +29,8 @@ export function tick(state: GameState, dtMs: number = BALANCE.tickMs, out?: Game
     if (!auto && !automated) continue;
     ds.assistantTimer -= dt;
     if (ds.assistantTimer <= 0 && canPresent(state, dept)) {
-      present(state, dept, mods, out, true);
+      // Python Intern automation presents everything; the assistant keeps a reserve.
+      present(state, dept, mods, out, true, false, automated ? undefined : assistantReserve(state, dept, mods));
       ds.assistantTimer = automated ? presentCooldownSec(dept, mods) : interval;
     }
   }

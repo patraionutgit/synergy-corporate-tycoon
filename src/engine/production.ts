@@ -84,7 +84,7 @@ export function maxAffordable(state: GameState, dept: DeptId, tier: number, mods
 export type BuyAmount = 1 | 10 | 'max';
 
 /** Buys up to `amount` units; returns how many were bought (0 if unaffordable). */
-export function buy(state: GameState, dept: DeptId, tier: number, amount: BuyAmount, mods: Mods): Decimal {
+export function buy(state: GameState, dept: DeptId, tier: number, amount: BuyAmount | Decimal, mods: Mods): Decimal {
   const max = maxAffordable(state, dept, tier, mods);
   const n = amount === 'max' ? max : dmin(max, D(amount));
   if (n.lte(0)) return ZERO;

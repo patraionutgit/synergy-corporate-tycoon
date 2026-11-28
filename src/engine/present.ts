@@ -32,7 +32,27 @@ export function addVis(state: GameState, amount: Decimal): void {
   state.life.careerVis = state.life.careerVis.add(amount);
 }
 
-/** Converts the department's whole stock into Visibility. */
+/**
+ * How much of a department's stock the Executive Assistant leaves alone: enough
+ * to hire a few units of every tier elsewhere that costs this resource and that
+ * the player is about to buy (owns the tier below it). Manual presenting always
+ * uses the whole stock.
+ */
+export function assistantReserve(state: GameState, dept: DeptId, mods: Mods): Decimal {
+  let reserve = ZERO;
+  for (const other of DEPT_IDS) {
+    if (!isDeptUnlocked(state, other)) continue;
+    DEPARTMENTS[other].tiers.forEach((t, i) => {
+      const reachable = i > 0 && state.depts[other].gens[i - 1].owned.gt(0);
+      if (t.cross?.dept === dept && state.rank >= t.unlockRank && reachable) {
+        reserve = reserve.add(t.cross.amount * mods.cost[other] * BALANCE.assistantReserveUnits);
+      }
+    });
+  }
+  return reserve;
+}
+
+/** Converts the department's stock (minus `keep`) into Visibility. */
 export function present(
   state: GameState,
   dept: DeptId,
@@ -40,12 +60,14 @@ export function present(
   out?: GameEvent[],
   auto = false,
   ignoreCooldown = false,
+  keep: Decimal = ZERO,
 ): Decimal {
   const ds = state.depts[dept];
-  if (!isDeptUnlocked(state, dept) || ds.resource.lte(0)) return ZERO;
+  if (!isDeptUnlocked(state, dept) || ds.resource.lte(keep)) return ZERO;
   if (!ignoreCooldown && ds.presentCooldown > 0) return ZERO;
-  const gain = presentGain(state, dept, mods);
-  ds.resource = ZERO;
+  const used = ds.resource.sub(keep);
+  const gain = presentValue(used, dept, mods);
+  ds.resource = keep;
   ds.presentCooldown = presentCooldownSec(dept, mods);
   addVis(state, gain);
   state.stats.presents[dept] += 1;

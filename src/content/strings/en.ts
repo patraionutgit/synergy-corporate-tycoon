@@ -164,7 +164,7 @@ export const en = {
     sendEmails: 'Send {n} Emails',
     employSeniors: 'Employ {n} Seniors',
     earnVis: 'Earn {n} Visibility',
-    launchProgram: 'Launch {n} Internship Program',
+    launchProgram: 'Launch {n} Internship Programs',
     meetingAboutMeetings: 'Hold a Meeting About Meetings',
     hireAnalysts: 'Hire {n} Analysts',
     employTeamLeads: 'Employ {n} Team Leads',
