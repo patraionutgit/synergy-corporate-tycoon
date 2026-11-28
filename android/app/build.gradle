@@ -1,5 +1,11 @@
 apply plugin: 'com.android.application'
 
+// Release signing comes from environment variables, never from files in git:
+//   SYNERGY_KEYSTORE_PATH, SYNERGY_KEYSTORE_PASSWORD, SYNERGY_KEY_ALIAS, SYNERGY_KEY_PASSWORD
+// Version: SYNERGY_VERSION_CODE (integer, must grow with every upload), SYNERGY_VERSION_NAME.
+def env = System.getenv()
+def releaseKeystore = env['SYNERGY_KEYSTORE_PATH']
+
 android {
     namespace "com.yourstudio.synergy"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +13,8 @@ android {
         applicationId "com.yourstudio.synergy"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode((env['SYNERGY_VERSION_CODE'] ?: '1') as Integer)
+        versionName(env['SYNERGY_VERSION_NAME'] ?: '0.1.0')
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         androidResources {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +22,21 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (releaseKeystore) {
+                storeFile file(releaseKeystore)
+                storePassword env['SYNERGY_KEYSTORE_PASSWORD']
+                keyAlias env['SYNERGY_KEY_ALIAS']
+                keyPassword env['SYNERGY_KEY_PASSWORD']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (releaseKeystore) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

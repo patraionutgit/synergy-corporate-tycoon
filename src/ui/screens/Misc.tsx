@@ -11,7 +11,8 @@ import { liveEventStartsIn, shopGiftIn } from '../components/TabBar';
 import { useNow } from '../hooks';
 import { rankName } from '../helpers';
 
-export const PRIVACY_URL = 'https://example.com/synergy/privacy';
+/** Bundled copy of the privacy policy (also host it publicly for the Play listing). */
+export const PRIVACY_URL = './privacy.html';
 export const APP_VERSION = '0.1.0';
 
 function ScreenHeader({ title, bg = 'var(--topbar)' }: { title: string; bg?: string }) {
@@ -172,6 +173,7 @@ export function SettingsScreen() {
   const openModal = useGameStore((s) => s.openModal);
   const [confirm, setConfirm] = useState(false);
   const [credits, setCredits] = useState(false);
+  const [privacy, setPrivacy] = useState(false);
   const [promotions, hops, presents, vis] = life.split('|');
 
   return (
@@ -232,7 +234,7 @@ export function SettingsScreen() {
         <ChunkyButton tone="blue" onClick={() => setCredits(true)}>
           {t('settings.credits')}
         </ChunkyButton>
-        <ChunkyButton tone="blue" onClick={() => window.open(PRIVACY_URL, '_blank')}>
+        <ChunkyButton tone="blue" onClick={() => setPrivacy(true)}>
           {t('settings.privacy')}
         </ChunkyButton>
         <ChunkyButton tone="red" onClick={() => setConfirm(true)}>
@@ -255,6 +257,11 @@ export function SettingsScreen() {
           <ChunkyButton tone="dark" onClick={() => setConfirm(false)}>
             {t('common.cancel')}
           </ChunkyButton>
+        </Modal>
+      )}
+      {privacy && (
+        <Modal title={t('settings.privacy')} onClose={() => setPrivacy(false)} bodyStyle={{ padding: 0 }}>
+          <iframe title={t('settings.privacy')} src={PRIVACY_URL} style={{ width: '100%', height: '60vh', border: 0, background: '#fff' }} />
         </Modal>
       )}
       {credits && (

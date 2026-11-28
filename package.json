@@ -12,7 +12,10 @@
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint .",
     "sim": "vite-node scripts/sim.ts",
-    "postinstall": "node scripts/patch-capacitor-gradle.mjs"
+    "postinstall": "node scripts/patch-capacitor-gradle.mjs",
+    "assets": "node scripts/gen-assets.mjs && capacitor-assets generate --android --iconBackgroundColor \"#22385C\" --splashBackgroundColor \"#22385C\"",
+    "android": "node scripts/android.mjs run",
+    "android:release": "node scripts/android.mjs release"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.0",
@@ -30,6 +33,7 @@
     "zustand": "^4.5.5"
   },
   "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
     "@capacitor/cli": "^6.2.0",
     "@eslint/js": "^9.16.0",
     "@types/node": "^22.10.1",
@@ -39,6 +43,8 @@
     "eslint": "^9.16.0",
     "eslint-plugin-react-hooks": "^5.1.0",
     "globals": "^15.13.0",
+    "opentype.js": "^1.3.4",
+    "sharp": "^0.33.5",
     "typescript": "^5.6.3",
     "typescript-eslint": "^8.17.0",
     "vite": "^5.4.11",
