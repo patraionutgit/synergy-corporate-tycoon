@@ -8,6 +8,7 @@ import { OkrsScreen } from './screens/Okrs';
 import { EventScreen, SettingsScreen } from './screens/Misc';
 import { ShopScreen } from './screens/Shop';
 import { ShopFolderModal } from './modals/CvModals';
+import { KpiModal } from './modals/KpiModal';
 import { CoworkersScreen } from './screens/Coworkers';
 import { CvModal, HeadhuntModal, PackModal, RecruitModal } from './modals/CvModals';
 import { VisionScreen } from './screens/Vision';
@@ -31,6 +32,8 @@ function Modals() {
       return <RecruitModal />;
     case 'pack':
       return <PackModal draws={modal.draws} />;
+    case 'kpi':
+      return <KpiModal okrId={modal.okrId} />;
     case 'shopFolder':
       return <ShopFolderModal folder={modal.folder} />;
     case 'headhunt':

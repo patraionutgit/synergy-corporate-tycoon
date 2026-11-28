@@ -130,7 +130,7 @@ function OkrTile({ index }: { index: number }) {
   );
   const folder = useGame((s) => (okr ? (s.folders[okr.id] ?? 'normal') : 'normal'));
   const claim = useGameStore((s) => s.claim);
-  const setScreen = useGameStore((s) => s.setScreen);
+  const openModal = useGameStore((s) => s.openModal);
   if (!okr) return <div />;
   if (done) {
     return (
@@ -158,7 +158,7 @@ function OkrTile({ index }: { index: number }) {
   return (
     <button
       type="button"
-      onClick={() => (done ? claim(okr.id) : setScreen('okrs'))}
+      onClick={() => (done ? claim(okr.id) : openModal({ type: 'kpi', okrId: okr.id }))}
       className={done ? 'glow' : ''}
       style={{
         ['--cs' as string]: 'transparent',

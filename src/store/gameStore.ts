@@ -50,6 +50,7 @@ export type Modal =
   | { type: 'welcome'; report: OfflineReport }
   | { type: 'pack'; draws: CvDraw[] }
   | { type: 'shopFolder'; folder: ShopFolder }
+  | { type: 'kpi'; okrId: string }
   | { type: 'recruit' }
   | { type: 'headhunt' }
   | { type: 'cv'; id: string }
