@@ -3,6 +3,7 @@ import { DEPT_IDS, type DeptId } from '../content/departments';
 import { VISION, cvId } from '../content/cvs';
 import { D, Decimal, ZERO } from './decimal';
 import type { Mods } from './modifiers';
+import { visionAdvisorMult } from './advisors';
 import { isDeptUnlocked } from './state';
 import type { GameState } from './types';
 
@@ -44,7 +45,7 @@ export function visionCost(level: number): Decimal {
 export function visPerSec(state: GameState, mods: Mods): Decimal {
   const perSec = rawVisPerSec(state);
   const boost = state.time < state.boostUntil ? BALANCE.boostMult : 1;
-  return D(perSec).mul(mods.visGlobal * boost);
+  return D(perSec).mul(mods.visGlobal * boost * visionAdvisorMult(state));
 }
 
 /** VIS per second contributed by one category (after multipliers), for the Vision screen. */

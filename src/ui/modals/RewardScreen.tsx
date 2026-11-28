@@ -6,7 +6,10 @@ import { useGame } from '../../store/gameStore';
 import { ChunkyButton } from '../components/basics';
 import { CvCard } from '../components/CvCard';
 import { Folder } from '../components/Folder';
-import type { FolderKind } from '../../content/folders';
+import type { FolderLook } from '../components/Folder';
+import type { AdvisorId } from '../../content/advisors';
+import { AdvisorCard } from '../screens/Shop';
+import { advisorState } from '../../engine/advisors';
 
 /** Floating sparks in the background. */
 function Sparks() {
@@ -53,7 +56,20 @@ function CvTile({ id, count, cards }: { id: string; count: number; cards: number
   );
 }
 
-type Item = { kind: 'insights'; n: number } | { kind: 'stock'; n: number } | { kind: 'cv'; id: string; count: number; cards: number };
+type Item =
+  | { kind: 'insights'; n: number }
+  | { kind: 'stock'; n: number }
+  | { kind: 'advisor'; id: AdvisorId }
+  | { kind: 'cv'; id: string; count: number; cards: number };
+
+function AdvisorTile({ id }: { id: AdvisorId }) {
+  const level = useGame((s) => advisorState(s, id).level);
+  return (
+    <div style={{ paddingTop: 10 }}>
+      <AdvisorCard id={id} level={level} />
+    </div>
+  );
+}
 
 /**
  * Full-screen reward reveal for OKR letters and CV packs: a sealed envelope
@@ -67,13 +83,16 @@ export function RewardScreen({
   draws,
   insights = 0,
   stockOptions = 0,
+  advisors = [],
   opened,
   onOpen,
   onClose,
 }: {
   kicker: string;
   subtitle?: string;
-  folder?: FolderKind;
+  folder?: FolderLook;
+  /** Advisor cards inside (red shop folders). */
+  advisors?: AdvisorId[];
   /** Null until the envelope is opened (the letter is claimed on open). */
   draws: CvDraw[] | null;
   insights?: number;
@@ -89,6 +108,7 @@ export function RewardScreen({
     const list: Item[] = [];
     if (insights > 0) list.push({ kind: 'insights', n: insights });
     if (stockOptions > 0) list.push({ kind: 'stock', n: stockOptions });
+    for (const id of advisors) list.push({ kind: 'advisor', id });
     const byId = new Map<string, { count: number; cards: number }>();
     for (const d of draws ?? []) {
       const cur = byId.get(d.id);
@@ -96,7 +116,7 @@ export function RewardScreen({
     }
     for (const [id, v] of byId) list.push({ kind: 'cv', id, ...v });
     return list;
-  }, [draws, insights, stockOptions]);
+  }, [draws, insights, stockOptions, advisors]);
 
   // The flap opens, then the envelope bursts into the summary.
   useEffect(() => {
@@ -159,6 +179,7 @@ export function RewardScreen({
                 {it.kind === 'insights' && <ResourceTile icon={<InsightIcon size={48} />} value={`+${it.n}`} bg="#2F8BD6" inner="#4AA8F0" />}
                 {it.kind === 'stock' && <ResourceTile icon={<StockIcon size={54} />} value={`+${it.n}`} bg="#C99A22" inner="#F6C343" />}
                 {it.kind === 'cv' && <CvTile id={it.id} count={it.count} cards={it.cards} />}
+                {it.kind === 'advisor' && <AdvisorTile id={it.id} />}
               </div>
             ))}
           </div>

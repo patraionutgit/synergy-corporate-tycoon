@@ -3,6 +3,8 @@ import { DEPARTMENTS, DEPT_IDS, TIER_COUNT, type DeptId } from '../content/depar
 import { MANAGER, cvId } from '../content/cvs';
 import { D, Decimal, ZERO, dmin } from './decimal';
 import type { Mods } from './modifiers';
+import { deptLuck, productionAdvisorMult } from './advisors';
+import { nextFloat } from './rng';
 import { isDeptUnlocked } from './state';
 import type { GameEvent, GameState } from './types';
 
@@ -46,7 +48,7 @@ export function cycleSec(dept: DeptId, tier: number, mods: Mods, state?: GameSta
 export function outputPerUnit(state: GameState, dept: DeptId, tier: number, mods: Mods): number {
   const mgr = Math.pow(2, (state.cvs[cvId(dept, MANAGER)]?.level ?? 1) - 1);
   const amount = cvCycle(state, dept, tier, BALANCE.cycleSec[tier] / mods.speed[dept]).amount;
-  return DEPARTMENTS[dept].tiers[tier].output * mods.prod[dept] * mgr * amount;
+  return DEPARTMENTS[dept].tiers[tier].output * mods.prod[dept] * mgr * amount * productionAdvisorMult(state);
 }
 
 /** Total units per second produced by a tier at the current owned count. */
@@ -151,10 +153,12 @@ export function stepProduction(state: GameState, mods: Mods, dt: number, out?: G
       const cycles = auto ? Math.floor(gen.progress) : 1;
       gen.progress = auto ? gen.progress - cycles : 0;
       if (!auto) gen.running = false;
-      const amount = gen.owned.mul(outputPerUnit(state, dept, tier, mods) * cycles);
+      // Luck: a chance that this payout is doubled.
+      const lucky = nextFloat(state.rng) < deptLuck(state, dept);
+      const amount = gen.owned.mul(outputPerUnit(state, dept, tier, mods) * cycles * (lucky ? 2 : 1));
       if (tier === 0) {
         addWork(state, dept, amount);
-        out?.push({ type: 'payout', dept, units: amount });
+        out?.push({ type: 'payout', dept, units: amount, lucky });
       } else {
         ds.gens[tier - 1].owned = ds.gens[tier - 1].owned.add(amount);
       }
@@ -272,6 +276,8 @@ export function unlockTier(state: GameState, dept: DeptId, tier: number): boolea
   const ds = state.depts[dept];
   ds.resource = ds.resource.sub(tierUnlockCost(tier)).max(0);
   ds.tiersOpen = tier + 1;
+  // Unlocking hands you the first unit of the role.
+  if (ds.gens[tier].owned.lt(1)) ds.gens[tier].owned = D(1);
   state.discovered[dept] = Math.max(state.discovered[dept] ?? 0, tier);
   return true;
 }

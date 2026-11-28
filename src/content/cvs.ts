@@ -10,7 +10,7 @@ import { DEPT_IDS, TIER_COUNT, type DeptId } from './departments';
  *  - Gold Vision manager CV, one per department ("kitchen:vis").
  *    Level L: that department's Vision gives ×2^(L-1) VIS per second.
  */
-export type CvKind = 'employee' | 'manager' | 'vision';
+export type CvKind = 'employee' | 'manager' | 'vision' | 'luck';
 
 export interface CvConfig {
   id: string;
@@ -22,13 +22,15 @@ export interface CvConfig {
 
 export const MANAGER = 'mgr';
 export const VISION = 'vis';
+export const LUCK = 'luck';
 
-export const cvId = (dept: DeptId, tier: number | typeof MANAGER | typeof VISION) => `${dept}:${tier}`;
+export const cvId = (dept: DeptId, tier: number | typeof MANAGER | typeof VISION | typeof LUCK) => `${dept}:${tier}`;
 
 export const CVS: CvConfig[] = DEPT_IDS.flatMap((dept) => [
   ...Array.from({ length: TIER_COUNT }, (_, tier): CvConfig => ({ id: cvId(dept, tier), kind: 'employee', dept, tier })),
   { id: cvId(dept, MANAGER), kind: 'manager', dept },
   { id: cvId(dept, VISION), kind: 'vision', dept },
+  { id: cvId(dept, LUCK), kind: 'luck', dept },
 ]);
 
 export const CV_BY_ID: Record<string, CvConfig> = Object.fromEntries(CVS.map((c) => [c.id, c]));
@@ -40,11 +42,14 @@ export const CV_BY_ID: Record<string, CvConfig> = Object.fromEntries(CVS.map((c)
  * DEPT_CV_YEAR; higher roles follow their own unlock year.
  */
 const DEPT_CV_YEAR: Record<DeptId, number> = { kitchen: 1, comms: 3, controlling: 6, strategy: 10, meetings: 15 };
+/** Luck Manager CVs: Kitchen from year 5, Communications 15, Controlling 25, Strategy 35, Meetings 45. */
+const LUCK_YEAR: Record<DeptId, number> = { kitchen: 5, comms: 15, controlling: 25, strategy: 35, meetings: 45 };
 
 function unlockYearFor(dept: DeptId, kind: CvKind, tier?: number): number {
   const base = DEPT_CV_YEAR[dept];
   if (kind === 'manager') return base + 1;
   if (kind === 'vision') return base + 3;
+  if (kind === 'luck') return LUCK_YEAR[dept];
   const t = tier ?? 0;
   if (t <= 1) return base;
   return Math.max(base + t - 1, BALANCE.tierUnlockYear[t] + 1);
@@ -63,7 +68,7 @@ export const CV_MAX_LEVEL = CV_LEVEL_NEED.length + 1;
  * are left out and the rest is rescaled; the game always shows the real odds
  * for your year (Google Play loot box policy).
  */
-export const CV_DROP_WEIGHTS: Record<CvKind, number> = { employee: 80, manager: 13, vision: 7 };
+export const CV_DROP_WEIGHTS: Record<CvKind, number> = { employee: 78, manager: 12, vision: 6, luck: 4 };
 
 /** Insights to headhunt one specific CV. */
-export const CV_HEADHUNT_COST: Record<CvKind, number> = { employee: 30, manager: 150, vision: 200 };
+export const CV_HEADHUNT_COST: Record<CvKind, number> = { employee: 30, manager: 150, vision: 200, luck: 200 };

@@ -126,6 +126,16 @@ export function StockIcon({ size = 20 }: { size?: number }) {
   );
 }
 
+/** Four-leaf clover (luck). */
+export function CloverIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 11 C9 4 3 6 6 10 C2 12 6 18 11 12 C9 20 15 20 13 12 C18 18 22 12 18 10 C21 6 15 4 12 11Z" fill="#7BD650" stroke={O} strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M12 12 Q13 18 16 22" fill="none" stroke={O} strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function CardsIcon({ size = 18 }: { size?: number }) {
   return (
     <svg width={size * (20 / 24)} height={size} viewBox="0 0 20 24" aria-hidden="true">

@@ -22,7 +22,7 @@ const STYLE = arg('style', 'idle') as 'idle' | 'active';
 const HOURS = Number(arg('hours', STYLE === 'active' ? '72' : '2600'));
 const VERBOSE = args.includes('--verbose');
 
-const s: GameState = newGame(1234, 0);
+const s: GameState = newGame(Number(arg('seed', '1234')), 0);
 s.tutorialStep = 99;
 let wall = 0;
 let sinceDecide = 0;
@@ -35,7 +35,7 @@ function decide(manual: boolean) {
     yearStart[s.years] = wall;
     return;
   }
-  manage(s, manual);
+  manage(s, manual, wall);
 }
 
 const t0 = Date.now();

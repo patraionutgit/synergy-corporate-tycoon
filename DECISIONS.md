@@ -110,3 +110,14 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 - Save v8: 12 roles for old saves, title recalculated from the year, the current year's KPIs start over (KPI ids are per year now).
 - **Role-level Insights wait on the role**: the badge above a role's icon (it used to show the CV level) shows the Insights earned by reaching 10, 100, 1000... and a tap collects them. Anything left uncollected is paid when the year ends.
 - **Only discovered roles plus the next one are shown** in the office. The highest role ever unlocked per department is remembered (`discovered`, save v9), so roles from earlier years stay listed (locked again) in later years. A row whose unlock you can afford is drawn at full brightness and its button glows.
+
+## Advisors, luck, shop folders, Stock Options (sixth rework)
+- **Stock Options every year**: each review pays 10 + half the year (year 1: 10, year 50: 35). They are the main premium currency.
+- **Advisors** (`content/advisors.ts`), bought one card at a time for 20 Stock Options in the shop (or found in red folders). The first card hires the Advisor (level 1); levels need 2, 4, 10, 20, 40 more cards (max 6). Vision Advisor: all VIS/s ×2 … ×64. Production Advisor: every role ×2 … ×64. Luck Advisor: 5, 10, 15, 20, 25, 30 % luck (the user listed five values for six levels; level 6 got 30 %).
+- **Luck**: each finished cycle has that chance to pay double (the floater shows "x2!"). Offline it counts as the average (×(1 + luck)). Capped at 90 %.
+- **Luck Manager CVs** (green, a clover), one per department, from year 5 (Kitchen), 15, 25, 35, 45. Luck per CV level: 0, 5, 7.5, 10, 13, 16, 20 %, then +4 % per level up to level 11. They count as special CVs for gold folders.
+- **Free shop folders** replace the daily gift: one every 3 hours, at most 2 stored. Every 5th is gold, every 50th red (a random Advisor card + the contents of 3 gold folders). The shop tab shows the count or the time to the next one.
+- **Insight packs** replace "Pocket of Stock Options": Briefing 10 SO → 200 Insights, Strategy Retreat 40 SO → 1000, both ×1.06 per year in the corporation.
+- **Unlocking a role gives its first unit**, and every role makes at least 1 unit of the role below per cycle (tiers 4–12 used to make 0.5).
+- **Every CV has a résumé-style joke** (`cvQuote` in the strings), shown in the CV window.
+- KPIs regenerated with all of this; the generator now asks for half of what the reference player reached (×0.6 for unit counts) and stretches each year ×1.3, so luck in late years cannot block a year. Sim: year 50 after ~35 days, year 100 after ~104 days.

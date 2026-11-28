@@ -5,6 +5,12 @@
 import { CVS } from '../src/content/cvs';
 import { DEPT_IDS, TIER_COUNT } from '../src/content/departments';
 import {
+  advisorState,
+  buyAdvisorCard,
+  canBuyAdvisorCard,
+  canUpgradeAdvisor,
+  openShopFolder,
+  upgradeAdvisor,
   activeOkrs,
   collectAllInsights,
   cvCardsNeeded,
@@ -53,8 +59,19 @@ function headhuntForKpi(s: GameState): void {
  * Higher roles are bought about once a minute keeping half of the role below
  * (it keeps producing); whatever VIS is left buys first roles.
  */
-export function manage(s: GameState, manual: boolean): void {
+export function manage(s: GameState, manual: boolean, wallMs = 0): void {
   let mods = computeMods(s);
+  // Free shop folders, then Advisor cards with the yearly Stock Options (production first).
+  while (openShopFolder(s, wallMs));
+  for (const id of ['production', 'vision', 'luck'] as const) {
+    while (canUpgradeAdvisor(s, id)) upgradeAdvisor(s, id);
+  }
+  while (canBuyAdvisorCard(s)) {
+    const levels = (['production', 'vision', 'luck'] as const).map((id) => ({ id, l: advisorState(s, id).level }));
+    const pickId = levels.sort((a, b) => a.l - b.l)[0].id;
+    buyAdvisorCard(s, pickId);
+    while (canUpgradeAdvisor(s, pickId)) upgradeAdvisor(s, pickId);
+  }
   if (s.event) chooseEvent(s, s.event.id === 'replyAllStorm' ? 'mute' : s.event.id === 'uselessMeeting' ? 'attend' : 'sprint', mods);
   collectAllInsights(s);
   while (canOpenPack(s)) openPack(s);

@@ -29,7 +29,7 @@ export const BALANCE = {
   /** Year in the corporation from which a tier can be unlocked at all (index = tier). */
   tierUnlockYear: [1, 1, 1, 1, 3, 6, 10, 16, 24, 35, 50, 70],
   /** Tier k (k ≥ 2) output: units of tier k-1 per unit per cycle (index = tier; tier 1 is per department). */
-  tierOutput: [0, 1, 1, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+  tierOutput: [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
 
   /**
    * Insights for every new power of ten a role reaches (10, 100, 1000...):

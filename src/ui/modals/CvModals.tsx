@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { InsightIcon, StockIcon } from '../../assets/icons';
 import { BALANCE } from '../../content/balance';
 import { CVS, CV_BY_ID } from '../../content/cvs';
+import { LUCK_MANAGER } from '../../content/advisors';
 import { DEPARTMENTS } from '../../content/departments';
 import { t } from '../../content/strings/i18n';
 import { canUpgradeCv, cvCardsNeeded, cvDropRates, cvState, cvUnlockYear, cvUpgradeInsights, droppableCvs, headhuntCost, isCvAvailable, type CvDraw } from '../../engine/cvs';
@@ -10,6 +11,7 @@ import { ChunkyButton, Modal } from '../components/basics';
 import { CV_STYLE, CvCard } from '../components/CvCard';
 import { cvName, deptName, genName } from '../helpers';
 import { RewardScreen } from './RewardScreen';
+import type { ShopFolder } from '../../engine/advisors';
 
 function useCv(id: string) {
   const level = useGame((s) => cvState(s, id).level);
@@ -23,6 +25,7 @@ function cvEffect(id: string, level: number): string {
   const mult = Math.pow(2, level - 1);
   if (cfg.kind === 'manager') return t('cv.effectManager', { x: mult, dept: deptName(cfg.dept) });
   if (cfg.kind === 'vision') return t('cv.effectVision', { x: mult, dept: deptName(cfg.dept) });
+  if (cfg.kind === 'luck') return t('cv.effectLuck', { pct: +((LUCK_MANAGER[Math.min(level, LUCK_MANAGER.length) - 1] ?? 0) * 100).toFixed(1), dept: deptName(cfg.dept) });
   const name = genName(cfg.dept, cfg.tier!);
   const out = cfg.tier === 0 ? t(`dept.${cfg.dept}.resource`) : genName(cfg.dept, cfg.tier! - 1);
   // Each level halves the cycle (whole seconds, min 1 s); the rest goes into the amount.
@@ -69,6 +72,9 @@ export function CvModal({ id }: { id: string }) {
           )}
         </div>
       </div>
+      <div className="card-white" style={{ padding: '8px 12px', font: 'italic 700 14px/1.4 var(--font-body)', background: '#FFF8E1', textAlign: 'center' }}>
+        “{t(`cvQuote.${id}`)}”
+      </div>
       <div style={{ font: '800 14px var(--font-body)', textAlign: 'center' }}>
         {need === null ? t('cv.maxed') : t('cv.cards', { have: cards, need })}
       </div>
@@ -100,7 +106,7 @@ function Odds() {
   return (
     <div className="card-white" style={{ padding: '8px 10px' }}>
       <div style={{ font: '900 13px var(--font-body)', marginBottom: 2 }}>{t('coworkers.oddsTitle')}</div>
-      <div style={{ font: '700 13px/1.4 var(--font-body)' }}>{t('cv.odds', { employee: r.employee, manager: r.manager, vision: r.vision })}</div>
+      <div style={{ font: '700 13px/1.4 var(--font-body)' }}>{t('cv.odds', { employee: r.employee, manager: r.manager, vision: r.vision, luck: r.luck })}</div>
       <div style={{ font: '700 13px/1.4 var(--font-body)', marginTop: 4 }}>{t('cv.goldNote')}</div>
     </div>
   );
@@ -173,6 +179,23 @@ export function PackModal({ draws }: { draws: CvDraw[] }) {
       kicker={t('coworkers.packTitle')}
       subtitle={t('cv.packBody', { n: draws.length })}
       draws={draws}
+      opened={opened}
+      onOpen={() => setOpened(true)}
+      onClose={close}
+    />
+  );
+}
+
+export function ShopFolderModal({ folder }: { folder: ShopFolder }) {
+  const close = useGameStore((s) => s.closeModal);
+  const [opened, setOpened] = useState(false);
+  return (
+    <RewardScreen
+      kicker={t(`shop.folder.${folder.kind}`)}
+      folder={folder.kind}
+      draws={folder.cvs}
+      insights={folder.insights}
+      advisors={folder.advisors}
       opened={opened}
       onOpen={() => setOpened(true)}
       onClose={close}

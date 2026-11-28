@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { DEPT_ICONS, GEN_ICONS, Icon, VisIcon } from '../../assets/icons';
+import { CloverIcon, DEPT_ICONS, GEN_ICONS, Icon, VisIcon } from '../../assets/icons';
 import { CV_BY_ID, type CvConfig } from '../../content/cvs';
 import { CV_PORTRAITS } from '../../content/cvPortraits';
 import { Portrait } from './Portrait';
@@ -11,11 +11,13 @@ export const CV_STYLE = {
   employee: { frame: '#B8BEC9', pin: '#9AA3B2', inner: 'linear-gradient(#F4F5F7, #C9CED8)' },
   manager: { frame: '#4AA8F0', pin: '#2F8BD6', inner: 'linear-gradient(#EAF5FF, #A9D3F7)' },
   vision: { frame: '#F6C343', pin: '#C99A22', inner: 'linear-gradient(#FFF8E1, #F7DC8A)' },
+  luck: { frame: '#7BD650', pin: '#4FA83A', inner: 'linear-gradient(#F0FFE8, #BDEBA6)' },
 } as const;
 
 /** Icon of what a CV boosts: the work or the unit below (employee), the department (manager), Visibility (Vision manager). */
 export function CvTargetIcon({ cfg, size = 14 }: { cfg: CvConfig; size?: number }) {
   if (cfg.kind === 'vision') return <VisIcon size={size} />;
+  if (cfg.kind === 'luck') return <CloverIcon size={size} />;
   if (cfg.kind === 'manager' || cfg.tier === 0) return <Icon spec={DEPT_ICONS[cfg.dept]} size={size} stroke={2.5} />;
   return <Icon spec={GEN_ICONS[DEPARTMENTS[cfg.dept].tiers[cfg.tier! - 1].icon]} size={size} stroke={2.5} />;
 }

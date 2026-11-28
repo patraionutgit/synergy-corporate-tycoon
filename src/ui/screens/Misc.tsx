@@ -1,15 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { EndorseIcon, GEN_ICONS, Icon, StockIcon, TabIcon } from '../../assets/icons';
+import { useRef, useState } from 'react';
+import { EndorseIcon } from '../../assets/icons';
 import { BALANCE } from '../../content/balance';
 import { t } from '../../content/strings/i18n';
 import { formatDuration, formatNumber } from '../../engine/format';
 import { canJobHop } from '../../engine/rank';
-import { purchaseService, type Product } from '../../services/monetization';
 import { exportBackup, parseBackup } from '../../services/backup';
 import type { GameState } from '../../engine/types';
 import { useGame, useGameStore } from '../../store/gameStore';
-import { ChunkyButton, Modal, OutlinedText, SpeechBubble } from '../components/basics';
-import { liveEventStartsIn, shopGiftIn } from '../components/TabBar';
+import { ChunkyButton, Modal, OutlinedText } from '../components/basics';
+import { liveEventStartsIn } from '../components/TabBar';
 import { useNow } from '../hooks';
 import { rankName } from '../helpers';
 
@@ -17,7 +16,7 @@ import { rankName } from '../helpers';
 export const PRIVACY_URL = './privacy.html';
 export const APP_VERSION = '0.1.0';
 
-function ScreenHeader({ title, bg = 'var(--topbar)' }: { title: string; bg?: string }) {
+export function ScreenHeader({ title, bg = 'var(--topbar)' }: { title: string; bg?: string }) {
   const setScreen = useGameStore((s) => s.setScreen);
   return (
     <header
@@ -35,85 +34,6 @@ function ScreenHeader({ title, bg = 'var(--topbar)' }: { title: string; bg?: str
         ✕
       </ChunkyButton>
     </header>
-  );
-}
-
-// ── Shop (UI only; PurchaseService is stubbed) ─────────────────────────
-
-export function ShopScreen() {
-  const now = useNow(1000);
-  const giftAt = useGame((s) => s.shopGiftAt);
-  const [products, setProducts] = useState<Product[]>([]);
-  const toast = useGameStore((s) => s.toast);
-  const bump = useGameStore((s) => s.bump);
-  useEffect(() => {
-    void purchaseService.listProducts().then(setProducts);
-  }, []);
-  const giftIn = shopGiftIn(giftAt, now);
-
-  const claimGift = () => {
-    const s = useGameStore.getState().game;
-    if (shopGiftIn(s.shopGiftAt, Date.now()) > 0) return;
-    s.shopGiftAt = Date.now();
-    s.packs += BALANCE.shopGiftPacks;
-    s.stockOptions += BALANCE.shopGiftStockOptions;
-    toast(`+${BALANCE.shopGiftPacks} ${t('currency.packs')} · +${BALANCE.shopGiftStockOptions} ${t('currency.stockOptions')}`);
-    bump();
-  };
-
-  const buy = async (p: Product) => {
-    const res = await purchaseService.purchase(p.id);
-    if (res !== 'purchased') toast(t('shop.soon'));
-  };
-
-  return (
-    <div className="screen carpet">
-      <ScreenHeader title={t('shop.title')} bg="var(--gold-shade)" />
-      <div className="scroll" style={{ padding: '14px 12px calc(var(--tabbar-h) + var(--safe-bottom) + 16px)', display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div className="panel" style={{ padding: 14, display: 'flex', alignItems: 'center', gap: 12 }}>
-          <TabIcon name="shop" />
-          <div style={{ flex: 1 }}>
-            <OutlinedText size={18}>{t('shop.free')}</OutlinedText>
-            <div style={{ font: '800 13px var(--font-body)', color: 'var(--text-soft)' }}>
-              +{BALANCE.shopGiftPacks} {t('currency.packs')} · +{BALANCE.shopGiftStockOptions} {t('currency.stockOptions')}
-            </div>
-          </div>
-          <ChunkyButton tone={giftIn <= 0 ? 'green' : 'grey'} disabled={giftIn > 0} onClick={claimGift} className={giftIn <= 0 ? 'glow' : ''}>
-            {giftIn <= 0 ? t('shop.claimFree') : t('shop.claimed', { time: formatDuration(giftIn) })}
-          </ChunkyButton>
-        </div>
-        <SpeechBubble name={t('hr.short')}>{t('shop.soon')}</SpeechBubble>
-        <OutlinedText size={20}>{t('shop.stockOptions')}</OutlinedText>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
-          {products
-            .filter((p) => p.kind === 'stockOptions')
-            .map((p) => (
-              <div key={p.id} className="card-white" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 8 }}>
-                <StockIcon size={34} />
-                <span style={{ font: '900 12px/1.2 var(--font-body)', textAlign: 'center', minHeight: 30 }}>{t(`shop.items.${p.id}`)}</span>
-                <span style={{ font: '900 16px var(--font-body)' }}>{p.amount}</span>
-                <ChunkyButton tone="grey" size={12} onClick={() => void buy(p)} style={{ width: '100%', padding: '2px 4px' }}>
-                  {p.price || t('shop.buy')}
-                </ChunkyButton>
-              </div>
-            ))}
-        </div>
-        <OutlinedText size={20}>{t('shop.cosmetics')}</OutlinedText>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
-          {products
-            .filter((p) => p.kind === 'cosmetic')
-            .map((p) => (
-              <div key={p.id} className="card-white" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 8 }}>
-                <Icon spec={GEN_ICONS[p.id === 'mug' ? 'mug' : p.id === 'plant' ? 'palm' : 'laptop']} size={40} />
-                <span style={{ font: '900 12px/1.2 var(--font-body)', textAlign: 'center', minHeight: 44 }}>{t(`shop.items.${p.id}`)}</span>
-                <ChunkyButton tone="grey" size={12} onClick={() => void buy(p)} style={{ width: '100%', padding: '2px 4px' }}>
-                  {p.price || t('shop.buy')}
-                </ChunkyButton>
-              </div>
-            ))}
-        </div>
-      </div>
-    </div>
   );
 }
 

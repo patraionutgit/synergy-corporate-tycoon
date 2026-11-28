@@ -20,6 +20,7 @@ export function cvName(id: string): string {
   const cfg = CV_BY_ID[id];
   if (cfg.kind === 'manager') return t('cv.managerName', { dept: deptName(cfg.dept) });
   if (cfg.kind === 'vision') return t('cv.visionName', { dept: deptName(cfg.dept) });
+  if (cfg.kind === 'luck') return t('cv.luckName', { dept: deptName(cfg.dept) });
   return genName(cfg.dept, cfg.tier!);
 }
 

@@ -14,3 +14,4 @@ export * from './save';
 export * from './game';
 export * from './cvs';
 export * from './vision';
+export * from './advisors';

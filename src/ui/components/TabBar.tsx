@@ -8,6 +8,7 @@ import { formatDuration } from '../../engine/format';
 import { claimableCount } from '../../engine/okrs';
 import { maxAffordable } from '../../engine/production';
 import { isDeptUnlocked } from '../../engine/state';
+import { shopFolderStatus } from '../../engine/advisors';
 import { getMods, useGame, useGameStore, type Screen } from '../../store/gameStore';
 import { useNow } from '../hooks';
 
@@ -15,9 +16,6 @@ export function liveEventStartsIn(createdWall: number, now: number): number {
   return createdWall + BALANCE.liveEventStartDays * 86400_000 - now;
 }
 
-export function shopGiftIn(shopGiftAt: number, now: number): number {
-  return shopGiftAt + BALANCE.shopGiftHours * 3600_000 - now;
-}
 
 function Tab({
   screen,
@@ -108,9 +106,9 @@ export function TabBar() {
   const visionBadge = useGame((s) => DEPT_IDS.filter((d) => canUpgradeVision(s, d)).length);
   const claim = useGame((s) => claimableCount(s) > 0 || s.reviewReady);
   const createdWall = useGame((s) => s.createdWall);
-  const giftAt = useGame((s) => s.shopGiftAt);
+  const shopReady = useGame((s) => shopFolderStatus(s, now).ready);
+  const shopNext = useGame((s) => shopFolderStatus(s, now).nextIn);
   const eventIn = liveEventStartsIn(createdWall, now);
-  const giftIn = shopGiftIn(giftAt, now);
 
   return (
     <nav
@@ -165,8 +163,8 @@ export function TabBar() {
       </Tab>
       <Tab screen="shop" label={t('tabs.shop')} current={current} bg="var(--gold)">
         <TabIcon name="shop" />
-        {giftIn <= 0 ? bubble(t('tabs.free')) : null}
-        {timer(giftIn > 0 ? formatDuration(giftIn) : t('tabs.free'), 'var(--gold)')}
+        {shopReady > 0 ? numBadge(shopReady, 'var(--green)') : null}
+        {timer(shopReady > 0 ? t('tabs.free') : formatDuration(shopNext), 'var(--gold)')}
       </Tab>
     </nav>
   );

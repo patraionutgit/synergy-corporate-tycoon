@@ -114,6 +114,10 @@ export interface GameState {
   reviewReady: boolean;
 
   depts: Record<DeptId, DeptState>;
+  /** Advisor cards (bought with Stock Options), kept forever. */
+  advisors: Partial<Record<'vision' | 'production' | 'luck', { level: number; cards: number }>>;
+  /** Free shop folders: ready count, wall time the next one started counting, total opened (gold/red rhythm). */
+  shop: { ready: number; since: number; opened: number };
   /** Highest role ever unlocked per department (0-based), kept across years and job-hops. */
   discovered: Record<DeptId, number>;
   /** CV collection (kept across promotions and job-hops). */
@@ -142,7 +146,7 @@ export interface GameState {
 /** Notifications the engine emits for the UI (floating numbers, toasts...). */
 export type GameEvent =
   /** Tier 1 finished a cycle and added work to the stock (UI shows a floating number). */
-  | { type: 'payout'; dept: DeptId; units: Decimal }
+  | { type: 'payout'; dept: DeptId; units: Decimal; lucky?: boolean }
   | { type: 'okrDone'; id: string }
   /** A role reached a new power of ten (`count` = exponent) and paid Insights. */
   | { type: 'levelUp'; dept: DeptId; tier: number; count: number; insights: number }

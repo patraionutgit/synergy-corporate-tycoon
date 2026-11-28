@@ -5,7 +5,9 @@ import { Toasts } from './components/basics';
 import { TabBar } from './components/TabBar';
 import { Office } from './screens/Office';
 import { OkrsScreen } from './screens/Okrs';
-import { EventScreen, SettingsScreen, ShopScreen } from './screens/Misc';
+import { EventScreen, SettingsScreen } from './screens/Misc';
+import { ShopScreen } from './screens/Shop';
+import { ShopFolderModal } from './modals/CvModals';
 import { CoworkersScreen } from './screens/Coworkers';
 import { CvModal, HeadhuntModal, PackModal, RecruitModal } from './modals/CvModals';
 import { VisionScreen } from './screens/Vision';
@@ -29,6 +31,8 @@ function Modals() {
       return <RecruitModal />;
     case 'pack':
       return <PackModal draws={modal.draws} />;
+    case 'shopFolder':
+      return <ShopFolderModal folder={modal.folder} />;
     case 'headhunt':
       return <HeadhuntModal />;
     case 'letter':

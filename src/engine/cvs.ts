@@ -53,7 +53,7 @@ export function drawCv(state: GameState): CvDraw {
 
 /** Draws one manager or Vision manager CV (their own relative odds), or null if none can drop yet. */
 export function drawSpecialCv(state: GameState): CvDraw | null {
-  const kinds = (['manager', 'vision'] as CvKind[]).filter((k) => droppableCvs(state, k).length > 0);
+  const kinds = (['manager', 'vision', 'luck'] as CvKind[]).filter((k) => droppableCvs(state, k).length > 0);
   if (!kinds.length) return null;
   const kind = weighted(state.rng, Object.fromEntries(kinds.map((k) => [k, CV_DROP_WEIGHTS[k]])) as Record<CvKind, number>);
   return addCvCard(state, pick(state.rng, droppableCvs(state, kind)).id);

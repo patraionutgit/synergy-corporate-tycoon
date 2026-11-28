@@ -19,7 +19,7 @@ import { applyOffline, createRng, drawCvs, drawGoldCvs, newGame, nextFloat, next
 import { STEP_MS, inSession, manage, yearHours } from './policy';
 
 const YEARS = BALANCE.maxYear;
-const STRETCH = 1.2;
+const STRETCH = 1.3;
 
 interface Snapshot {
   produced: Record<DeptId, number>;
@@ -49,12 +49,12 @@ function rowFrom(snap: Snapshot, j: number, used: Set<string>): Row {
     const byDepth = [...snap.owned].sort((a, b) => DEPT_IDS.indexOf(b.dept) * TIER_COUNT + b.tier - (DEPT_IDS.indexOf(a.dept) * TIER_COUNT + a.tier));
     const pick = byDepth.find((o) => !used.has(`own:${o.dept}:${o.tier}`)) ?? byDepth[j % Math.min(3, byDepth.length)];
     used.add(`own:${pick.dept}:${pick.tier}`);
-    return ['own', pick.dept, pick.tier + 1, nice(pick.n * 0.9)];
+    return ['own', pick.dept, pick.tier + 1, nice(pick.n * 0.6)];
   }
   const depts = DEPT_IDS.filter((d) => snap.produced[d] >= 100).reverse();
   const dept = depts.find((d) => !used.has(`produce:${d}`)) ?? depts[j % Math.max(1, Math.min(2, depts.length))] ?? 'kitchen';
   used.add(`produce:${dept}`);
-  return ['produce', dept, nice(Math.max(100, snap.produced[dept] * 0.9))];
+  return ['produce', dept, nice(Math.max(100, snap.produced[dept] * 0.5))];
 }
 
 /** Gives a folder the way opening a met KPI does. */
@@ -81,7 +81,7 @@ function playUntil(until: number): void {
       wall += STEP_MS;
       sinceDecide += STEP_MS;
       if (sinceDecide >= 3000) {
-        manage(s, true);
+        manage(s, true, wall);
         sinceDecide = 0;
       }
     } else {
@@ -90,7 +90,7 @@ function playUntil(until: number): void {
       const to = Math.min(until, nextSession);
       if (to - wall >= 1000) applyOffline(s, to - wall);
       wall = to;
-      manage(s, false);
+      manage(s, false, wall);
     }
   }
 }

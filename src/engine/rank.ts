@@ -2,6 +2,7 @@ import { BALANCE } from '../content/balance';
 import { RANKS, RANK_COUNT } from '../content/ranks';
 import { resetRun } from './state';
 import { collectAllInsights } from './production';
+import { yearlyStockOptions } from '../content/advisors';
 import type { GameState } from './types';
 
 export const isTopRank = (rank: number) => rank >= RANK_COUNT - 1;
@@ -27,6 +28,7 @@ export function canPromote(state: GameState): boolean {
  */
 export function promote(state: GameState): boolean {
   if (!canPromote(state)) return false;
+  state.stockOptions += yearlyStockOptions(state.years);
   state.years += 1;
   const next = rankForYear(state.years);
   if (next > state.rank) {

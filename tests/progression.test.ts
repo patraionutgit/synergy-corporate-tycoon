@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { OKRS, OKR_EXTRA, okrsRequired } from '../src/content/okrs';
 import { FOLDER_CVS, FOLDER_INSIGHTS, folderInsightScale } from '../src/content/folders';
 import { automateAll } from './helpers';
+import { ADVISOR_CARD_COST, ADVISOR_LEVEL_NEED, yearlyStockOptions } from '../src/content/advisors';
+import { CVS } from '../src/content/cvs';
+import { t } from '../src/content/strings/i18n';
 import {
   D,
   activeOkrs,
@@ -12,6 +15,15 @@ import {
   claimOkr,
   computeMods,
   deserialize,
+  advisorState,
+  buyAdvisorCard,
+  buyInsightPack,
+  deptLuck,
+  openShopFolder,
+  productionAdvisorMult,
+  shopFolderStatus,
+  upgradeAdvisor,
+  visionAdvisorMult,
   visibleTierCount,
   rankForYear,
   levelInsights,
@@ -344,5 +356,83 @@ describe('visible roles', () => {
     promote(s); // new year: roles lock again but stay visible
     expect(isTierUnlocked(s, 'kitchen', 1)).toBe(false);
     expect(visibleTierCount(s, 'kitchen')).toBe(4);
+  });
+});
+
+describe('advisors, luck and the shop', () => {
+  it('advisor cards cost Stock Options; levels need 2, 4, 10, 20, 40 cards; multipliers x2..x64', () => {
+    const s = newGame(1, 0);
+    s.stockOptions = ADVISOR_CARD_COST * 3;
+    expect(buyAdvisorCard(s, 'production')).toBe(true);
+    expect(advisorState(s, 'production')).toEqual({ level: 1, cards: 0 });
+    expect(productionAdvisorMult(s)).toBe(2);
+    buyAdvisorCard(s, 'production');
+    buyAdvisorCard(s, 'production');
+    expect(s.stockOptions).toBe(0);
+    expect(upgradeAdvisor(s, 'production')).toBe(true);
+    expect(productionAdvisorMult(s)).toBe(4);
+    expect(ADVISOR_LEVEL_NEED).toEqual([2, 4, 10, 20, 40]);
+    s.advisors.vision = { level: 6, cards: 0 };
+    expect(visionAdvisorMult(s)).toBe(64);
+  });
+
+  it('luck adds up from the Luck Advisor and the department Luck Manager', () => {
+    const s = newGame(1, 0);
+    expect(deptLuck(s, 'kitchen')).toBe(0);
+    s.advisors.luck = { level: 2, cards: 0 };
+    expect(deptLuck(s, 'kitchen')).toBeCloseTo(0.1);
+    s.cvs['kitchen:luck'] = { level: 3, cards: 0 };
+    expect(deptLuck(s, 'kitchen')).toBeCloseTo(0.1 + 0.075);
+    expect(deptLuck(s, 'comms')).toBeCloseTo(0.1);
+  });
+
+  it('luck makes some cycles pay double', () => {
+    const s = automateAll(newGame(3, 0));
+    s.advisors.luck = { level: 6, cards: 0 }; // 30 %
+    const mods = computeMods(s);
+    for (let i = 0; i < 1000; i++) stepProduction(s, mods, 1.2);
+    const avg = s.stats.produced.kitchen.toNumber() / 1000;
+    expect(avg).toBeGreaterThan(1.2);
+    expect(avg).toBeLessThan(1.4);
+  });
+
+  it('a free shop folder every 3 hours, at most 2 stored; every 5th gold, every 50th red with an Advisor', () => {
+    const s = newGame(1, 0);
+    expect(shopFolderStatus(s, 0).ready).toBe(1);
+    expect(shopFolderStatus(s, 10 * 3600_000).ready).toBe(2); // capped
+    let now = 10 * 3600_000;
+    const kinds: string[] = [];
+    for (let i = 0; i < 50; i++) {
+      now += 3 * 3600_000;
+      const f = openShopFolder(s, now)!;
+      kinds.push(f.kind);
+      if (f.kind === 'red') expect(f.advisors).toHaveLength(1);
+    }
+    expect(kinds[3]).toBe('normal');
+    expect(kinds[4]).toBe('gold');
+    expect(kinds[49]).toBe('red');
+  });
+
+  it('insight packs cost Stock Options and grow with the years', () => {
+    const s = newGame(1, 0);
+    s.stockOptions = 100;
+    const y1 = buyInsightPack(s, 'small');
+    s.years = 30;
+    expect(buyInsightPack(s, 'small')).toBeGreaterThan(y1 * 4);
+  });
+
+  it('every review pays Stock Options; unlocking a role gives its first unit', () => {
+    const s = newGame(1, 0);
+    const so = s.stockOptions;
+    s.reviewReady = true;
+    promote(s);
+    expect(s.stockOptions).toBe(so + yearlyStockOptions(1));
+    s.depts.kitchen.resource = D(1e6);
+    unlockTier(s, 'kitchen', 1);
+    expect(s.depts.kitchen.gens[1].owned.toNumber()).toBe(1);
+  });
+
+  it('every CV has its own joke', () => {
+    for (const c of CVS) expect(t(`cvQuote.${c.id}`)).not.toBe(`cvQuote.${c.id}`);
   });
 });

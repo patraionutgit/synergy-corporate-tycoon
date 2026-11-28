@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { BALANCE } from '../content/balance';
 import type { DeptId } from '../content/departments';
+import type { AdvisorId } from '../content/advisors';
 import {
   applyOffline,
   buy,
@@ -19,6 +20,11 @@ import {
   tapGenerator,
   tick,
   type BuyAmount,
+  type ShopFolder,
+  buyAdvisorCard,
+  buyInsightPack,
+  openShopFolder,
+  upgradeAdvisor,
   collectInsights,
   unlockTier,
   BUY_AMOUNTS,
@@ -43,6 +49,7 @@ export type Modal =
   | { type: 'jobhop' }
   | { type: 'welcome'; report: OfflineReport }
   | { type: 'pack'; draws: CvDraw[] }
+  | { type: 'shopFolder'; folder: ShopFolder }
   | { type: 'recruit' }
   | { type: 'headhunt' }
   | { type: 'cv'; id: string }
@@ -79,6 +86,10 @@ interface Store {
 
   hire(dept: DeptId, tier: number): void;
   unlockTier(dept: DeptId, tier: number): void;
+  openShopFolder(): void;
+  buyInsightPack(id: 'small' | 'big'): void;
+  buyAdvisorCard(id: AdvisorId): void;
+  upgradeAdvisor(id: AdvisorId): void;
   collectInsights(dept: DeptId, tier: number): void;
   tap(dept: DeptId, tier: number): void;
   openLetter(okrId: string): void;
@@ -169,6 +180,31 @@ export const useGameStore = create<Store>((set, get) => {
         fx('claim');
         void hapticLight(g().settings.haptics);
       }
+      commit();
+    },
+    openShopFolder: () => {
+      const folder = openShopFolder(g(), Date.now());
+      if (folder) {
+        fx('pack');
+        set({ modal: { type: 'shopFolder', folder } });
+        void saveGame(g());
+      } else fx('error');
+      commit();
+    },
+    buyInsightPack: (id) => {
+      const n = buyInsightPack(g(), id);
+      fx(n > 0 ? 'claim' : 'error');
+      if (n > 0) get().toast(t('shop.packBought', { n: formatNumber(n, g().settings.notation) }));
+      commit();
+    },
+    buyAdvisorCard: (id) => {
+      fx(buyAdvisorCard(g(), id) ? 'claim' : 'error');
+      commit();
+    },
+    upgradeAdvisor: (id) => {
+      const ok = upgradeAdvisor(g(), id);
+      fx(ok ? 'promote' : 'error');
+      if (ok) void hapticLight(g().settings.haptics);
       commit();
     },
     unlockTier: (dept, tier) => {
@@ -317,7 +353,7 @@ function handleEvents(events: GameEvent[]): void {
         if (e.units.lte(0) || e.dept !== store.dept || store.screen !== 'office' || now - lastFloater < 450) break;
         lastFloater = now;
         const id = ++floaterId;
-        const text = `+${formatNumber(e.units, s.settings.notation)}`;
+        const text = `+${formatNumber(e.units, s.settings.notation)}${e.lucky ? ' x2!' : ''}`;
         useGameStore.setState((st) => ({ floaters: [...st.floaters.slice(-5), { id, dept: e.dept, text }] }));
         setTimeout(() => useGameStore.setState((st) => ({ floaters: st.floaters.filter((f) => f.id !== id) })), 1300);
         break;

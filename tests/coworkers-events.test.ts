@@ -34,7 +34,7 @@ describe('CV cards', () => {
     const s = newGame(12345, 0);
     s.years = 12; // everything can drop
     const rates = cvDropRates(s);
-    const counts: Record<CvKind, number> = { employee: 0, manager: 0, vision: 0 };
+    const counts: Record<CvKind, number> = { employee: 0, manager: 0, vision: 0, luck: 0 };
     const N = 50_000;
     for (let i = 0; i < N; i++) counts[CV_BY_ID[drawCv(s).id].kind] += 1;
     for (const k of Object.keys(rates) as CvKind[]) {
@@ -47,7 +47,7 @@ describe('CV cards', () => {
   it('year 1 drops only Intern and Coordinator CVs; year 2 adds the Kitchen manager, year 4 its Vision manager', () => {
     const s = newGame(7, 0);
     for (let i = 0; i < 500; i++) expect(['kitchen:0', 'kitchen:1']).toContain(drawCv(s).id);
-    expect(cvDropRates(s)).toEqual({ employee: 100, manager: 0, vision: 0 });
+    expect(cvDropRates(s)).toEqual({ employee: 100, manager: 0, vision: 0, luck: 0 });
     s.years = 2;
     expect(droppableCvs(s, 'manager').map((c) => c.id)).toEqual(['kitchen:mgr']);
     expect(droppableCvs(s, 'vision')).toHaveLength(0);

@@ -115,6 +115,8 @@ export const MIGRATIONS: Record<number, (raw: any) => any> = {
     for (const [id, d] of Object.entries<any>(raw.depts ?? {})) discovered[id] = Math.max(0, (d.tiersOpen ?? 1) - 1);
     return { ...raw, version: 9, discovered };
   },
+  // v9 → v10: Advisors and free shop folders (the old daily gift is gone).
+  9: (raw) => ({ ...raw, version: 10, advisors: {}, shop: { ready: 1, since: Date.now(), opened: 0 } }),
 };
 
 export function migrate(raw: any): any {
