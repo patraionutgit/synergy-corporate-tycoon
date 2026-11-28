@@ -139,6 +139,8 @@ function Controls() {
 function PresentButton({ dept }: { dept: DeptId }) {
   const hasGain = useGame((s) => s.depts[dept].resource.gt(0));
   const gainText = useGame((s) => formatNumber(presentGain(s, dept, getMods()), s.settings.notation));
+  const stockText = useGame((s) => formatNumber(s.depts[dept].resource, s.settings.notation));
+  const unit = t(`dept.${dept}.unitShort`);
   const cooldown = useGame((s) => s.depts[dept].presentCooldown > 0);
   const auto = useGame((s) => (assistantActive(s) ? assistantIntervalSec(s.rank) : 0));
   const automated = useGame(() => getMods().automated[dept]);
@@ -160,12 +162,20 @@ function PresentButton({ dept }: { dept: DeptId }) {
         tone={can ? 'gold' : 'grey'}
         onClick={() => presentWork(dept)}
         disabled={!can}
+        ariaLabel={hasGain ? t('office.presentAria', { amount: stockText, unit: t(`dept.${dept}.unit`), vis: gainText }) : undefined}
         className={can && tutorial ? 'glow' : ''}
         style={{ width: '100%', minHeight: 54, justifyContent: 'space-between', padding: '4px 10px' }}
       >
-        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left' }}>
           <Icon spec={GEN_ICONS.projector} size={30} />
-          <span style={{ fontSize: 18 }}>{cooldown ? t('office.presentCooldown') : hasGain ? t('office.present') : t('office.presentNothing')}</span>
+          <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <span style={{ fontSize: 18 }}>{cooldown ? t('office.presentCooldown') : hasGain ? t('office.present') : t('office.presentNothing')}</span>
+            {hasGain && (
+              <span className="ol-sm" style={{ fontSize: 12, color: 'var(--outline)', textShadow: 'none', fontFamily: 'var(--font-body)', fontWeight: 900 }}>
+                {t('office.presentUses', { amount: stockText, unit })} →
+              </span>
+            )}
+          </span>
         </span>
         {hasGain && (
           <span style={{ fontSize: 18, color: '#fff' }}>

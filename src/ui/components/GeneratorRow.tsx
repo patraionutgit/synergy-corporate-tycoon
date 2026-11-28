@@ -39,20 +39,30 @@ function CycleBar({ dept, tier }: { dept: DeptId; tier: number }) {
   return (
     <div className="striped" role="progressbar" aria-label={label}>
       <div ref={fill} className="striped-fill" style={{ width: 0 }} />
-      <span className="striped-label ol">{label}</span>
+      <span className="striped-label ol" style={{ fontSize: label.length > 20 ? 12 : label.length > 15 ? 13.5 : 15 }}>
+        {label}
+      </span>
     </div>
   );
 }
 
+/** What a tier produces: the department resource for tier 1, units of the tier below otherwise. */
+export function outputUnit(dept: DeptId, tier: number): string {
+  return tier === 0 ? t(`dept.${dept}.unitShort`) : t(`gen.${dept}.${tier - 1}.plural`);
+}
+
 function rateLabel(s: GameState, dept: DeptId, tier: number): string {
   const mods = getMods();
+  const unit = outputUnit(dept, tier);
   const owned = s.depts[dept].gens[tier].owned;
-  if (owned.lte(0)) return t('office.perSec', { n: 0 });
+  if (owned.lte(0)) return t('office.perSecUnit', { n: 0, unit });
   const perSec = tierRatePerSec(s, dept, tier, mods);
   const cyc = cycleSec(dept, tier, mods);
-  if (perSec.gte(1) || cyc < BALANCE.fastCycleSec) return t('office.perSec', { n: formatNumber(perSec, s.settings.notation) });
+  if (perSec.gte(1) || cyc < BALANCE.fastCycleSec) {
+    return t('office.perSecUnit', { n: formatNumber(perSec, s.settings.notation), unit });
+  }
   const perCycle = perSec.mul(cyc);
-  return t('office.perCycle', { n: formatNumber(perCycle, s.settings.notation), s: +cyc.toFixed(1) });
+  return t('office.perCycleUnit', { n: formatNumber(perCycle, s.settings.notation), unit, s: +cyc.toFixed(1) });
 }
 
 function hireLabel(s: GameState, dept: DeptId, tier: number, amount: 1 | 10 | 'max'): { text: string; ok: boolean } {
