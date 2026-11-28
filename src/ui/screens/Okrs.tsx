@@ -76,7 +76,7 @@ export function OkrsScreen() {
   const years = useGame((s) => s.years);
   const openModal = useGameStore((s) => s.openModal);
   const notation = useGame((s) => s.settings.notation);
-  const all = rankOkrs(rank);
+  const all = useGame((s) => rankOkrs(s));
   const activeList = all.filter((o) => active.split(',').includes(o.id));
   const upcoming = all.filter((o) => upcomingIds.split(',').includes(o.id));
   const tip = useMemo(() => {

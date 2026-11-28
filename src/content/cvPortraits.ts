@@ -8,7 +8,7 @@ const HAIR: Portrait['hair'][] = ['short', 'long', 'bun', 'spiky', 'curly', 'bal
 const MOUTH: Portrait['mouth'][] = ['smile', 'smirk', 'flat', 'tired', 'smile'];
 
 /**
- * One invented character per CV (35 of them), built from portrait parts so no
+ * One invented character per CV (70 of them), built from portrait parts so no
  * two CVs in a department look alike. Interns wear headsets, Vision managers
  * wear sunglasses (they see the big picture), managers wear glasses.
  */
@@ -31,8 +31,8 @@ const DEPTS = ['kitchen', 'comms', 'controlling', 'strategy', 'meetings'];
 
 export const CV_PORTRAITS: Record<string, Portrait> = Object.fromEntries(
   DEPTS.flatMap((dept, d) => [
-    ...[0, 1, 2, 3, 4].map((tier) => [`${dept}:${tier}`, character(d * 7 + tier, 'employee', tier)] as const),
-    [`${dept}:mgr`, character(d * 7 + 5, 'manager', 0)] as const,
-    [`${dept}:vis`, character(d * 7 + 6, 'vision', 0)] as const,
+    ...Array.from({ length: 12 }, (_, tier) => [`${dept}:${tier}`, character(d * 14 + tier, 'employee', tier)] as const),
+    [`${dept}:mgr`, character(d * 14 + 12, 'manager', 0)] as const,
+    [`${dept}:vis`, character(d * 14 + 13, 'vision', 0)] as const,
   ]),
 );

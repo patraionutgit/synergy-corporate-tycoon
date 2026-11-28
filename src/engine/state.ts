@@ -4,7 +4,7 @@ import { D, ZERO } from './decimal';
 import { createRng } from './rng';
 import type { DeptState, GameState, RankStats } from './types';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 const perDept = <T>(fn: (d: DeptId) => T): Record<DeptId, T> =>
   Object.fromEntries(DEPT_IDS.map((d) => [d, fn(d)])) as Record<DeptId, T>;

@@ -1,149 +1,73 @@
 /**
- * Balance simulator: plays the real engine with a greedy "optimal-ish" policy
- * and prints the time to reach each rank.
+ * Balance simulator: plays the real engine (KPIs, folders, reviews) with the
+ * reference player from scripts/policy.ts and prints when each year starts.
  *
- *   npm run sim                      72 h, both play styles
- *   npm run sim -- --hours 24
- *   npm run sim -- --style active    always playing
- *   npm run sim -- --style idle      10 min sessions every 2 h, offline in between
+ *   npm run sim                         idle style (10 min every 2 h) up to year 100
+ *   npm run sim -- --style active       always playing, first 72 h
+ *   npm run sim -- --hours 500
+ *   npm run sim -- --verbose            log every KPI
  */
-import { CVS } from '../src/content/cvs';
-import { DEPT_IDS, TIER_COUNT } from '../src/content/departments';
+import { BALANCE } from '../src/content/balance';
 import { okrsRequired } from '../src/content/okrs';
 import { RANKS } from '../src/content/ranks';
-import {
-  activeOkrs,
-  applyOffline,
-  buy,
-  bulkCost,
-  maxAffordable,
-  canOpenPack,
-  chooseEvent,
-  claimOkr,
-  computeMods,
-  formatDuration,
-  formatNumber,
-  isTierUnlocked,
-  newGame,
-  openPack,
-  promote,
-  tapGenerator,
-  tick,
-  unlockTier,
-  upgradeCv,
-  upgradeVision,
-  visPerSec,
-  type GameState,
-} from '../src/engine';
+import { activeOkrs, applyOffline, claimOkr, computeMods, formatDuration, formatNumber, newGame, promote, tick, visPerSec, type GameState } from '../src/engine';
+import { GAP_MIN, STEP_MS, inSession, manage, yearHours } from './policy';
 
 const args = process.argv.slice(2);
 const arg = (name: string, def: string) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : def;
 };
-const HOURS = Number(arg('hours', '72'));
-const STYLE = arg('style', 'both');
-const STEP_MS = 500;
-const SESSION_MIN = Number(arg('session', '10'));
-const GAP_MIN = Number(arg('gap', '120'));
+const STYLE = arg('style', 'idle') as 'idle' | 'active';
+const HOURS = Number(arg('hours', STYLE === 'active' ? '72' : '2600'));
 const VERBOSE = args.includes('--verbose');
-let simWall = 0;
-let decisions = 0;
 
-/**
- * One "player decision": claim letters, promote, answer events, open packs,
- * upgrade CVs and Vision, tap, then hire (higher tiers first, paid in units;
- * tier 1 with VIS, cheapest first).
- */
-function decide(s: GameState, manual: boolean): void {
-  for (const o of activeOkrs(s)) if (claimOkr(s, o.id) && VERBOSE) console.log(`    ${formatDuration(simWall).padStart(8)}  ${o.id} ${o.titleKey}`);
-  if (s.reviewReady && promote(s)) return;
-  let mods = computeMods(s);
-  if (s.event) chooseEvent(s, s.event.id === 'replyAllStorm' ? 'mute' : s.event.id === 'uselessMeeting' ? 'attend' : 'sprint', mods);
-  while (canOpenPack(s)) openPack(s);
-  for (const c of CVS) while (upgradeCv(s, c.id));
-  // Unlock the next role as soon as the saved work allows, then Vision.
-  for (const d of DEPT_IDS) for (let t = 1; t < TIER_COUNT; t++) unlockTier(s, d, t);
-  for (const d of DEPT_IDS) for (let i = 0; i < 50 && upgradeVision(s, d); i++);
-  mods = computeMods(s);
-  // Manual generators (no CV yet) only work when tapped: tap every team each decision.
-  if (manual) for (const d of DEPT_IDS) for (let t = 0; t < TIER_COUNT; t++) tapGenerator(s, d, t, mods);
-  // Tiers 2+ are paid with units of the tier below, which would otherwise keep producing.
-  // A sensible player converts about once a minute and keeps at least half of the lower tier.
-  decisions++;
-  if (!manual || decisions % 20 === 0) {
-    for (let t = TIER_COUNT - 1; t >= 1; t--) {
-      for (const d of DEPT_IDS) {
-        if (!isTierUnlocked(s, d, t)) continue;
-        const lower = s.depts[d].gens[t - 1].owned;
-        let n = maxAffordable(s, d, t, mods);
-        while (n.gt(0) && bulkCost(s, d, t, n, mods).gt(lower.mul(0.5))) n = n.mul(0.7).floor();
-        if (n.gt(0)) buy(s, d, t, n, mods);
-      }
-    }
+const s: GameState = newGame(1234, 0);
+s.tutorialStep = 99;
+let wall = 0;
+let sinceDecide = 0;
+const yearStart: number[] = [0, 0];
+
+function decide(manual: boolean) {
+  for (const o of activeOkrs(s)) if (claimOkr(s, o.id) && VERBOSE) console.log(`    ${formatDuration(wall).padStart(9)}  year ${s.years} ${o.id} ${o.titleKey}`);
+  if (s.reviewReady) {
+    promote(s);
+    yearStart[s.years] = wall;
+    return;
   }
-  // Every unit costs 1 VIS: spend what is left on tier 1, split between the open departments.
-  const open = DEPT_IDS.filter((d) => isTierUnlocked(s, d, 0));
-  open.forEach((d, i) => buy(s, d, 0, maxAffordable(s, d, 0, mods, 1 / (open.length - i)), mods));
+  manage(s, manual);
 }
 
-interface Result {
-  rankTimes: number[];
-  final: GameState;
-}
-
-function run(style: 'active' | 'idle'): Result {
-  const s = newGame(1234, 0);
-  s.tutorialStep = 99;
-  const rankTimes: number[] = [0];
-  const endMs = HOURS * 3600_000;
-  let wall = 0;
-  const record = () => {
-    simWall = wall;
-    while (rankTimes.length <= s.rank) rankTimes.push(wall);
-  };
-
-  while (wall < endMs && s.rank < RANKS.length - 1) {
-    const sessionMs = style === 'active' ? endMs : SESSION_MIN * 60_000;
-    const sessionEnd = Math.min(endMs, wall + sessionMs);
-    let sinceDecide = 0;
-    while (wall < sessionEnd) {
-      tick(s, STEP_MS);
-      wall += STEP_MS;
-      sinceDecide += STEP_MS;
-      // A human taps roughly every 3 s while playing.
-      if (sinceDecide >= 3000) {
-        decide(s, true);
-        sinceDecide = 0;
-        record();
-      }
+const t0 = Date.now();
+const end = HOURS * 3600_000;
+while (wall < end && s.years <= BALANCE.maxYear) {
+  if (STYLE === 'active' || inSession(wall)) {
+    tick(s, STEP_MS);
+    wall += STEP_MS;
+    sinceDecide += STEP_MS;
+    if (sinceDecide >= 3000) {
+      decide(true);
+      sinceDecide = 0;
     }
-    if (style === 'idle' && wall < endMs) {
-      const away = Math.min(GAP_MIN * 60_000, endMs - wall);
-      applyOffline(s, away);
-      wall += away;
-      decide(s, true);
-      record();
-    }
+  } else {
+    const gap = GAP_MIN * 60_000;
+    const to = Math.min(end, Math.ceil((wall + 1) / gap) * gap);
+    if (to - wall >= 1000) applyOffline(s, to - wall);
+    wall = to;
+    decide(false);
   }
-  return { rankTimes, final: s };
 }
 
-function report(style: 'active' | 'idle') {
-  const t0 = Date.now();
-  const { rankTimes, final } = run(style);
-  const label = style === 'active' ? 'ACTIVE (always playing)' : `IDLE (${SESSION_MIN} min every ${GAP_MIN} min)`;
-  console.log(`\n=== ${label}, ${HOURS} h simulated in ${((Date.now() - t0) / 1000).toFixed(1)} s ===`);
-  for (let r = 1; r < rankTimes.length; r++) {
-    const dt = rankTimes[r] - rankTimes[r - 1];
-    console.log(`  ${RANKS[r].id.padEnd(18)} at ${formatDuration(rankTimes[r]).padStart(8)}   (+${formatDuration(dt)})`);
-  }
-  const s = final;
-  const done = s.okrClaimed.length;
-  console.log(`  now: ${RANKS[s.rank].id}, OKRs ${done}/${okrsRequired(s.rank)}, VIS ${formatNumber(s.vis)} (+${formatNumber(visPerSec(s, computeMods(s)))}/s), insights ${s.insights}, CV upgrades ${Object.values(s.cvs).reduce((a, c) => a + c.level - 1, 0)}`);
-  const pending = activeOkrs(s).filter((o) => !s.okrDone.includes(o.id));
-  for (const o of pending) console.log(`    blocked by ${o.id} ${o.titleKey} ${JSON.stringify(o.goal)}`);
+console.log(`\n=== ${STYLE === 'active' ? 'ACTIVE (always playing)' : 'IDLE (10 min every 2 h)'}, ${(wall / 3600_000).toFixed(0)} h simulated in ${((Date.now() - t0) / 1000).toFixed(0)} s ===`);
+let planned = 0;
+for (let y = 2; y < yearStart.length; y++) {
+  planned += yearHours(y - 1);
+  if (y <= 12 || y % 10 === 0 || y === yearStart.length - 1)
+    console.log(
+      `  year ${String(y).padStart(3)} (${RANKS[Math.min(11, BALANCE.rankStartYear.filter((x) => y >= x).length - 1)].id.padEnd(16)}) at ${formatDuration(yearStart[y]).padStart(9)}   planned ${formatDuration(planned * 3600_000).padStart(9)}`,
+    );
 }
-
-if (STYLE === 'both' || STYLE === 'active') report('active');
-if (STYLE === 'both' || STYLE === 'idle') report('idle');
+console.log(
+  `  now: year ${s.years}, KPIs ${s.okrClaimed.length}/${okrsRequired(s.years)}, VIS ${formatNumber(s.vis)} (+${formatNumber(visPerSec(s, computeMods(s)))}/s), insights ${s.insights}, CV levels ${Object.values(s.cvs).reduce((a, c) => a + c.level - 1, 0)}`,
+);
+for (const o of activeOkrs(s).filter((o) => !s.okrDone.includes(o.id))) console.log(`    open: ${o.id} ${JSON.stringify(o.goal)}`);

@@ -1,17 +1,18 @@
-import { ACTIVE_OKR_SLOTS, OKRS, okrTarget, okrsRequired, type OkrConfig } from '../content/okrs';
+import { ACTIVE_OKR_SLOTS, okrTarget, okrsRequired, yearKpis, type OkrConfig } from '../content/okrs';
 import { FOLDER_CVS, FOLDER_INSIGHTS, folderInsightScale, kpiStep, type FolderKind } from '../content/folders';
 import { DEPT_IDS } from '../content/departments';
 import { drawCvs, drawGoldCvs, type CvDraw } from './cvs';
 import { nextFloat, nextInt } from './rng';
 import type { GameEvent, GameState } from './types';
 
-export function rankOkrs(rank: number): OkrConfig[] {
-  return OKRS[Math.min(rank, OKRS.length - 1)];
+/** This year's KPI list. */
+export function rankOkrs(state: GameState): OkrConfig[] {
+  return yearKpis(state.years);
 }
 
 /** OKRs claimed this rank and the number the promotion needs. */
 export function okrCount(state: GameState): { claimed: number; required: number } {
-  return { claimed: state.okrClaimed.length, required: okrsRequired(state.rank, state.years) };
+  return { claimed: state.okrClaimed.length, required: okrsRequired(state.years) };
 }
 
 /**
@@ -20,7 +21,7 @@ export function okrCount(state: GameState): { claimed: number; required: number 
  * KPIs get a gold one, at random positions.
  */
 function assignFolder(state: GameState, id: string): FolderKind {
-  const required = okrsRequired(state.rank, state.years);
+  const required = okrsRequired(state.years);
   const given = Object.values(state.folders);
   const goldLeft = Math.max(0, kpiStep(state.years).gold - given.filter((k) => k === 'gold').length);
   const slotsLeft = Math.max(1, required - given.length);
@@ -36,7 +37,7 @@ export function folderOf(state: GameState, id: string): FolderKind | undefined {
 /** First N unclaimed OKRs of the current rank (none once the review is ready). */
 export function activeOkrs(state: GameState): OkrConfig[] {
   if (state.reviewReady) return [];
-  return rankOkrs(state.rank)
+  return rankOkrs(state)
     .filter((o) => !state.okrClaimed.includes(o.id))
     .slice(0, ACTIVE_OKR_SLOTS);
 }
@@ -44,7 +45,7 @@ export function activeOkrs(state: GameState): OkrConfig[] {
 /** Upcoming (not yet active, not claimed) OKRs. */
 export function upcomingOkrs(state: GameState): OkrConfig[] {
   if (state.reviewReady) return [];
-  return rankOkrs(state.rank)
+  return rankOkrs(state)
     .filter((o) => !state.okrClaimed.includes(o.id))
     .slice(ACTIVE_OKR_SLOTS);
 }
@@ -81,7 +82,7 @@ export function okrRatio(state: GameState, okr: OkrConfig): number {
 /** Latches newly completed OKRs. Every OKR of the rank tracks progress, active or not. */
 export function checkOkrs(state: GameState, out?: GameEvent[]): void {
   for (const okr of activeOkrs(state)) if (state.okrDone.includes(okr.id) && !state.folders[okr.id]) assignFolder(state, okr.id);
-  for (const okr of rankOkrs(state.rank)) {
+  for (const okr of rankOkrs(state)) {
     if (state.okrDone.includes(okr.id)) continue;
     if (okrProgress(state, okr) >= okrTarget(okr.goal)) {
       state.okrDone.push(okr.id);
@@ -108,7 +109,7 @@ export function claimOkr(state: GameState, id: string, out?: GameEvent[]): OkrLe
   const insights = Math.round(nextInt(state.rng, lo, hi) * folderInsightScale(state.years));
   state.insights += insights;
   const letter: OkrLetter = { okrId: id, folder, insights, stockOptions: 0, cvs: folder === 'gold' ? drawGoldCvs(state, FOLDER_CVS.gold) : drawCvs(state, FOLDER_CVS.normal) };
-  if (state.okrClaimed.length >= okrsRequired(state.rank, state.years)) {
+  if (state.okrClaimed.length >= okrsRequired(state.years)) {
     state.reviewReady = true;
     out?.push({ type: 'reviewReady' });
   }

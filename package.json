@@ -15,7 +15,8 @@
     "postinstall": "node scripts/patch-capacitor-gradle.mjs",
     "assets": "node scripts/gen-assets.mjs && capacitor-assets generate --android --iconBackgroundColor \"#22385C\" --splashBackgroundColor \"#22385C\"",
     "android": "node scripts/android.mjs run",
-    "android:release": "node scripts/android.mjs release"
+    "android:release": "node scripts/android.mjs release",
+    "gen-kpis": "vite-node scripts/gen-kpis.ts"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.0",

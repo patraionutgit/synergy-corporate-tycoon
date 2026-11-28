@@ -43,8 +43,9 @@ export function isCardActive(id: string, card: CardState | undefined, time: numb
   return cannotBench || !card.benched;
 }
 
-export function rankMultiplier(rank: number): number {
-  return Math.pow(BALANCE.rankMultBase, rank);
+/** VIS multiplier for your years in the corporation: yearMultBase^(years − 1). */
+export function yearMultiplier(years: number): number {
+  return Math.pow(BALANCE.yearMultBase, Math.max(0, years - 1));
 }
 
 function apply(map: Record<DeptId, number>, target: DeptId | 'all', factor: number) {
@@ -136,7 +137,7 @@ export function computeMods(state: GameState, opts: { coworkers?: boolean } = {}
     }
   }
 
-  const rm = rankMultiplier(state.rank);
+  const rm = yearMultiplier(state.years);
   for (const d of DEPT_IDS) m.vis[d] *= rm;
   m.visGlobal *= rm;
   return m;

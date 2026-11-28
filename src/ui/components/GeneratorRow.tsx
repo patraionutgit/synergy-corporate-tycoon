@@ -9,7 +9,7 @@ import { D } from '../../engine/decimal';
 import { formatInt, formatNumber } from '../../engine/format';
 import { bulkPrevCost, bulkVisCost, buyCount, canUnlockTier, isTierOpened, isTierRankOpen, tierUnlockCost, isAutomated, ownedBarFill, cycleSec, isTierUnlocked, tierRatePerSec, type BuyAmount } from '../../engine/production';
 import { getMods, useGame, useGameStore } from '../../store/gameStore';
-import { genName, genShort, rankShort } from '../helpers';
+import { genName, genShort } from '../helpers';
 import type { GameState } from '../../engine/types';
 
 /** Progress bar driven by rAF straight from the engine state (no React re-render per frame). */
@@ -92,7 +92,7 @@ function Floaters({ dept }: { dept: DeptId }) {
 
 function hireLabel(s: GameState, dept: DeptId, tier: number, amount: BuyAmount): { text: string; ok: boolean } {
   const cfg = DEPARTMENTS[dept].tiers[tier];
-  if (!isTierRankOpen(s, dept, tier)) return { text: t('office.tierLocked', { rank: rankShort(cfg.unlockRank) }), ok: false };
+  if (!isTierRankOpen(s, dept, tier)) return { text: t('office.tierLocked', { n: cfg.unlockYear }), ok: false };
   const mods = getMods();
   const name = genShort(dept, tier);
   const verb = t(`gen.${dept}.${tier}.verb`);

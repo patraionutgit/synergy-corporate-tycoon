@@ -7,7 +7,7 @@ export const BALANCE = {
   tickMs: 100,
 
   /** Base cycle duration per tier (index 0 = tier 1). */
-  cycleSec: [1.2, 3, 6, 12, 30],
+  cycleSec: [1.2, 3, 6, 12, 24, 48, 90, 180, 360, 720, 1440, 2880],
   /** At or below this cycle time (automated jobs) the bar is drawn permanently full and shows "/ SEC". */
   fastCycleSec: 1,
 
@@ -16,18 +16,20 @@ export const BALANCE = {
    * Flat lower-tier prices make the chain grow exponentially (the sim overflowed in ~3 h).
    * Units made by the tier above are free and do not raise the price.
    */
-  costGrowth: [1, 1.02, 1.02, 1.025, 1.03],
+  costGrowth: [1, 1.02, 1.02, 1.025, 1.03, 1.03, 1.035, 1.035, 1.04, 1.04, 1.045, 1.05],
   /** VIS every unit costs, whatever the tier (higher tiers also cost units of the tier below). */
   hireVis: 1,
   /** Base units of the tier below that one unit of tier k costs (index = tier). Tier 2+ costs no VIS. */
-  prevTierCost: [0, 10, 15, 20, 30],
+  prevTierCost: [0, 10, 15, 20, 25, 30, 40, 50, 60, 75, 90, 100],
   /**
    * Work of the department you must have saved to unlock a tier for the year
    * (index = tier; tier 1 is always open). Unlocking spends it.
    */
-  tierUnlockCost: [0, 500, 50_000, 5_000_000, 500_000_000],
+  tierUnlockCost: [0, 500, 5e4, 5e6, 5e8, 5e10, 5e12, 5e14, 5e16, 5e18, 5e20, 5e22],
+  /** Year in the corporation from which a tier can be unlocked at all (index = tier). */
+  tierUnlockYear: [1, 1, 1, 1, 3, 6, 10, 16, 24, 35, 50, 70],
   /** Tier k (k ≥ 2) output: units of tier k-1 per unit per cycle (index = tier; tier 1 is per department). */
-  tierOutput: [0, 1, 1, 0.5, 0.5],
+  tierOutput: [0, 1, 1, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
 
   /**
    * Insights for every new power of ten a role reaches (10, 100, 1000...):
@@ -38,8 +40,12 @@ export const BALANCE = {
   /** Tapping a generator skips this many seconds of its current cycle. */
   tapSkipSec: 1,
 
-  /** rankMultiplier = rankMultBase ^ rankIndex (multiplies all VIS income). */
-  rankMultBase: 2.5,
+  /** yearMultiplier = yearMultBase ^ (years − 1) (multiplies all VIS income). */
+  yearMultBase: 1.15,
+  /** First year of each rank title (Intern, Junior Associate ... CEO): titles spread over 100 years. */
+  rankStartYear: [1, 3, 6, 10, 15, 21, 28, 36, 45, 56, 70, 85],
+  /** The game is designed up to this year. */
+  maxYear: 100,
 
   /** Starting kit after every reset (promotion or job-hop). */
   startVis: 20,

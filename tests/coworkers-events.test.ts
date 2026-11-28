@@ -25,7 +25,7 @@ const computeMods = (s: GameState) => computeModsBase(s, { coworkers: true });
 
 describe('CV cards', () => {
   it('one employee CV per generator, one manager and one Vision manager CV per department', () => {
-    expect(CVS.filter((c) => c.kind === 'employee')).toHaveLength(25);
+    expect(CVS.filter((c) => c.kind === 'employee')).toHaveLength(60);
     expect(CVS.filter((c) => c.kind === 'manager')).toHaveLength(5);
     expect(CVS.filter((c) => c.kind === 'vision')).toHaveLength(5);
   });

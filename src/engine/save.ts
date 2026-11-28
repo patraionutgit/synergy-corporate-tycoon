@@ -1,5 +1,7 @@
 import { Decimal } from './decimal';
 import { SAVE_VERSION, newGame } from './state';
+import { TIER_COUNT } from '../content/departments';
+import { rankForYear } from './rank';
 import type { GameState } from './types';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -95,6 +97,17 @@ export const MIGRATIONS: Record<number, (raw: any) => any> = {
       depts[id] = { ...d, tiersOpen: open };
     }
     return { ...raw, version: 7, depts };
+  },
+  // v7 → v8: 12 roles per department, rank titles spread over the years, KPIs per year.
+  7: (raw) => {
+    const depts: any = {};
+    for (const [id, d] of Object.entries<any>(raw.depts ?? {})) {
+      const gens = [...(d.gens ?? [])];
+      while (gens.length < TIER_COUNT) gens.push({ owned: { $d: '0' }, progress: 0, peakExp: 0 });
+      depts[id] = { ...d, gens };
+    }
+    const years = typeof raw.years === 'number' ? raw.years : 1;
+    return { ...raw, version: 8, depts, rank: rankForYear(years), okrDone: [], okrClaimed: [], folders: {}, reviewReady: false };
   },
 };
 

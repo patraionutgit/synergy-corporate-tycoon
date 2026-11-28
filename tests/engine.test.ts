@@ -18,7 +18,7 @@ import {
   outputPerUnit,
   newGame,
   promote,
-  rankMultiplier,
+  yearMultiplier,
   stepProduction,
   tapGenerator,
   tick,
@@ -63,8 +63,9 @@ describe('production', () => {
     expect(visPerSec(s, computeMods(s)).toNumber()).toBe(BALANCE.visBasePerSec);
     advance(s, 10_000);
     expect(s.vis.toNumber()).toBeCloseTo(BALANCE.startVis + 10 * BALANCE.visBasePerSec, 6);
-    s.rank = 2;
-    expect(visPerSec(s, computeMods(s)).toNumber()).toBeCloseTo(rankMultiplier(2));
+    s.years = 3;
+    expect(visPerSec(s, computeMods(s)).toNumber()).toBeCloseTo(yearMultiplier(3));
+    expect(yearMultiplier(3)).toBeCloseTo(BALANCE.yearMultBase ** 2);
   });
 
   it('tier k produces units of tier k-1 (chain)', () => {
@@ -209,9 +210,10 @@ describe('hiring and costs', () => {
 });
 
 function completeRank(s: GameState) {
-  for (const o of OKRS[s.rank]) if (!s.okrDone.includes(o.id)) s.okrDone.push(o.id);
-  for (let i = 0; i < okrsRequired(s.rank, s.years); i++) {
-    const id = OKRS[s.rank].find((o) => !s.okrClaimed.includes(o.id))!.id;
+  const list = OKRS[s.years - 1];
+  for (const o of list) if (!s.okrDone.includes(o.id)) s.okrDone.push(o.id);
+  for (let i = 0; i < okrsRequired(s.years); i++) {
+    const id = list.find((o) => !s.okrClaimed.includes(o.id))!.id;
     expect(claimOkr(s, id)).not.toBeNull();
   }
 }
@@ -226,13 +228,13 @@ describe('OKRs and promotion', () => {
 
   it('OKRs complete from stats; the letter grants Insights and CV cards', () => {
     const s = fresh();
-    s.vis = D(100_000);
-    const mods = computeMods(s);
-    buy(s, 'kitchen', 0, 'max', mods);
+    const first = OKRS[0][0]; // year 1 starts with "have N Coordinators"
+    expect(first.goal.type).toBe('own');
+    s.depts.kitchen.gens[1].owned = D(1000);
     tick(s, 100);
-    expect(s.okrDone).toContain('r0_0'); // hire N interns
+    expect(s.okrDone).toContain(first.id);
     const before = s.insights;
-    const letter = claimOkr(s, 'r0_0')!;
+    const letter = claimOkr(s, first.id)!;
     const [lo, hi] = FOLDER_INSIGHTS[letter.folder];
     expect(s.insights - before).toBeGreaterThanOrEqual(lo);
     expect(s.insights - before).toBeLessThanOrEqual(hi);
@@ -253,7 +255,8 @@ describe('OKRs and promotion', () => {
     const insights = s.insights;
     const so = s.stockOptions;
     expect(promote(s)).toBe(true);
-    expect(s.rank).toBe(1);
+    expect(s.years).toBe(2);
+    expect(s.rank).toBe(0); // still Intern: Junior Associate starts in year 3
     expect(s.vis.toNumber()).toBe(BALANCE.startVis);
     expect(s.depts.comms.gens[1].owned.toNumber()).toBe(0);
     expect(s.depts.comms.gens[0].owned.toNumber()).toBe(1);

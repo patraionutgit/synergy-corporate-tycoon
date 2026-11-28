@@ -1,3 +1,4 @@
+import { BALANCE } from './balance';
 import { DEPT_IDS, TIER_COUNT, type DeptId } from './departments';
 
 /**
@@ -33,51 +34,23 @@ export const CVS: CvConfig[] = DEPT_IDS.flatMap((dept) => [
 export const CV_BY_ID: Record<string, CvConfig> = Object.fromEntries(CVS.map((c) => [c.id, c]));
 
 /**
- * Year in the corporation from which a CV can be found in letters and packs
+ * Year in the corporation from which a CV can be found in folders and packs
  * (and headhunted). Year 1: Intern and Intern Coordinator only; year 2 adds the
- * Kitchen manager; year 4 the Kitchen Vision manager. The rest is a first draft.
+ * Kitchen manager; year 4 the Kitchen Vision manager. Each department starts at
+ * DEPT_CV_YEAR; higher roles follow their own unlock year.
  */
-export const CV_UNLOCK_YEAR: Record<string, number> = {
-  'kitchen:0': 1,
-  'kitchen:1': 1,
-  'kitchen:mgr': 2,
-  'kitchen:2': 2,
-  'kitchen:3': 3,
-  'kitchen:vis': 4,
-  'kitchen:4': 6,
+const DEPT_CV_YEAR: Record<DeptId, number> = { kitchen: 1, comms: 3, controlling: 6, strategy: 10, meetings: 15 };
 
-  'comms:0': 3,
-  'comms:1': 3,
-  'comms:2': 4,
-  'comms:mgr': 4,
-  'comms:3': 5,
-  'comms:vis': 6,
-  'comms:4': 7,
+function unlockYearFor(dept: DeptId, kind: CvKind, tier?: number): number {
+  const base = DEPT_CV_YEAR[dept];
+  if (kind === 'manager') return base + 1;
+  if (kind === 'vision') return base + 3;
+  const t = tier ?? 0;
+  if (t <= 1) return base;
+  return Math.max(base + t - 1, BALANCE.tierUnlockYear[t] + 1);
+}
 
-  'controlling:0': 5,
-  'controlling:1': 5,
-  'controlling:2': 6,
-  'controlling:mgr': 6,
-  'controlling:3': 7,
-  'controlling:vis': 8,
-  'controlling:4': 8,
-
-  'strategy:0': 7,
-  'strategy:1': 7,
-  'strategy:2': 8,
-  'strategy:mgr': 8,
-  'strategy:3': 9,
-  'strategy:vis': 10,
-  'strategy:4': 9,
-
-  'meetings:0': 9,
-  'meetings:1': 9,
-  'meetings:2': 10,
-  'meetings:mgr': 10,
-  'meetings:3': 11,
-  'meetings:vis': 12,
-  'meetings:4': 10,
-};
+export const CV_UNLOCK_YEAR: Record<string, number> = Object.fromEntries(CVS.map((c) => [c.id, unlockYearFor(c.dept, c.kind, c.tier)]));
 
 /** Cards needed to go from level L to L+1 (index 0 = level 1 → 2). Level 11 is the max. */
 export const CV_LEVEL_NEED = [2, 4, 10, 25, 50, 100, 250, 500, 1000, 2000];

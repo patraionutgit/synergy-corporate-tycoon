@@ -209,9 +209,9 @@ export function bulkCost(state: GameState, dept: DeptId, tier: number, n: Decima
   return tier === 0 ? bulkVisCost(n) : bulkPrevCost(state, dept, tier, n, mods);
 }
 
-/** Tier allowed by rank (tier 5 units are locked behind ranks). */
+/** Tier allowed by your years in the corporation (higher tiers come with the years). */
 export function isTierRankOpen(state: GameState, dept: DeptId, tier: number): boolean {
-  return state.rank >= DEPARTMENTS[dept].tiers[tier].unlockRank;
+  return state.years >= DEPARTMENTS[dept].tiers[tier].unlockYear;
 }
 
 /** Tier unlocked with saved work this year. */

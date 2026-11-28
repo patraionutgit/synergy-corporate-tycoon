@@ -12,6 +12,7 @@ import {
   claimOkr,
   computeMods,
   deserialize,
+  rankForYear,
   levelInsights,
   notePeaks,
   drawGoldCvs,
@@ -68,11 +69,15 @@ describe('departments open by production', () => {
 
 describe('objectives', () => {
   it('6 KPIs a year (8 from year 10, 12 from year 25...), always with spares so three stay open', () => {
-    for (let r = 0; r < OKRS.length; r++) expect(okrsRequired(r, 1)).toBe(Math.min(6, OKRS[r].length - OKR_EXTRA));
-    expect(okrsRequired(11, 10)).toBe(8);
-    expect(okrsRequired(11, 25)).toBe(12);
+    expect(OKRS).toHaveLength(100);
+    for (let y = 1; y <= 100; y++) expect(OKRS[y - 1].length - OKR_EXTRA).toBe(okrsRequired(y));
+    expect(okrsRequired(1)).toBe(6);
+    expect(okrsRequired(10)).toBe(8);
+    expect(okrsRequired(25)).toBe(12);
+    expect(okrsRequired(50)).toBe(14);
+    expect(okrsRequired(75)).toBe(16);
     const s = newGame(1, 0);
-    for (let i = 0; i < okrsRequired(0, 1); i++) {
+    for (let i = 0; i < okrsRequired(1); i++) {
       expect(activeOkrs(s)).toHaveLength(3);
       const o = activeOkrs(s)[0];
       s.okrDone.push(o.id);
@@ -104,7 +109,7 @@ describe('KPI folders', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const s = newGame(seed, 0);
       const kinds: string[] = [];
-      for (let i = 0; i < okrsRequired(0, 1); i++) {
+      for (let i = 0; i < okrsRequired(1); i++) {
         const o = activeOkrs(s)[i % 3];
         s.okrDone.push(o.id);
         checkOkrs(s);
@@ -140,11 +145,11 @@ describe('KPI folders', () => {
   it('at CEO the review starts a new year without leaving the top rank', () => {
     const s = newGame(1, 0);
     s.rank = 11;
-    s.years = 12;
+    s.years = 90;
     s.reviewReady = true;
     expect(promote(s)).toBe(true);
     expect(s.rank).toBe(11);
-    expect(s.years).toBe(13);
+    expect(s.years).toBe(91);
   });
 });
 
@@ -271,5 +276,48 @@ describe('level Insights', () => {
     s.depts.kitchen.gens[0].owned = D(50);
     notePeaks(s);
     expect(s.insights).toBe(7);
+  });
+});
+
+describe('100 years', () => {
+  it('rank titles are spread over the years', () => {
+    expect(rankForYear(1)).toBe(0);
+    expect(rankForYear(2)).toBe(0);
+    expect(rankForYear(3)).toBe(1);
+    expect(rankForYear(84)).toBe(10);
+    expect(rankForYear(85)).toBe(11);
+    expect(rankForYear(100)).toBe(11);
+  });
+
+  it('a review pays promotion rewards only when the title changes', () => {
+    const s = newGame(1, 0);
+    s.reviewReady = true;
+    promote(s); // year 2, still Intern
+    expect(s.insights).toBe(0);
+    s.reviewReady = true;
+    promote(s); // year 3, Junior Associate
+    expect(s.rank).toBe(1);
+    expect(s.insights).toBeGreaterThan(0);
+  });
+
+  it('every department has 12 roles; higher ones open with the years', () => {
+    const s = newGame(1, 0);
+    expect(s.depts.kitchen.gens).toHaveLength(12);
+    s.depts.kitchen.resource = D('1e30');
+    for (let t = 1; t <= 3; t++) expect(unlockTier(s, 'kitchen', t)).toBe(true);
+    expect(unlockTier(s, 'kitchen', 4)).toBe(false); // year 3
+    s.years = 3;
+    expect(unlockTier(s, 'kitchen', 4)).toBe(true);
+  });
+
+  it('old saves get 12 roles and a title that fits their year', () => {
+    const raw = JSON.parse(serialize(newGame(1, 0)));
+    raw.version = 7;
+    raw.years = 4;
+    raw.rank = 3;
+    for (const d of Object.values<any>(raw.depts)) d.gens = d.gens.slice(0, 5);
+    const loaded = deserialize(JSON.stringify(raw));
+    expect(loaded.depts.comms.gens).toHaveLength(12);
+    expect(loaded.rank).toBe(1);
   });
 });

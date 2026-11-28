@@ -5,24 +5,37 @@ import type { GameState } from './types';
 
 export const isTopRank = (rank: number) => rank >= RANK_COUNT - 1;
 
-/** At the top rank the review still starts a new year (more years, richer folders), you just stay CEO. */
+/** Rank title for a year in the corporation: Intern years 1–2, Junior Associate 3–5 ... CEO from year 85. */
+export function rankForYear(years: number): number {
+  let rank = 0;
+  BALANCE.rankStartYear.forEach((start, i) => {
+    if (years >= start) rank = i;
+  });
+  return Math.min(rank, RANK_COUNT - 1);
+}
+
+/** Every review starts a new year; the title changes only when the new year reaches the next rank. */
 export function canPromote(state: GameState): boolean {
   return state.reviewReady;
 }
 
 /**
- * Accept promotion: departments, generators and VIS reset; coworkers, Insights,
- * Stock Options, Endorsements and generator upgrade levels are kept.
+ * Accept the review: a new year starts (departments, roles and VIS reset; CVs,
+ * Insights, Stock Options and Endorsements are kept). A new rank title also
+ * pays its promotion rewards.
  */
 export function promote(state: GameState): boolean {
   if (!canPromote(state)) return false;
-  state.rank = Math.min(state.rank + 1, RANK_COUNT - 1);
-  const r = RANKS[state.rank];
-  state.insights += r.promoInsights;
-  state.packs += r.promoPacks;
-  state.stockOptions += r.promoStockOptions;
-  state.life.promotions += 1;
   state.years += 1;
+  const next = rankForYear(state.years);
+  if (next > state.rank) {
+    const r = RANKS[next];
+    state.insights += r.promoInsights;
+    state.packs += r.promoPacks;
+    state.stockOptions += r.promoStockOptions;
+  }
+  state.rank = Math.max(state.rank, next);
+  state.life.promotions += 1;
   state.life.highestRank = Math.max(state.life.highestRank, state.rank);
   resetRun(state);
   return true;
@@ -48,10 +61,10 @@ export function jobHop(state: GameState): number {
   if (gain <= 0) return 0;
   state.endorsements += gain;
   state.rank = 0;
+  state.years = 1;
   state.life.highestRank = 0;
   state.life.careerVis = state.life.careerVis.mul(0);
   state.life.jobHops += 1;
-  state.years += 1;
   resetRun(state);
   return gain;
 }

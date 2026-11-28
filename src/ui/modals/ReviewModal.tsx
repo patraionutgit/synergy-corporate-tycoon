@@ -4,7 +4,7 @@ import { DEPARTMENTS, DEPT_IDS } from '../../content/departments';
 import { RANKS } from '../../content/ranks';
 import { t } from '../../content/strings/i18n';
 import { formatDuration } from '../../engine/format';
-import { canJobHop, isTopRank, jobHopEndorsements } from '../../engine/rank';
+import { canJobHop, isTopRank, jobHopEndorsements, rankForYear } from '../../engine/rank';
 import { useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, Modal, OutlinedText } from '../components/basics';
 import { genName, rankName } from '../helpers';
@@ -27,12 +27,18 @@ export function ReviewModal() {
   const toast = useGameStore((s) => s.toast);
   const [shared, setShared] = useState(false);
   const close = () => openModal(null);
-  const top = isTopRank(rank);
-  const next = Math.min(rank + 1, RANKS.length - 1);
+  const years = useGame((s) => s.years);
+  const next = rankForYear(years + 1);
+  const promoted = next > rank;
+  const top = isTopRank(rank) && !promoted;
   const r = RANKS[next];
   const fb = t(`feedback.${RANKS[rank].feedbackKey}`);
-  const newTiers = DEPT_IDS.flatMap((d) => DEPARTMENTS[d].tiers.map((tier, i) => ({ d, i, tier }))).filter((x) => x.tier.unlockRank === next && x.tier.unlockRank > 0);
-  const post = top ? t('review.postTop', { company: t('app.company') }) : t('review.post', { time: formatDuration(minutes).toLowerCase(), rank: rankName(next) });
+  const newTiers = DEPT_IDS.flatMap((d) => DEPARTMENTS[d].tiers.map((tier, i) => ({ d, i, tier }))).filter((x) => x.tier.unlockYear === years + 1 && x.tier.unlockYear > 1);
+  const post = promoted
+    ? t('review.post', { time: formatDuration(minutes).toLowerCase(), rank: rankName(next) })
+    : top
+      ? t('review.postTop', { company: t('app.company') })
+      : t('review.postYear', { n: years + 1, rank: rankName(rank) });
 
   const share = async () => {
     try {
@@ -60,14 +66,12 @@ export function ReviewModal() {
       kicker={<div style={{ font: '900 12px var(--font-body)', letterSpacing: '0.1em', color: 'var(--outline)' }}>{t('review.kicker')}</div>}
       title={
         <>
-          <div style={{ fontSize: 28 }}>{top ? t('review.titleTop') : t('review.title')}</div>
-          {!top && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-              {chip(rankName(rank), '#D9A52E', 'var(--outline)')}
-              <span style={{ fontSize: 20 }}>→</span>
-              {chip(rankName(next), 'var(--outline)', '#fff')}
-            </div>
-          )}
+          <div style={{ fontSize: 28 }}>{promoted ? t('review.title') : top ? t('review.titleTop') : t('review.titleYear')}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+            {chip(promoted ? rankName(rank) : t('office.year', { n: years }), '#D9A52E', 'var(--outline)')}
+            <span style={{ fontSize: 20 }}>→</span>
+            {chip(promoted ? rankName(next) : t('office.year', { n: years + 1 }), 'var(--outline)', '#fff')}
+          </div>
         </>
       }
     >
@@ -92,14 +96,14 @@ export function ReviewModal() {
           <b>{t('review.grow')}</b> {fb}
         </div>
       </div>
-      {!top && (
+      {(promoted || newTiers.length > 0) && (
         <div>
           <OutlinedText size={18}>{t('review.rewards')}</OutlinedText>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
             {newTiers.map((x) => chip(t('review.newTier', { name: genName(x.d, x.i) }), '#CCFBF1', '#0F5E57'))}
-            {r.promoPacks > 0 && chip(t(r.promoPacks > 1 ? 'okr.rewardPacksPlural' : 'okr.rewardPacks', { n: r.promoPacks }), '#EDE9FE', '#5B21B6')}
-            {r.promoInsights > 0 && chip(t('okr.rewardInsights', { n: r.promoInsights }), '#FFEDD5', '#9A3412')}
-            {r.promoStockOptions > 0 && chip(t('okr.rewardSO', { n: r.promoStockOptions }), '#FEF3C7', '#92400E')}
+            {promoted && r.promoPacks > 0 && chip(t(r.promoPacks > 1 ? 'okr.rewardPacksPlural' : 'okr.rewardPacks', { n: r.promoPacks }), '#EDE9FE', '#5B21B6')}
+            {promoted && r.promoInsights > 0 && chip(t('okr.rewardInsights', { n: r.promoInsights }), '#FFEDD5', '#9A3412')}
+            {promoted && r.promoStockOptions > 0 && chip(t('okr.rewardSO', { n: r.promoStockOptions }), '#FEF3C7', '#92400E')}
           </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 10, font: '700 13px/1.35 var(--font-body)', color: 'var(--text-soft)' }}>
             <span aria-hidden="true">ⓘ</span>
@@ -120,7 +124,7 @@ export function ReviewModal() {
         <div style={{ font: '700 14px/1.4 var(--font-body)' }}>{post}</div>
       </div>
       <ChunkyButton tone="green" onClick={accept} style={{ width: '100%', minHeight: 54 }} size={20}>
-        {top ? t('review.newYear') : t('review.accept')}
+        {promoted ? t('review.accept') : t('review.startYear', { n: years + 1 })}
       </ChunkyButton>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
         <ChunkyButton tone="blue" onClick={() => void share()} size={15}>

@@ -10,8 +10,8 @@ export interface TierConfig {
   costPrev: number;
   /** Tier 1: work units (coffee, emails...) per unit per cycle. Tier k: units of tier k-1. */
   output: number;
-  /** Rank index needed before this tier can be hired (tier 5 is locked behind ranks). */
-  unlockRank: number;
+  /** Year in the corporation from which this tier can be unlocked (higher tiers come with the years). */
+  unlockYear: number;
 }
 
 export interface DeptUnlock {
@@ -30,12 +30,12 @@ export interface DeptConfig {
 
 const prev = BALANCE.prevTierCost;
 
-function tiers(t1Output: number, icons: string[], tier5Rank: number): TierConfig[] {
+function tiers(t1Output: number, icons: string[]): TierConfig[] {
   return icons.map((icon, i) => ({
     icon,
     costPrev: prev[i],
     output: i === 0 ? t1Output : BALANCE.tierOutput[i],
-    unlockRank: i === 4 ? tier5Rank : 0,
+    unlockYear: BALANCE.tierUnlockYear[i],
   }));
 }
 
@@ -43,28 +43,28 @@ export const DEPARTMENTS: Record<DeptId, DeptConfig> = {
   kitchen: {
     id: 'kitchen',
     unlock: null,
-    tiers: tiers(1, ['mug', 'badge', 'gradcap', 'university', 'coffeemachine'], 5),
+    tiers: tiers(1, ['mug', 'badge', 'gradcap', 'university', 'coffeemachine', 'wrench', 'cloche', 'heart', 'sack', 'plant', 'rocket', 'factory']),
   },
   comms: {
     id: 'comms',
     unlock: { after: 'kitchen', amount: 5e6 },
-    tiers: tiers(6, ['laptop', 'envelope', 'clipboard', 'briefcase', 'director'], 6),
+    tiers: tiers(6, ['laptop', 'envelope', 'clipboard', 'briefcase', 'director', 'megaphone', 'starbadge', 'newspaper', 'papers', 'server', 'satellite', 'cloud']),
   },
   controlling: {
     id: 'controlling',
     unlock: { after: 'comms', amount: 1e9 },
-    tiers: tiers(3, ['calculator', 'sheet', 'bubble', 'trophy', 'globe'], 7),
+    tiers: tiers(3, ['calculator', 'sheet', 'bubble', 'trophy', 'globe', 'magnifier', 'drop', 'robot', 'atom', 'gavel', 'moon', 'eye']),
   },
   strategy: {
     id: 'strategy',
     unlock: { after: 'controlling', amount: 1e12 },
-    tiers: tiers(2, ['projector', 'consultant', 'tower', 'bigfour', 'butterfly'], 8),
+    tiers: tiers(2, ['projector', 'consultant', 'tower', 'bigfour', 'butterfly', 'bulb', 'mic', 'book', 'pyramid', 'mountain', 'crystal', 'spiral']),
   },
   meetings: {
     id: 'meetings',
     unlock: { after: 'strategy', amount: 1e15 },
-    tiers: tiers(1, ['stopwatch', 'calendar', 'postit', 'palm', 'yacht'], 9),
+    tiers: tiers(1, ['stopwatch', 'calendar', 'postit', 'palm', 'yacht', 'podium', 'ticket', 'tent', 'pie', 'flags', 'vr', 'hourglass']),
   },
 };
 
-export const TIER_COUNT = 5;
+export const TIER_COUNT = 12;
