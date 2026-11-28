@@ -109,3 +109,4 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 - Result (`npm run sim`, real KPIs and folders): year 10 after ~1 day 20 h, year 50 after ~30 days, **year 100 after ~88 days**. Role 12 is a late goal that the reference player has not reached by year 100.
 - Save v8: 12 roles for old saves, title recalculated from the year, the current year's KPIs start over (KPI ids are per year now).
 - **Role-level Insights wait on the role**: the badge above a role's icon (it used to show the CV level) shows the Insights earned by reaching 10, 100, 1000... and a tap collects them. Anything left uncollected is paid when the year ends.
+- **Only discovered roles plus the next one are shown** in the office. The highest role ever unlocked per department is remembered (`discovered`, save v9), so roles from earlier years stay listed (locked again) in later years. A row whose unlock you can afford is drawn at full brightness and its button glows.

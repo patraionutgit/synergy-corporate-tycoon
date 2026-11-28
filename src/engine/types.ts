@@ -114,6 +114,8 @@ export interface GameState {
   reviewReady: boolean;
 
   depts: Record<DeptId, DeptState>;
+  /** Highest role ever unlocked per department (0-based), kept across years and job-hops. */
+  discovered: Record<DeptId, number>;
   /** CV collection (kept across promotions and job-hops). */
   cvs: Record<string, CvState>;
   /** Coworker cards (bonuses parked for a future feature; not obtainable right now). */

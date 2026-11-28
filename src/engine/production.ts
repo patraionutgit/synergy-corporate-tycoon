@@ -240,6 +240,15 @@ export function isTierUnlocked(state: GameState, dept: DeptId, tier: number): bo
   return isDeptUnlocked(state, dept) && isTierRankOpen(state, dept, tier) && isTierOpened(state, dept, tier);
 }
 
+/**
+ * Roles shown in the office: everything discovered so far (this year or any
+ * earlier one) plus the next role, so the list grows as you unlock.
+ */
+export function visibleTierCount(state: GameState, dept: DeptId): number {
+  const highest = Math.max(state.discovered[dept] ?? 0, (state.depts[dept].tiersOpen ?? 1) - 1);
+  return Math.min(TIER_COUNT, highest + 2);
+}
+
 /** Saved work needed to unlock a tier ("Save 200 Coffee to unlock Coordinators"). */
 export function tierUnlockCost(tier: number): number {
   return BALANCE.tierUnlockCost[tier] ?? 0;
@@ -263,6 +272,7 @@ export function unlockTier(state: GameState, dept: DeptId, tier: number): boolea
   const ds = state.depts[dept];
   ds.resource = ds.resource.sub(tierUnlockCost(tier)).max(0);
   ds.tiersOpen = tier + 1;
+  state.discovered[dept] = Math.max(state.discovered[dept] ?? 0, tier);
   return true;
 }
 

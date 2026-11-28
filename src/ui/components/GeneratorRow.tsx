@@ -210,7 +210,7 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
   };
 
   return (
-    <div style={{ position: 'relative', display: 'flex', alignItems: 'center', opacity: locked ? 0.75 : 1 }}>
+    <div style={{ position: 'relative', display: 'flex', alignItems: 'center', opacity: locked && !canUnlock ? 0.75 : 1 }}>
       <div style={{ width: 96, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative', zIndex: 1 }}>
         <button
           type="button"
@@ -314,7 +314,7 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
           <button
             ref={btnRef}
             type="button"
-            className={`chunky ol ${(toUnlock ? canUnlock : canHire) ? 'green' : 'grey'}`}
+            className={`chunky ol ${(toUnlock ? canUnlock : canHire) ? 'green' : 'grey'}${toUnlock && canUnlock ? ' glow' : ''}`}
             style={{ flexGrow: 1, fontSize: hireText.length > 18 ? 15 : 17, minWidth: 0 }}
             onClick={() => {
               if (toUnlock ? !canUnlock : !canHire) flashCost();

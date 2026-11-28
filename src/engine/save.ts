@@ -109,6 +109,12 @@ export const MIGRATIONS: Record<number, (raw: any) => any> = {
     const years = typeof raw.years === 'number' ? raw.years : 1;
     return { ...raw, version: 8, depts, rank: rankForYear(years), okrDone: [], okrClaimed: [], folders: {}, reviewReady: false };
   },
+  // v8 → v9: remember the highest role ever unlocked (the office hides roles beyond the next one).
+  8: (raw) => {
+    const discovered: any = {};
+    for (const [id, d] of Object.entries<any>(raw.depts ?? {})) discovered[id] = Math.max(0, (d.tiersOpen ?? 1) - 1);
+    return { ...raw, version: 9, discovered };
+  },
 };
 
 export function migrate(raw: any): any {

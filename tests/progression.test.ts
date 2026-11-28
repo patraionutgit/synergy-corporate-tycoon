@@ -12,6 +12,7 @@ import {
   claimOkr,
   computeMods,
   deserialize,
+  visibleTierCount,
   rankForYear,
   levelInsights,
   notePeaks,
@@ -328,5 +329,20 @@ describe('100 years', () => {
     const loaded = deserialize(JSON.stringify(raw));
     expect(loaded.depts.comms.gens).toHaveLength(12);
     expect(loaded.rank).toBe(1);
+  });
+});
+
+describe('visible roles', () => {
+  it('shows the roles discovered so far plus the next one, also in later years', () => {
+    const s = newGame(1, 0);
+    expect(visibleTierCount(s, 'kitchen')).toBe(2); // Intern + Coordinator to unlock
+    s.depts.kitchen.resource = D('1e9');
+    unlockTier(s, 'kitchen', 1);
+    unlockTier(s, 'kitchen', 2);
+    expect(visibleTierCount(s, 'kitchen')).toBe(4);
+    s.reviewReady = true;
+    promote(s); // new year: roles lock again but stay visible
+    expect(isTierUnlocked(s, 'kitchen', 1)).toBe(false);
+    expect(visibleTierCount(s, 'kitchen')).toBe(4);
   });
 });

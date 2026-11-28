@@ -6,7 +6,7 @@ import { canUpgradeCv, cvState, isCvAvailable } from '../../engine/cvs';
 import { t, tList } from '../../content/strings/i18n';
 import { formatDuration, formatNumber } from '../../engine/format';
 import { deptUnlockProgress, isDeptUnlocked } from '../../engine/state';
-import { maxAffordable } from '../../engine/production';
+import { maxAffordable, visibleTierCount } from '../../engine/production';
 import { getMods, useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, OutlinedText, SpeechBubble } from '../components/basics';
 import { GeneratorRow } from '../components/GeneratorRow';
@@ -205,6 +205,7 @@ function Tutorial() {
 export function Office() {
   const dept = useGameStore((s) => s.dept);
   const unlocked = useGame((s) => isDeptUnlocked(s, dept));
+  const visibleTiers = useGame((s) => visibleTierCount(s, dept));
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
@@ -221,7 +222,7 @@ export function Office() {
         {unlocked ? (
           <>
             <section style={{ padding: '14px 10px 0', display: 'flex', flexDirection: 'column', gap: 14 }}>
-              {Array.from({ length: TIER_COUNT }, (_, i) => (
+              {Array.from({ length: visibleTiers }, (_, i) => (
                 <GeneratorRow key={`${dept}-${i}`} dept={dept} tier={i} />
               ))}
             </section>
