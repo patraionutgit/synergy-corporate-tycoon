@@ -1,0 +1,90 @@
+import { BALANCE } from '../content/balance';
+import { DEPARTMENTS, DEPT_IDS, TIER_COUNT, type DeptId } from '../content/departments';
+import { D, ZERO } from './decimal';
+import { createRng } from './rng';
+import type { DeptState, GameState, RankStats } from './types';
+
+export const SAVE_VERSION = 2;
+
+const perDept = <T>(fn: (d: DeptId) => T): Record<DeptId, T> =>
+  Object.fromEntries(DEPT_IDS.map((d) => [d, fn(d)])) as Record<DeptId, T>;
+
+export function newDept(id: DeptId): DeptState {
+  const start = BALANCE.startOwned[id] ?? 0;
+  return {
+    resource: ZERO,
+    gens: Array.from({ length: TIER_COUNT }, (_, i) => ({ owned: D(i === 0 ? start : 0), progress: 0 })),
+    presentCooldown: 0,
+    assistantTimer: BALANCE.assistantBaseIntervalSec,
+  };
+}
+
+export function newRankStats(): RankStats {
+  return {
+    produced: perDept(() => ZERO),
+    presents: perDept(() => 0),
+    visEarned: ZERO,
+    bestPresent: ZERO,
+    packsOpened: 0,
+    genUpgrades: 0,
+    events: 0,
+  };
+}
+
+export function newGame(seed: number, wallNow: number): GameState {
+  return {
+    version: SAVE_VERSION,
+    time: 0,
+    lastWall: wallNow,
+    rng: createRng(seed),
+    vis: D(BALANCE.startVis),
+    insights: 0,
+    stockOptions: 10,
+    endorsements: 0,
+    packs: 0,
+    rank: 0,
+    okrDone: [],
+    okrClaimed: [],
+    reviewReady: false,
+    depts: perDept(newDept),
+    genLevels: perDept(() => Array.from({ length: TIER_COUNT }, () => 0)),
+    cards: {},
+    morale: 100,
+    buffs: [],
+    boostUntil: 0,
+    nextEventAt: BALANCE.eventMinGapSec * 1000,
+    event: null,
+    stats: newRankStats(),
+    life: {
+      visEarned: ZERO,
+      careerVis: ZERO,
+      highestRank: 0,
+      promotions: 0,
+      jobHops: 0,
+      presents: 0,
+      rankStartTime: 0,
+    },
+    settings: { sound: true, haptics: true, notation: 'letters', reducedMotion: false, assistant: true },
+    tutorialStep: 0,
+    flags: {},
+  };
+}
+
+/** Resets departments, VIS and per-rank progress (used by promotion and job-hop). */
+export function resetRun(state: GameState): void {
+  state.vis = D(BALANCE.startVis);
+  state.depts = perDept(newDept);
+  state.okrDone = [];
+  state.okrClaimed = [];
+  state.reviewReady = false;
+  state.stats = newRankStats();
+  state.buffs = [];
+  state.event = null;
+  state.life.rankStartTime = state.time;
+}
+
+export function isDeptUnlocked(state: GameState, dept: DeptId): boolean {
+  return state.rank >= DEPARTMENTS[dept].unlockRank;
+}
+
+export { perDept };

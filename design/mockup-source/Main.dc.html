@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SYNERGY! – The Office</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0F766E}a:hover{color:#115E59}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F3EFE6; font-family: Inter, system-ui, sans-serif; color: #1C2033; display: flex; flex-direction: column; overflow: hidden; position: relative">
+
+  <header style="padding: 18px 16px 12px; display: flex; flex-direction: column; gap: 12px; background: #1C2033; color: #FFFFFF">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #C9CCD6">MegaCorp Global Solutions</span>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">Junior Associate</span>
+      </div>
+      <a href="Review.dc.html" aria-label="Open performance review" style="display: flex; align-items: center; gap: 6px; background: {{accent}}; color: #FFFFFF; text-decoration: none; font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 999px; min-height: 28px; box-sizing: border-box">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+        Review ready
+      </a>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      <div style="background: #E8A317; color: #1C2033; border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 1px">
+        <span style="font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em">Visibility</span>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700">1.24M</span>
+        <span style="font-size: 10px">+3.2K / sec</span>
+      </div>
+      <div style="background: #2B3048; border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 1px">
+        <span style="font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #C9CCD6">Coffee</span>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700">88.0K</span>
+        <span style="font-size: 10px; color: #C9CCD6">+410 / sec</span>
+      </div>
+      <div style="background: #2B3048; border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 1px">
+        <span style="font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #C9CCD6">Stock Options</span>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700">45</span>
+        <span style="font-size: 10px; color: #C9CCD6">premium</span>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px">
+      <span style="font-size: 11px; color: #C9CCD6; width: 46px">Morale</span>
+      <div style="flex-grow: 1; height: 8px; background: #2B3048; border-radius: 999px; overflow: hidden">
+        <div style="width: 72%; height: 8px; background: #5EEAD4; border-radius: 999px"></div>
+      </div>
+      <span style="font-size: 11px; font-weight: 600">72%</span>
+    </div>
+  </header>
+
+  <nav aria-label="Departments" style="display: flex; gap: 8px; padding: 10px 16px; overflow: hidden">
+    <sc-for list="{{tabs}}" as="tab" hint-placeholder-count="3">
+      <button type="button" aria-pressed="{{tab.pressed}}" onClick="{{tab.pick}}" style="flex-shrink: 0; border: 1px solid {{tab.border}}; background: {{tab.bg}}; color: {{tab.fg}}; font: 600 12px Inter, sans-serif; padding: 8px 12px; border-radius: 999px; min-height: 36px; cursor: pointer">{{tab.label}}</button>
+    </sc-for>
+    <button type="button" aria-disabled="true" style="flex-shrink: 0; border: 1px dashed #A8A293; background: transparent; color: #5B6070; font: 600 12px Inter, sans-serif; padding: 8px 12px; border-radius: 999px; min-height: 36px">Strategy</button>
+  </nav>
+
+  <section style="padding: 0 16px; display: flex; flex-direction: column; gap: 8px; flex-grow: 1">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 12px; color: #5B6070">{{d.resource}}</span>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; line-height: 1">{{d.amount}}</span>
+        <span style="font-size: 12px; color: #0F766E; font-weight: 600">{{d.rate}}</span>
+      </div>
+      <div role="group" aria-label="Buy amount" style="display: flex; background: #E6E0D3; border-radius: 10px; padding: 3px; gap: 2px">
+        <button type="button" aria-pressed="true" style="border: 0; background: #FFFFFF; font: 600 12px Inter, sans-serif; color: #1C2033; padding: 6px 10px; border-radius: 8px; min-height: 30px">×1</button>
+        <button type="button" style="border: 0; background: transparent; font: 600 12px Inter, sans-serif; color: #5B6070; padding: 6px 10px; border-radius: 8px; min-height: 30px">×10</button>
+        <button type="button" style="border: 0; background: transparent; font: 600 12px Inter, sans-serif; color: #5B6070; padding: 6px 10px; border-radius: 8px; min-height: 30px">Max</button>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <sc-for list="{{roles}}" as="r" hint-placeholder-count="4">
+        <div style="background: #FFFFFF; border-radius: 14px; padding: 8px 12px; display: flex; align-items: center; gap: 10px">
+          <div style="width: 40px; height: 40px; border-radius: 12px; background: {{r.tint}}; color: {{r.color}}; display: flex; align-items: center; justify-content: center; font: 700 14px 'Space Grotesk', sans-serif; flex-shrink: 0">{{r.initials}}</div>
+          <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+            <span style="font-weight: 600; font-size: 14px">{{r.name}} <span style="color: #5B6070; font-weight: 500">× {{r.count}}</span></span>
+            <span style="font-size: 11px; color: #5B6070">{{r.desc}}</span>
+            <div style="display: flex; align-items: center; gap: 6px; margin-top: 2px">
+              <div role="progressbar" aria-label="Production cycle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{r.pctN}}" style="flex-grow: 1; height: 14px; background: #E6E0D3; border-radius: 999px; overflow: hidden; position: relative">
+                <div style="width: {{r.pct}}; height: 14px; background: {{r.color}}; border-radius: 999px"></div>
+                <span style="position: absolute; left: 8px; top: 0; line-height: 14px; font-size: 9px; font-weight: 700; color: #1C2033">{{r.out}}</span>
+              </div>
+              <span style="font-size: 10px; color: #5B6070; width: 30px; text-align: right; font-variant-numeric: tabular-nums">{{r.left}}</span>
+            </div>
+          </div>
+          <sc-if value="{{r.afford}}" hint-placeholder-val="{{ true }}">
+            <button type="button" style="border: 0; background: #1C2033; color: #FFFFFF; border-radius: 10px; padding: 6px 10px; font: 600 11px Inter, sans-serif; display: flex; flex-direction: column; align-items: center; min-width: 72px; min-height: 44px; justify-content: center; flex-shrink: 0">Hire<span style="font-weight: 500; color: #C9CCD6">{{r.cost}}</span></button>
+          </sc-if>
+          <sc-if value="{{r.cantAfford}}" hint-placeholder-val="{{ false }}">
+            <button type="button" aria-disabled="true" style="border: 1px solid #D6D0C2; background: #F3EFE6; color: #5B6070; border-radius: 10px; padding: 6px 8px; font: 600 10px Inter, sans-serif; display: flex; flex-direction: column; align-items: center; min-width: 72px; min-height: 44px; justify-content: center; flex-shrink: 0">{{r.cost}}<span style="font-weight: 500">{{r.cost2}}</span></button>
+          </sc-if>
+        </div>
+      </sc-for>
+
+      <div style="border: 1px dashed #A8A293; border-radius: 14px; padding: 8px 12px; display: flex; align-items: center; gap: 10px">
+        <div style="width: 40px; height: 40px; border-radius: 12px; background: #E6E0D3; color: #5B6070; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <span style="font-weight: 600; font-size: 14px; color: #5B6070">{{d.locked}}</span>
+          <span style="font-size: 11px; color: #5B6070">{{d.lockedNote}}</span>
+        </div>
+      </div>
+    </div>
+
+    <button type="button" style="border: 0; background: #E8A317; color: #1C2033; border-radius: 14px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; font-family: Inter, sans-serif; min-height: 50px">
+      <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px">
+        <span style="font-weight: 700; font-size: 15px">Present your work</span>
+        <span style="font-size: 11px">{{d.present}}</span>
+      </span>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 16px">{{d.presentGain}}</span>
+    </button>
+  </section>
+
+  <div role="status" style="position: absolute; left: 16px; right: 16px; bottom: 84px; background: #1C2033; color: #FFFFFF; border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 24px rgba(28,32,51,0.25)">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg>
+    <span style="flex-grow: 1; font-size: 12px; line-height: 1.3">This meeting could have been an email.</span>
+    <button type="button" style="border: 0; background: #5EEAD4; color: #1C2033; border-radius: 8px; font: 600 11px Inter, sans-serif; padding: 6px 8px; min-height: 32px">Cancel it</button>
+    <button type="button" style="border: 1px solid #5B6070; background: transparent; color: #FFFFFF; border-radius: 8px; font: 600 11px Inter, sans-serif; padding: 6px 8px; min-height: 32px">Attend</button>
+  </div>
+
+  <nav aria-label="Main" style="height: 72px; background: #FFFFFF; border-top: 1px solid #E6E0D3; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); flex-shrink: 0">
+    <a href="Main.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #0F766E; font-size: 11px; font-weight: 700">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1"/></svg>Office</a>
+    <a href="OKRs.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #5B6070; font-size: 11px; font-weight: 600">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>OKRs</a>
+    <a href="Coworkers.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #5B6070; font-size: 11px; font-weight: 600">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 15c3 0 5 2 5 4.5"/></svg>Coworkers</a>
+    <a href="Review.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #5B6070; font-size: 11px; font-weight: 600">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v4a4 4 0 0 1-8 0z"/><path d="M12 11v5"/><path d="M8 21h8"/><path d="M10 16h4v5h-4z"/></svg>Review</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#0F766E","options":["#0F766E","#1D4ED8","#C2410C","#6D28D9"]},"startTab":{"editor":"enum","options":["kitchen","comms","controlling"],"default":"comms"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { ms: 0, dept: null };
+  }
+  componentDidMount() {
+    this.timer = setInterval(() => this.setState({ ms: this.state.ms + 100 }), 100);
+  }
+  componentWillUnmount() {
+    clearInterval(this.timer);
+  }
+  renderVals() {
+    const ms = this.state ? this.state.ms : 0;
+    const P = {
+      teal: { color: '#0F766E', tint: '#CCFBF1' },
+      blue: { color: '#1D4ED8', tint: '#DBEAFE' },
+      purple: { color: '#6D28D9', tint: '#EDE9FE' },
+      orange: { color: '#C2410C', tint: '#FFEDD5' }
+    };
+    const DEPTS = {
+      kitchen: {
+        label: 'Kitchen', resource: 'Coffee brewed', amount: '88.0K', rate: '+410 / sec',
+        present: 'Turns 88.0K coffee into Visibility', presentGain: '+2.1K',
+        locked: 'A Coffee Machine That Works', lockedNote: 'Unlocks at rank: Manager. Maybe.',
+        roles: [
+          { p: 'teal', initials: 'IN', name: 'Intern', count: '640', desc: 'Brews 0.6 coffee / sec each', out: '+492 coffee', cycle: 1200, off: 300, cost: '15 Vis', afford: true },
+          { p: 'blue', initials: 'IC', name: 'Intern Coordinator', count: '85', desc: 'Onboards 0.9 Interns / sec each', out: '+230 Interns', cycle: 3000, off: 1700, cost: '900 Vis', afford: true },
+          { p: 'purple', initials: 'IP', name: 'Internship Program', count: '12', desc: 'Hires Coordinators. Unpaid, of course.', out: '+14 Coordinators', cycle: 6000, off: 4200, cost: '22K Vis', afford: true },
+          { p: 'orange', initials: 'UP', name: 'University Partnership', count: '2', desc: 'Launches a Program every semester', out: '+1 Program', cycle: 12000, off: 2600, cost: '640K Vis', cost2: '+ 40 Slides', afford: false }
+        ]
+      },
+      comms: {
+        label: 'Communications', resource: 'Emails sent', amount: '4.82B', rate: '+12.4M / sec',
+        present: 'Turns 4.82B emails into Visibility', presentGain: '+18.6K',
+        locked: 'Director', lockedNote: 'Unlocks at rank: Senior Manager',
+        roles: [
+          { p: 'teal', initials: 'JR', name: 'Junior', count: '1,204', desc: 'Sends 10.3K emails / sec each', out: '+12.4M emails', cycle: 1200, off: 0, cost: '120 Vis', afford: true },
+          { p: 'blue', initials: 'SR', name: 'Senior', count: '312', desc: 'Mentors 1.8 Juniors / sec each', out: '+562 Juniors', cycle: 3000, off: 900, cost: '4.1K Vis', afford: true },
+          { p: 'purple', initials: 'TL', name: 'Team Lead', count: '48', desc: 'Promotes 0.4 Seniors / sec each', out: '+19 Seniors', cycle: 6000, off: 2500, cost: '96K Vis', afford: true },
+          { p: 'orange', initials: 'MG', name: 'Manager', count: '7', desc: 'Creates Team Leads. Mostly in meetings.', out: '+1 Team Lead', cycle: 12000, off: 7400, cost: '2.4M Vis', cost2: '+ 900K Coffee', afford: false }
+        ]
+      },
+      controlling: {
+        label: 'Controlling', resource: 'Reports filed', amount: '2.10M', rate: '+5.6K / sec',
+        present: 'Turns 2.10M reports into Visibility', presentGain: '+9.4K',
+        locked: 'Offshore Shared Service Center', lockedNote: 'Unlocks at rank: Director',
+        roles: [
+          { p: 'teal', initials: 'AN', name: 'Analyst', count: '410', desc: 'Files 13.7 reports / sec each', out: '+6.7K reports', cycle: 1200, off: 600, cost: '300 Vis', afford: true },
+          { p: 'blue', initials: 'SA', name: 'Senior Analyst', count: '96', desc: 'Trains Analysts. Owns the macros.', out: '+130 Analysts', cycle: 3000, off: 2100, cost: '7.8K Vis', afford: true },
+          { p: 'purple', initials: 'BP', name: 'Business Partner', count: '14', desc: 'Says “let me get back to you”', out: '+6 Senior Analysts', cycle: 6000, off: 900, cost: '150K Vis', cost2: '+ 20K Emails', afford: false },
+          { p: 'orange', initials: 'CE', name: 'Center of Excellence', count: '3', desc: 'Excellent at creating Business Partners', out: '+1 Business Partner', cycle: 12000, off: 5100, cost: '3.8M Vis', cost2: '+ 1.2M Coffee', afford: false }
+        ]
+      }
+    };
+    const start = this.props.startTab ?? 'comms';
+    const cur = (this.state && this.state.dept) || start;
+    const d = DEPTS[cur] || DEPTS.comms;
+    const tabs = ['kitchen', 'comms', 'controlling'].map((k) => {
+      const on = k === cur;
+      return {
+        label: DEPTS[k].label,
+        pressed: on ? 'true' : 'false',
+        bg: on ? '#1C2033' : '#FFFFFF',
+        fg: on ? '#FFFFFF' : '#1C2033',
+        border: on ? '#1C2033' : '#D6D0C2',
+        pick: () => this.setState({ dept: k })
+      };
+    });
+    const roles = d.roles.map((r) => {
+      const pos = (ms + r.off) % r.cycle;
+      const pctN = Math.round((pos / r.cycle) * 100);
+      return Object.assign({}, r, P[r.p], {
+        pct: pctN + '%',
+        pctN: pctN,
+        left: ((r.cycle - pos) / 1000).toFixed(1) + 's',
+        cost2: r.cost2 || '',
+        cantAfford: !r.afford
+      });
+    });
+    return { accent: this.props.accent ?? '#0F766E', tabs, d, roles };
+  }
+}
+</script>
+</body>
+</html>
