@@ -70,6 +70,15 @@ export const MIGRATIONS: Record<number, (raw: any) => any> = {
       settings,
     };
   },
+  // v3 → v4: VIS comes from Vision per second; departments keep a work stock and a Vision level;
+  // Insights generator upgrades became CV cards (old levels are dropped, CVs start at level 1).
+  3: (raw) => {
+    const depts: any = {};
+    for (const [id, d] of Object.entries<any>(raw.depts ?? {})) depts[id] = { resource: { $d: '0' }, vision: 0, gens: d.gens };
+    const { genLevels, ...rest } = raw;
+    void genLevels;
+    return { ...rest, version: 4, depts, cvs: {} };
+  },
 };
 
 export function migrate(raw: any): any {

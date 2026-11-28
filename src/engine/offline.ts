@@ -2,7 +2,8 @@ import { BALANCE } from '../content/balance';
 import { DEPT_IDS, TIER_COUNT, type DeptId } from '../content/departments';
 import { D, Decimal, ZERO } from './decimal';
 import { computeMods, type Mods } from './modifiers';
-import { cycleSec, outputPerUnit, payWork } from './production';
+import { addVis, addWork, cycleSec, outputPerUnit } from './production';
+import { visPerSec } from './vision';
 import { isDeptUnlocked, perDept } from './state';
 import type { GameState } from './types';
 
@@ -42,7 +43,7 @@ export function advanceContinuous(state: GameState, mods: Mods, t: number, rateM
     }
     const work = evalPoly(integrate(polys[0], u[0]), t);
     for (let k = 0; k < TIER_COUNT - 1; k++) ds.gens[k].owned = evalPoly(polys[k], t);
-    payWork(state, dept, work, mods);
+    addWork(state, dept, work);
     produced[dept] = work;
   }
   return produced;
@@ -74,6 +75,8 @@ export function applyOffline(state: GameState, elapsedMs: number): OfflineReport
 
   const visBefore = state.vis;
   const produced = advanceContinuous(state, baseMods, credited, rateMult);
+  // VIS keeps flowing at the rate you left with (Vision levels do not change while away).
+  addVis(state, visPerSec({ ...state, boostUntil: 0 }, baseMods).mul(credited * rateMult));
 
   state.time += away * 1000;
   state.morale = 100;

@@ -4,6 +4,7 @@ import { okrTarget, type OkrConfig } from '../content/okrs';
 import { t } from '../content/strings/i18n';
 import { formatNumber, type Notation } from '../engine/format';
 import { COWORKER_BY_ID, type CardEffect } from '../content/coworkers';
+import { CV_BY_ID } from '../content/cvs';
 import { scaledPct, cardScale } from '../engine/modifiers';
 
 export const rankName = (rank: number) => t(`rank.${RANKS[Math.min(rank, RANKS.length - 1)].id}`);
@@ -13,6 +14,12 @@ export const resName = (d: DeptId) => t(`dept.${d}.resource`);
 export const genName = (d: DeptId, tier: number) => t(`gen.${d}.${tier}.name`);
 export const genShort = (d: DeptId, tier: number) => t(`gen.${d}.${tier}.short`);
 export const cardName = (id: string) => t(`card.${id}.name`);
+
+/** "Junior" for an employee CV, "Communications Manager" for a manager CV. */
+export function cvName(id: string): string {
+  const cfg = CV_BY_ID[id];
+  return cfg.kind === 'manager' ? t('cv.managerName', { dept: deptName(cfg.dept) }) : genName(cfg.dept, cfg.tier!);
+}
 
 export function okrTitle(okr: OkrConfig, notation: Notation): string {
   const n = okrTarget(okr.goal);

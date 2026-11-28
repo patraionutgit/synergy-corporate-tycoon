@@ -52,3 +52,15 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 - **Hidden debug cheat:** hold the profile picture for 0.6 s → +1M VIS, then VIS keeps flowing at a rate that ramps from 1M/s to 10M/s over 10 s. Only compiled into builds with `VITE_DEBUG_TOOLS=1` (`npm run dev` via `.env.development`, `npm run android`); `npm run android:release` strips it.
 - Save format v3: a v2 save's leftover department stock is converted once into VIS (10 % of the units), presents become taps.
 - Rebalanced with `npm run sim`: first promotion ~9 min of active play; Manager after ~2 days 4 h with 10-minute sessions every 2 hours (~2 days 8 h non-stop).
+
+## Vision and CV cards (second rework)
+- **VIS is earned per second**, starting at `visBasePerSec = 1`. Tier 1 no longer pays VIS; it adds work (Coffee, Emails…) to the department's **stock**, shown in the selected department tab. VIS/sec is shown under the VIS total.
+- **Vision tab** (before the CVs tab): one row per category. Upgrading spends that category's stock: 100, 1K, 100K, 1M, 100M, 1B, 100B, 1T, 100T, 1aa, 100aa… (`visionCost`). Level L of a category adds 2^(L-1) VIS/sec (1, 2, 4, 8…). VIS/sec is multiplied by the rank multiplier and doubled by the Coffee Break. Vision levels reset on promotion (like departments).
+- **CV cards replace coworker cards.** Grey employee CV per generator (25), blue manager CV per department (5). Employee CV level L: that generator produces ×2^(L-1) of the thing below it (Interns → Coffee, Seniors → Juniors). Manager CV level L: every generator of the department ×2^(L-1). Levels need 2, 4, 10, 25, 50, 100, 250, 500, 1000 cards (spent); max level 10. CVs are kept across promotions and job-hops.
+- CV sources: OKR letters (3 CVs, +5 for OKRs that reward a pack) and CV packs (5 CVs). Published odds per card: employee 85 %, manager 15 %; only CVs of unlocked departments and hireable tiers drop. Headhunt: 30 Insights (employee) / 150 (manager) for one specific CV.
+- The Insights generator upgrades are gone; the level badge on each generator is now its CV level, and the blue button opens its CV. "Invest Insights N times" OKRs became "Upgrade N CVs". Insights are now spent on headhunting.
+- **Coworker bonuses are parked**, not deleted: content, engine and save data stay, `COWORKERS_ENABLED = false` in `engine/modifiers.ts` switches their effects off until they get a new role. Tests still cover their engine with the flag forced on.
+- Save format v4: departments get a work stock and Vision level, Insights upgrade levels are dropped, CVs start empty.
+- VIS goals (earn/rate) got their own scale knob (`VIS_SCALE` in `okrs.ts`) because VIS now grows much slower than work.
+- The sim's player converts higher tiers about once a minute and keeps half of the lower tier: buying Seniors spends Juniors that would otherwise keep producing, so converting everything every few seconds starves production (a real trap for players too).
+- Rebalanced: first promotion ~13 min of active play; Manager after ~1 day (10-minute sessions every 2 h) to ~2 days 8 h (non-stop).

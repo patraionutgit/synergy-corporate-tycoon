@@ -2,7 +2,8 @@ import { TabIcon } from '../../assets/icons';
 import { BALANCE } from '../../content/balance';
 import { DEPT_IDS, TIER_COUNT } from '../../content/departments';
 import { t } from '../../content/strings/i18n';
-import { canUpgradeCard } from '../../engine/coworkers';
+import { upgradableCvCount } from '../../engine/cvs';
+import { canUpgradeVision } from '../../engine/vision';
 import { formatDuration } from '../../engine/format';
 import { claimableCount } from '../../engine/okrs';
 import { maxAffordable } from '../../engine/production';
@@ -103,7 +104,8 @@ export function TabBar() {
     }
     return n;
   });
-  const cardsBadge = useGame((s) => s.packs + Object.keys(s.cards).filter((id) => canUpgradeCard(s, id)).length);
+  const cardsBadge = useGame((s) => s.packs + upgradableCvCount(s));
+  const visionBadge = useGame((s) => DEPT_IDS.filter((d) => canUpgradeVision(s, d)).length);
   const claim = useGame((s) => claimableCount(s) > 0 || s.reviewReady);
   const createdWall = useGame((s) => s.createdWall);
   const giftAt = useGame((s) => s.shopGiftAt);
@@ -121,7 +123,7 @@ export function TabBar() {
         height: 'calc(var(--tabbar-h) + var(--safe-bottom))',
         paddingBottom: 'var(--safe-bottom)',
         display: 'grid',
-        gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
+        gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
         background: 'var(--slate)',
         borderTop: '4px solid var(--outline)',
         zIndex: 30,
@@ -130,6 +132,19 @@ export function TabBar() {
       <Tab screen="office" label={t('tabs.office')} current={current}>
         <TabIcon name="office" />
         {affordable > 0 && numBadge(affordable, 'var(--green)')}
+      </Tab>
+      <Tab screen="vision" label={t('vision.tab')} current={current}>
+        <svg width="38" height="30" viewBox="0 0 24 18" aria-hidden="true">
+          <path d="M1 9 C5 1.5 19 1.5 23 9 C19 16.5 5 16.5 1 9Z" fill="#F6C343" stroke="#1B1D22" strokeWidth="1.8" />
+          <circle cx="12" cy="9" r="4" fill="#1B1D22" />
+          <circle cx="13.5" cy="7.5" r="1.3" fill="#FFFFFF" />
+        </svg>
+        {current === 'vision' && (
+          <span className="ol ol-sm" style={{ fontSize: 11, color: 'var(--gold)' }}>
+            {t('vision.title')}
+          </span>
+        )}
+        {visionBadge > 0 && numBadge(visionBadge, 'var(--green)')}
       </Tab>
       <Tab screen="coworkers" label={t('tabs.coworkers')} current={current}>
         <TabIcon name="coworkers" />

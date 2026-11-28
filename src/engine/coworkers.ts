@@ -29,31 +29,22 @@ export function addCard(state: GameState, id: string): boolean {
   return false;
 }
 
-export function canOpenPack(state: GameState): boolean {
-  return state.packs > 0 || state.stockOptions >= BALANCE.packStockOptionCost;
-}
-
-/** Opens a CV pack (free pack first, otherwise costs Stock Options). */
-export function openPack(state: GameState): PackCard[] | null {
-  if (state.packs > 0) state.packs -= 1;
-  else if (state.stockOptions >= BALANCE.packStockOptionCost) state.stockOptions -= BALANCE.packStockOptionCost;
-  else return null;
+/** Coworker cards are parked (CV cards replaced them); these helpers stay for a future feature. */
+export function openCoworkerPack(state: GameState): PackCard[] {
   const cards: PackCard[] = [];
-  for (let i = 0; i < BALANCE.packSize; i++) {
+  for (let i = 0; i < 3; i++) {
     const id = drawCard(state);
     cards.push({ id, isNew: addCard(state, id) });
   }
-  state.stats.packsOpened += 1;
   return cards;
 }
 
-export function headhuntCost(id: string): number {
+export function coworkerHeadhuntCost(id: string): number {
   return BALANCE.headhuntInsightCost[COWORKER_BY_ID[id].rarity];
 }
 
-/** Spends Insights to recruit (or get a dupe of) a specific coworker. */
-export function headhunt(state: GameState, id: string): boolean {
-  const cost = headhuntCost(id);
+export function headhuntCoworker(state: GameState, id: string): boolean {
+  const cost = coworkerHeadhuntCost(id);
   if (!COWORKER_BY_ID[id] || state.insights < cost) return false;
   state.insights -= cost;
   addCard(state, id);

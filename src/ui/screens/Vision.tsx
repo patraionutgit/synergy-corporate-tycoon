@@ -1,0 +1,110 @@
+import { DEPT_ICONS, Icon, LockIcon, VisIcon } from '../../assets/icons';
+import { BALANCE } from '../../content/balance';
+import { DEPARTMENTS, DEPT_IDS, type DeptId } from '../../content/departments';
+import { t } from '../../content/strings/i18n';
+import { formatNumber } from '../../engine/format';
+import { isDeptUnlocked } from '../../engine/state';
+import { canUpgradeVision, deptVisionPerSec, visPerSec, visionContribution, visionCost } from '../../engine/vision';
+import { getMods, useGame, useGameStore } from '../../store/gameStore';
+import { ChunkyButton, OutlinedText } from '../components/basics';
+import { deptName, rankName } from '../helpers';
+
+function VisionRow({ dept }: { dept: DeptId }) {
+  const unlocked = useGame((s) => isDeptUnlocked(s, dept));
+  const level = useGame((s) => s.depts[dept].vision);
+  const stock = useGame((s) => formatNumber(s.depts[dept].resource, s.settings.notation));
+  const ratio = useGame((s) => Math.min(1, s.depts[dept].resource.div(visionCost(s.depts[dept].vision)).toNumber()));
+  const can = useGame((s) => canUpgradeVision(s, dept));
+  const rate = useGame((s) => formatNumber(deptVisionPerSec(s, dept, getMods()), s.settings.notation));
+  const notation = useGame((s) => s.settings.notation);
+  const upgrade = useGameStore((s) => s.upgradeVisionLevel);
+  const unit = t(`dept.${dept}.unitShort`);
+  const cost = formatNumber(visionCost(level), notation);
+
+  if (!unlocked) {
+    return (
+      <div className="panel" style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 12, opacity: 0.8 }}>
+        <LockIcon size={40} />
+        <div>
+          <OutlinedText size={18}>{deptName(dept).toUpperCase()}</OutlinedText>
+          <div style={{ font: '800 13px var(--font-body)', color: 'var(--text-soft)' }}>{t('vision.locked', { rank: rankName(DEPARTMENTS[dept].unlockRank) })}</div>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="panel" style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div
+          style={{
+            width: 56,
+            height: 56,
+            flexShrink: 0,
+            borderRadius: 999,
+            background: 'var(--blue)',
+            border: '4px solid var(--outline)',
+            boxShadow: 'inset 0 -6px 0 var(--blue-shade)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon spec={DEPT_ICONS[dept]} size={32} />
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+            <OutlinedText size={18}>{deptName(dept).toUpperCase()}</OutlinedText>
+            <span className="ol ol-sm" style={{ fontSize: 14, color: 'var(--insight)' }}>
+              {t('vision.level', { n: level })}
+            </span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, font: '800 13px var(--font-body)', color: 'var(--text-soft)' }}>
+            <span>
+              {stock} {unit}
+            </span>
+            <span style={{ color: 'var(--gold)', display: 'flex', alignItems: 'center', gap: 3 }}>
+              <VisIcon size={13} /> {t('vision.perSec', { n: rate })}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div style={{ height: 14, border: '3px solid var(--outline)', borderRadius: 999, background: 'var(--panel-border)', overflow: 'hidden' }}>
+        <div style={{ height: '100%', width: `${ratio * 100}%`, background: can ? 'var(--green)' : 'var(--gold)' }} />
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span style={{ flex: 1, font: '800 12px var(--font-body)', color: 'var(--text-soft)' }}>
+          {t('vision.gives', { n: formatNumber(visionContribution(level + 1) - visionContribution(level), notation) })}
+        </span>
+        <ChunkyButton tone={can ? 'green' : 'grey'} disabled={!can} className={can ? 'glow' : ''} onClick={() => upgrade(dept)} size={15} style={{ minWidth: 150 }}>
+          {can ? t('vision.upgrade', { cost, unit }) : t('vision.needs', { cost, unit })}
+        </ChunkyButton>
+      </div>
+    </div>
+  );
+}
+
+export function VisionScreen() {
+  const total = useGame((s) => formatNumber(visPerSec(s, getMods()), s.settings.notation));
+  return (
+    <div className="screen carpet">
+      <header style={{ background: 'var(--topbar)', borderBottom: '4px solid var(--topbar-dark)', padding: 'calc(16px + var(--safe-top)) 14px 12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <OutlinedText size={26}>{t('vision.title')}</OutlinedText>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <VisIcon size={26} />
+            <OutlinedText size={24} color="var(--gold)">
+              {t('vision.perSec', { n: total })}
+            </OutlinedText>
+          </span>
+        </div>
+        <div style={{ font: '800 13px/1.35 var(--font-body)', color: 'var(--text-soft)', marginTop: 6 }}>{t('vision.body')}</div>
+      </header>
+      <div className="scroll" style={{ padding: '14px 12px calc(var(--tabbar-h) + var(--safe-bottom) + 16px)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ font: '800 13px var(--font-body)', color: 'var(--text-soft)', textAlign: 'center' }}>{t('vision.base', { n: BALANCE.visBasePerSec })}</div>
+        {DEPT_IDS.map((d) => (
+          <VisionRow key={d} dept={d} />
+        ))}
+      </div>
+    </div>
+  );
+}

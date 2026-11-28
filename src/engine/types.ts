@@ -13,7 +13,18 @@ export interface GenState {
 }
 
 export interface DeptState {
+  /** Work stock (coffee, emails...) made by tier 1, spent on Vision upgrades. */
+  resource: Decimal;
+  /** Vision level of this category: each level adds VIS per second (1, then doubles). */
+  vision: number;
   gens: GenState[];
+}
+
+export interface CvState {
+  /** Starts at 1; each level doubles output (see content/cvs.ts). */
+  level: number;
+  /** Cards collected towards the next level. */
+  cards: number;
 }
 
 export interface ActiveBuff extends BuffSpec {
@@ -41,6 +52,7 @@ export interface RankStats {
   /** Highest total VIS per second reached this rank. */
   bestVisRate: Decimal;
   packsOpened: number;
+  /** CV upgrades this rank (the field name predates CVs). */
   genUpgrades: number;
   events: number;
 }
@@ -90,8 +102,9 @@ export interface GameState {
   reviewReady: boolean;
 
   depts: Record<DeptId, DeptState>;
-  /** Insights upgrade level per department/tier (kept across promotions). */
-  genLevels: Record<DeptId, number[]>;
+  /** CV collection (kept across promotions and job-hops). */
+  cvs: Record<string, CvState>;
+  /** Coworker cards (bonuses parked for a future feature; not obtainable right now). */
   cards: Record<string, CardState>;
 
   morale: number;
@@ -114,8 +127,8 @@ export interface GameState {
 
 /** Notifications the engine emits for the UI (floating numbers, toasts...). */
 export type GameEvent =
-  /** Tier 1 finished a cycle and paid out VIS (UI shows a floating number). */
-  | { type: 'payout'; dept: DeptId; vis: Decimal }
+  /** Tier 1 finished a cycle and added work to the stock (UI shows a floating number). */
+  | { type: 'payout'; dept: DeptId; units: Decimal }
   | { type: 'okrDone'; id: string }
   | { type: 'reviewReady' }
   | { type: 'eventStart'; id: PendingEvent['id'] }

@@ -1,7 +1,7 @@
 import { ACTIVE_OKR_SLOTS, OKRS, okrTarget, type OkrConfig } from '../content/okrs';
 import { BALANCE } from '../content/balance';
 import { DEPT_IDS } from '../content/departments';
-import { addCard, drawCard, type PackCard } from './coworkers';
+import { drawCvs, type CvDraw } from './cvs';
 import type { GameEvent, GameState } from './types';
 
 export function rankOkrs(rank: number): OkrConfig[] {
@@ -66,12 +66,12 @@ export interface OkrLetter {
   okrId: string;
   insights: number;
   stockOptions: number;
-  cards: PackCard[];
+  cvs: CvDraw[];
 }
 
 /**
  * Claims a completed active OKR by opening its letter: Insights, maybe Stock
- * Options, and coworker CVs (one, or a full pack for OKRs that reward one).
+ * Options, and CV cards (a few, plus a full pack for OKRs that reward one).
  */
 export function claimOkr(state: GameState, id: string, out?: GameEvent[]): OkrLetter | null {
   const okr = activeOkrs(state).find((o) => o.id === id);
@@ -80,12 +80,7 @@ export function claimOkr(state: GameState, id: string, out?: GameEvent[]): OkrLe
   state.insights += okr.reward.insights;
   state.stockOptions += okr.reward.stockOptions ?? 0;
   const count = BALANCE.letterCards + (okr.reward.packs ?? 0) * BALANCE.packSize;
-  const cards: PackCard[] = [];
-  for (let i = 0; i < count; i++) {
-    const cardId = drawCard(state);
-    cards.push({ id: cardId, isNew: addCard(state, cardId) });
-  }
-  const letter: OkrLetter = { okrId: id, insights: okr.reward.insights, stockOptions: okr.reward.stockOptions ?? 0, cards };
+  const letter: OkrLetter = { okrId: id, insights: okr.reward.insights, stockOptions: okr.reward.stockOptions ?? 0, cvs: drawCvs(state, count) };
   if (rankOkrs(state.rank).every((o) => state.okrClaimed.includes(o.id))) {
     state.reviewReady = true;
     out?.push({ type: 'reviewReady' });

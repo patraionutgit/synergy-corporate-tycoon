@@ -39,17 +39,20 @@ describe('offline progress', () => {
     expect(s.vis.toNumber()).toBeCloseTo(s2.vis.toNumber(), 3);
   });
 
-  it('coworker cards extend the cap and boost offline earnings', () => {
-    const s = newGame(1, 0);
-    s.cards.vacation = { level: 1, dupes: 0, benched: false };
-    const r = applyOffline(s, 24 * 3600_000)!;
-    expect(r.creditedSec).toBe((BALANCE.offlineCapHours + 1) * 3600);
+  it('CV levels boost offline production too', () => {
     const plain = newGame(1, 0);
     applyOffline(plain, 3600_000);
-    const withCard = newGame(1, 0);
-    withCard.cards.vacation = { level: 1, dupes: 0, benched: false };
-    applyOffline(withCard, 3600_000);
-    expect(withCard.stats.produced.kitchen.toNumber() / plain.stats.produced.kitchen.toNumber()).toBeCloseTo(1.4, 2);
+    const withCv = newGame(1, 0);
+    withCv.cvs['kitchen:0'] = { level: 2, cards: 0 };
+    applyOffline(withCv, 3600_000);
+    expect(withCv.stats.produced.kitchen.toNumber() / plain.stats.produced.kitchen.toNumber()).toBeCloseTo(2, 3);
+  });
+
+  it('VIS keeps flowing per second while away', () => {
+    const s = newGame(1, 0);
+    s.depts.comms.vision = 2; // +2 VIS/s
+    const r = applyOffline(s, 600_000)!;
+    expect(r.visGained.toNumber()).toBeCloseTo(600 * (BALANCE.visBasePerSec + 2), 3);
   });
 
   it('ignores clock rollback and restores morale', () => {
@@ -105,7 +108,9 @@ describe('save / load', () => {
   it('migrates a v2 save: leftover stock is paid out, presents become taps', () => {
     const migrated = migrate(v2Save());
     expect(migrated.version).toBe(SAVE_VERSION);
-    expect(migrated.depts.comms.resource).toBeUndefined();
+    expect(migrated.depts.comms.resource).toEqual({ $d: '0' }); // v4 starts a fresh work stock
+    expect(migrated.depts.comms.vision).toBe(0);
+    expect(migrated.cvs).toEqual({});
     expect(migrated.settings.assistant).toBeUndefined();
     expect(migrated.life.taps).toBe(7);
     const loaded = deserialize(JSON.stringify(v2Save()));

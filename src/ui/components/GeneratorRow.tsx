@@ -1,7 +1,9 @@
 import { memo, useEffect, useRef } from 'react';
 import { BALANCE } from '../../content/balance';
 import { DEPARTMENTS, type DeptId } from '../../content/departments';
-import { GEN_ICONS, Icon, InsightIcon, UpgradeCardIcon } from '../../assets/icons';
+import { CardsIcon, GEN_ICONS, Icon, UpgradeCardIcon } from '../../assets/icons';
+import { cvId } from '../../content/cvs';
+import { canUpgradeCv, cvCardsNeeded, cvState } from '../../engine/cvs';
 import { t } from '../../content/strings/i18n';
 import { D, dmin } from '../../engine/decimal';
 import { formatInt, formatNumber } from '../../engine/format';
@@ -73,7 +75,7 @@ function Floaters({ dept }: { dept: DeptId }) {
       {floaters
         .filter((f) => f.dept === dept)
         .map((f) => (
-          <span key={f.id} className="floater ol" style={{ left: '60%', top: -4 }}>
+          <span key={f.id} className="floater floater-short ol" style={{ left: '55%', top: 10, fontSize: 18 }}>
             {f.text}
           </span>
         ))}
@@ -111,7 +113,11 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
     const next = D(10).pow(Math.floor(o.log10()) + 1);
     return Math.round(o.div(next).toNumber() * 100);
   });
-  const level = useGame((s) => s.genLevels[dept][tier]);
+  const cv = cvId(dept, tier);
+  const level = useGame((s) => cvState(s, cv).level);
+  const cvCards = useGame((s) => cvState(s, cv).cards);
+  const cvReady = useGame((s) => canUpgradeCv(s, cv));
+  const cvNeed = cvCardsNeeded(level);
   const hireText = useGame((s) => hireLabel(s, dept, tier, buyAmount).text);
   const canHire = useGame((s) => hireLabel(s, dept, tier, buyAmount).ok);
   const locked = useGame((s) => !isTierUnlocked(s, dept, tier));
@@ -157,9 +163,9 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
             position: 'relative',
             zIndex: 2,
           }}
-          aria-label={`Level ${level}`}
+          aria-label={t('coworkers.level', { n: level })}
         >
-          <InsightIcon size={14} />
+          <CardsIcon size={14} />
           <span className="ol" style={{ fontSize: 16, color: 'var(--blue)' }}>
             {level}
           </span>
@@ -233,12 +239,15 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
           </button>
           <button
             type="button"
-            className="chunky blue"
-            style={{ width: 44, padding: 0, flexShrink: 0 }}
-            onClick={() => openModal({ type: 'upgradeGen', dept, tier })}
-            aria-label={t('office.upgradeTitle', { name: genShort(dept, tier) })}
+            className={`chunky ${cvReady ? 'green glow' : 'blue'}`}
+            style={{ width: 44, padding: 0, flexShrink: 0, position: 'relative' }}
+            onClick={() => openModal({ type: 'cv', id: cv })}
+            aria-label={t('cv.upgradeAria', { name: genShort(dept, tier), n: level, have: cvCards, need: cvNeed ?? cvCards })}
           >
             <UpgradeCardIcon />
+            <span className="ol ol-sm" style={{ position: 'absolute', bottom: -9, left: '50%', transform: 'translateX(-50%)', fontSize: 11, background: 'var(--outline)', borderRadius: 5, padding: '0 4px', whiteSpace: 'nowrap', color: cvReady ? 'var(--green)' : '#fff' }}>
+              {cvNeed === null ? t('cv.max') : `${cvCards}/${cvNeed}`}
+            </span>
           </button>
         </div>
       </div>

@@ -68,9 +68,12 @@ export function CurrencyPill({
   onPlus,
   label,
   style,
+  sub,
 }: {
   icon: ReactNode;
   value: string;
+  /** Small second line under the value (e.g. "+202K / SEC"). */
+  sub?: string;
   color: string;
   plusColor?: string;
   onPlus?: () => void;
@@ -78,11 +81,22 @@ export function CurrencyPill({
   style?: CSSProperties;
 }) {
   return (
-    <div className="pill" style={style} role="group" aria-label={`${label}: ${value}`}>
+    <div className="pill" style={{ ...(sub ? { height: 42 } : null), ...style }} role="group" aria-label={`${label}: ${value}${sub ? `, ${sub}` : ''}`}>
       {icon}
-      <span className="ol" style={{ color }}>
-        {value}
-      </span>
+      {sub ? (
+        <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1, minWidth: 0 }}>
+          <span className="ol" style={{ color }}>
+            {value}
+          </span>
+          <span className="ol ol-sm" style={{ color, fontSize: 11, marginTop: 1 }}>
+            {sub}
+          </span>
+        </span>
+      ) : (
+        <span className="ol" style={{ color }}>
+          {value}
+        </span>
+      )}
       {plusColor && (
         <button type="button" className="pill-plus" style={{ background: plusColor }} onClick={onPlus} aria-label={`${label} +`}>
           +

@@ -3,7 +3,8 @@ import { okrRatio } from '../../engine/okrs';
 import { activeOkrs, rankOkrs } from '../../engine/okrs';
 import { formatNumber } from '../../engine/format';
 import { t } from '../../content/strings/i18n';
-import { useGame, useGameStore } from '../../store/gameStore';
+import { getMods, useGame, useGameStore } from '../../store/gameStore';
+import { visPerSec } from '../../engine/vision';
 import { okrTitle, rankShort } from '../helpers';
 import { okrProgress } from '../../engine/okrs';
 import { okrTarget } from '../../content/okrs';
@@ -14,6 +15,7 @@ import { useDebugHold } from '../debug';
 export function TopBar() {
   const notation = useGame((s) => s.settings.notation);
   const vis = useGame((s) => formatNumber(s.vis, s.settings.notation));
+  const visRate = useGame((s) => formatNumber(visPerSec(s, getMods()), s.settings.notation));
   const insights = useGame((s) => formatNumber(s.insights, s.settings.notation));
   const so = useGame((s) => formatNumber(s.stockOptions, s.settings.notation));
   const rank = useGame((s) => s.rank);
@@ -75,8 +77,8 @@ export function TopBar() {
         )}
       </button>
       <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr 0.85fr', gap: 6, marginTop: 4 }}>
-          <CurrencyPill icon={<VisIcon />} value={vis} color="var(--gold)" plusColor="var(--green)" onPlus={() => openModal({ type: 'boost' })} label={t('currency.vis')} />
+        <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr 0.85fr', gap: 6, marginTop: 4, alignItems: 'center' }}>
+          <CurrencyPill icon={<VisIcon />} value={vis} sub={t('office.visPerSec', { n: visRate })} color="var(--gold)" plusColor="var(--green)" onPlus={() => openModal({ type: 'boost' })} label={t('currency.vis')} />
           <CurrencyPill icon={<InsightIcon />} value={insights} color="var(--insight)" plusColor="var(--blue)" onPlus={() => setScreen('okrs')} label={t('currency.insights')} />
           <CurrencyPill icon={<StockIcon />} value={so} color="var(--stock)" plusColor="var(--gold)" onPlus={() => setScreen('shop')} label={t('currency.stockOptions')} />
         </div>

@@ -1,20 +1,24 @@
 import { useEffect, useRef } from 'react';
 import { DEPARTMENTS, DEPT_IDS, TIER_COUNT, type DeptId } from '../../content/departments';
-import { DEPT_ICONS, Icon, LockIcon, VisIcon } from '../../assets/icons';
+import { DEPT_ICONS, Icon, LockIcon } from '../../assets/icons';
+import { MANAGER, cvId } from '../../content/cvs';
+import { canUpgradeCv, cvState } from '../../engine/cvs';
 import { t, tList } from '../../content/strings/i18n';
 import { formatDuration, formatNumber } from '../../engine/format';
 import { isDeptUnlocked } from '../../engine/state';
-import { deptVisPerSec, maxAffordable } from '../../engine/production';
+import { maxAffordable } from '../../engine/production';
 import { getMods, useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, OutlinedText, SpeechBubble } from '../components/basics';
 import { GeneratorRow } from '../components/GeneratorRow';
 import { OkrStrip, TopBar } from '../components/TopBar';
 import { deptName, rankName, resName } from '../helpers';
 
+/** Department tab. The selected one grows and shows that department's work stock. */
 function DeptTab({ dept }: { dept: DeptId }) {
   const current = useGameStore((s) => s.dept);
   const setDept = useGameStore((s) => s.setDept);
   const unlocked = useGame((s) => isDeptUnlocked(s, dept));
+  const amount = useGame((s) => formatNumber(s.depts[dept].resource, s.settings.notation));
   // Badge: how many tiers you can hire right now.
   const badge = useGame((s) => {
     if (!isDeptUnlocked(s, dept)) return '!';
@@ -26,26 +30,33 @@ function DeptTab({ dept }: { dept: DeptId }) {
   return (
     <button
       type="button"
-      aria-label={deptName(dept)}
+      aria-label={unlocked ? `${deptName(dept)}: ${amount} ${resName(dept)}` : deptName(dept)}
       aria-pressed={on}
       onClick={() => setDept(dept)}
       style={{
         position: 'relative',
-        flex: '0 0 auto',
-        width: 48,
+        flex: on ? '1 1 auto' : '0 0 52px',
+        minWidth: 52,
         border: 0,
         borderRight: '3px solid var(--panel-border)',
         borderBottom: `5px solid ${on ? 'var(--gold)' : 'var(--panel)'}`,
         background: on ? 'var(--tab-on)' : 'var(--panel)',
-        padding: 0,
+        padding: on ? '0 10px' : 0,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        minHeight: 56,
+        gap: 8,
+        minHeight: 58,
         opacity: unlocked || on ? 1 : 0.8,
+        transition: 'flex 0.2s ease',
       }}
     >
-      <Icon spec={DEPT_ICONS[dept]} size={28} />
+      <Icon spec={DEPT_ICONS[dept]} size={on ? 32 : 28} />
+      {on && (
+        <span className="ol" style={{ fontSize: 22, whiteSpace: 'nowrap', overflow: 'hidden' }}>
+          {unlocked ? amount : t('office.locked')}
+        </span>
+      )}
       {badge && (
         <span className="badge ol ol-sm" style={{ top: -2, right: 2, background: unlocked ? 'var(--blue)' : 'var(--green)' }}>
           {badge}
@@ -56,43 +67,35 @@ function DeptTab({ dept }: { dept: DeptId }) {
 }
 
 function DeptBar() {
-  const dept = useGameStore((s) => s.dept);
-  const unlocked = useGame((s) => isDeptUnlocked(s, dept));
-  const amount = useGame((s) => (isDeptUnlocked(s, dept) ? formatNumber(s.stats.produced[dept], s.settings.notation) : t('office.locked')));
-  const rate = useGame((s) => formatNumber(deptVisPerSec(s, dept, getMods()), s.settings.notation));
   return (
     <div style={{ display: 'flex', background: 'var(--panel-hi)', borderBottom: '4px solid var(--panel-border)' }}>
-      <div
-        style={{
-          flexGrow: 1,
-          minWidth: 0,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          padding: '8px 10px',
-          background: 'var(--panel)',
-          borderRight: '3px solid var(--panel-border)',
-        }}
-        aria-label={`${resName(dept)}: ${amount}`}
-      >
-        <Icon spec={DEPT_ICONS[dept]} size={34} />
-        <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, lineHeight: 1 }}>
-          <span className="ol" style={{ fontSize: 24, whiteSpace: 'nowrap', overflow: 'hidden' }}>
-            {amount}
-          </span>
-          {unlocked && (
-            <span className="ol ol-sm" style={{ fontSize: 13, color: 'var(--gold)', display: 'flex', alignItems: 'center', gap: 3, marginTop: 3 }}>
-              <VisIcon size={14} /> {t('office.visPerSec', { n: rate })}
-            </span>
-          )}
-        </span>
-      </div>
-      <div style={{ display: 'flex', overflowX: 'auto' }}>
-        {DEPT_IDS.map((d) => (
-          <DeptTab key={d} dept={d} />
-        ))}
-      </div>
+      {DEPT_IDS.map((d) => (
+        <DeptTab key={d} dept={d} />
+      ))}
     </div>
+  );
+}
+
+/** Blue Manager CV of the current department: doubles everything in it per level. */
+function ManagerCvButton({ dept }: { dept: DeptId }) {
+  const id = cvId(dept, MANAGER);
+  const level = useGame((s) => cvState(s, id).level);
+  const ready = useGame((s) => canUpgradeCv(s, id));
+  const unlocked = useGame((s) => isDeptUnlocked(s, dept));
+  const openModal = useGameStore((s) => s.openModal);
+  if (!unlocked) return null;
+  return (
+    <ChunkyButton
+      tone={ready ? 'green' : 'blue'}
+      size={14}
+      className={ready ? 'glow' : ''}
+      onClick={() => openModal({ type: 'cv', id })}
+      ariaLabel={t('cv.managerAria', { dept: deptName(dept), n: level })}
+      style={{ padding: '2px 8px', flexDirection: 'column', gap: 0, lineHeight: 1 }}
+    >
+      <span>{t('office.managerCv')}</span>
+      <span style={{ fontSize: 12 }}>{t('coworkers.level', { n: level })}</span>
+    </ChunkyButton>
   );
 }
 
@@ -101,6 +104,7 @@ function Controls() {
   const cycle = useGameStore((s) => s.cycleBuyAmount);
   const openModal = useGameStore((s) => s.openModal);
   const boostLeft = useGame((s) => (s.time < s.boostUntil ? formatDuration(s.boostUntil - s.time) : ''));
+  const dept = useGameStore((s) => s.dept);
   return (
     <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, padding: '8px 10px 4px', position: 'relative' }}>
       <button
@@ -122,6 +126,7 @@ function Controls() {
       >
         {boostLeft ? t('office.coffeeBreakActive', { time: boostLeft }) : t('office.coffeeBreak')}
       </button>
+      <ManagerCvButton dept={dept} />
       <ChunkyButton
         tone="green"
         size={18}

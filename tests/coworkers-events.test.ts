@@ -1,38 +1,51 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/content/balance';
-import { COWORKERS, COWORKER_BY_ID } from '../src/content/coworkers';
+import { CVS, CV_BY_ID, CV_DROP_RATES, CV_HEADHUNT_COST, CV_LEVEL_NEED } from '../src/content/cvs';
 import {
   activateAutomation,
+  addCvCard,
   advance,
   automationStatus,
   chooseEvent,
-  computeMods,
+  computeMods as computeModsBase,
   createRng,
-  dupesNeeded,
+  drawCv,
   headhunt,
   newGame,
   openPack,
   toggleBench,
-  upgradeCard,
-  drawCard,
+  upgradeCv,
+  type GameState,
 } from '../src/engine';
 
-describe('coworker packs', () => {
-  it('has ~24 cards across four rarities', () => {
-    expect(COWORKERS.length).toBe(24);
-    expect(new Set(COWORKERS.map((c) => c.rarity)).size).toBe(4);
+// Coworker bonuses are parked in the game; these tests keep their engine working.
+const computeMods = (s: GameState) => computeModsBase(s, { coworkers: true });
+
+describe('CV cards', () => {
+  it('one employee CV per generator and one manager CV per department', () => {
+    expect(CVS.filter((c) => c.kind === 'employee')).toHaveLength(25);
+    expect(CVS.filter((c) => c.kind === 'manager')).toHaveLength(5);
   });
 
   it('drop rates match the published odds (seeded statistical test)', () => {
     const s = newGame(12345, 0);
-    const counts = { free: 0, full: 0, key: 0, nephew: 0 };
-    const N = 100_000;
-    for (let i = 0; i < N; i++) counts[COWORKER_BY_ID[drawCard(s)].rarity] += 1;
-    for (const [r, pct] of Object.entries(BALANCE.dropRates)) {
-      const observed = (counts[r as keyof typeof counts] / N) * 100;
-      // 4 standard deviations of a binomial proportion
-      const sd = Math.sqrt((pct / 100) * (1 - pct / 100) / N) * 100;
+    s.rank = 11; // everything unlocked
+    const counts = { employee: 0, manager: 0 };
+    const N = 50_000;
+    for (let i = 0; i < N; i++) counts[CV_BY_ID[drawCv(s).id].kind] += 1;
+    for (const [k, pct] of Object.entries(CV_DROP_RATES)) {
+      const observed = (counts[k as keyof typeof counts] / N) * 100;
+      const sd = Math.sqrt(((pct / 100) * (1 - pct / 100)) / N) * 100;
       expect(Math.abs(observed - pct)).toBeLessThan(4 * sd + 0.01);
+    }
+  });
+
+  it('only drops CVs of unlocked departments and hireable tiers', () => {
+    const s = newGame(7, 0);
+    for (let i = 0; i < 500; i++) {
+      const cfg = CV_BY_ID[drawCv(s).id];
+      expect(['kitchen', 'comms']).toContain(cfg.dept);
+      if (cfg.tier !== undefined) expect(cfg.tier).toBeLessThan(4);
     }
   });
 
@@ -46,7 +59,7 @@ describe('coworker packs', () => {
     expect(openPack(a)).toEqual(openPack(b));
   });
 
-  it('uses free packs first, then stock options', () => {
+  it('packs use free packs first, then stock options', () => {
     const s = newGame(1, 0);
     s.packs = 1;
     s.stockOptions = BALANCE.packStockOptionCost;
@@ -58,17 +71,22 @@ describe('coworker packs', () => {
     expect(s.stats.packsOpened).toBe(2);
   });
 
-  it('headhunt spends insights for a specific card; dupes level it up', () => {
+  it('levels need 2, 4, 10, 25 ... cards, which are spent', () => {
+    expect(CV_LEVEL_NEED).toEqual([2, 4, 10, 25, 50, 100, 250, 500, 1000]);
     const s = newGame(1, 0);
-    s.insights = 10_000;
-    expect(headhunt(s, 'excel')).toBe(true);
-    expect(s.cards.excel.level).toBe(1);
-    const need = dupesNeeded('excel', 1);
-    for (let i = 0; i < need; i++) headhunt(s, 'excel');
-    expect(s.cards.excel.dupes).toBe(need);
-    expect(upgradeCard(s, 'excel')).toBe(true);
-    expect(s.cards.excel.level).toBe(2);
-    expect(s.cards.excel.dupes).toBe(0);
+    addCvCard(s, 'comms:1', 5);
+    expect(upgradeCv(s, 'comms:1')).toBe(true);
+    expect(s.cvs['comms:1']).toEqual({ level: 2, cards: 3 });
+    expect(upgradeCv(s, 'comms:1')).toBe(false); // the next level needs 4
+    expect(s.stats.genUpgrades).toBe(1);
+  });
+
+  it('headhunting buys one specific CV with Insights', () => {
+    const s = newGame(1, 0);
+    s.insights = 1000;
+    expect(headhunt(s, 'comms:mgr')).toBe(true);
+    expect(s.cvs['comms:mgr'].cards).toBe(1);
+    expect(s.insights).toBe(1000 - CV_HEADHUNT_COST.manager);
   });
 });
 
@@ -152,16 +170,10 @@ describe('office events', () => {
     expect(m.prod.comms).toBeCloseTo(1);
   });
 
-  it('"Let\'s Take This Offline" auto-cancels useless meetings', () => {
+  it('parked coworker cards have no effect in the game right now', () => {
     const s = newGame(3, 0);
-    s.cards.offline = { level: 1, dupes: 0, benched: false };
-    let sawMeeting = false;
-    for (let i = 0; i < 30; i++) {
-      advance(s, BALANCE.eventMaxGapSec * 1000 + 1000, 1000);
-      if (s.event?.id === 'uselessMeeting') sawMeeting = true;
-      if (s.event) chooseEvent(s, s.event.id === 'replyAllStorm' ? 'mute' : 'sprint', computeMods(s));
-    }
-    expect(sawMeeting).toBe(false);
-    expect(s.stats.events).toBeGreaterThan(10);
+    s.cards.excel = { level: 5, dupes: 0, benched: false };
+    expect(computeModsBase(s).prod.controlling).toBe(1);
+    expect(computeMods(s).prod.controlling).toBeGreaterThan(1);
   });
 });

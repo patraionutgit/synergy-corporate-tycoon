@@ -32,10 +32,8 @@ export const BALANCE = {
   startVis: 20,
   startOwned: { kitchen: 1, comms: 1 } as Record<string, number>,
 
-  /** Insights-based generator upgrades: cost = ceil(base * growth^level), +X% per level. */
-  genUpgradeCostBase: 3,
-  genUpgradeCostGrowth: 1.08,
-  genUpgradePctPerLevel: 10,
+  /** VIS per second you always get (before Vision upgrades and the rank multiplier). */
+  visBasePerSec: 1,
 
   /** Endorsements (job-hopping). */
   jobHopMinRank: 5,
@@ -70,7 +68,7 @@ export const BALANCE = {
   liveEventStartDays: 5,
 
   /** OKR letters: cards inside every letter, plus a full pack for OKRs that reward one. */
-  letterCards: 1,
+  letterCards: 3,
 
   /** Hidden debug cheat (debug builds only): hold the profile picture. */
   debugHoldMs: 600,
@@ -79,7 +77,7 @@ export const BALANCE = {
   debugVisMaxPerSec: 10_000_000,
 
   /** Coworker packs. */
-  packSize: 3,
+  packSize: 5,
   dropRates: { free: 70, full: 22, key: 7, nephew: 1 },
   packStockOptionCost: 10,
   headhuntInsightCost: { free: 40, full: 120, key: 350, nephew: 1200 },

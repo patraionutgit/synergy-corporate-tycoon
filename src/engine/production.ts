@@ -1,12 +1,16 @@
 import { BALANCE } from '../content/balance';
 import { DEPARTMENTS, DEPT_IDS, TIER_COUNT, type DeptId } from '../content/departments';
+import { MANAGER, cvId } from '../content/cvs';
 import { D, Decimal, ZERO, dmin } from './decimal';
 import type { Mods } from './modifiers';
 import { isDeptUnlocked } from './state';
 import type { GameEvent, GameState } from './types';
 
-export function genLevelMult(state: GameState, dept: DeptId, tier: number): number {
-  return 1 + (BALANCE.genUpgradePctPerLevel / 100) * state.genLevels[dept][tier];
+/** CV multiplier of a generator: ×2^(employee level − 1) × 2^(manager level − 1). */
+export function cvMult(state: GameState, dept: DeptId, tier: number): number {
+  const emp = state.cvs[cvId(dept, tier)]?.level ?? 1;
+  const mgr = state.cvs[cvId(dept, MANAGER)]?.level ?? 1;
+  return Math.pow(2, emp - 1 + mgr - 1);
 }
 
 /** Effective cycle duration in seconds (tier is 0-based). */
@@ -16,30 +20,13 @@ export function cycleSec(dept: DeptId, tier: number, mods: Mods): number {
 
 /** Units produced per owned unit per cycle (work units for tier 0, lower-tier units otherwise). */
 export function outputPerUnit(state: GameState, dept: DeptId, tier: number, mods: Mods): number {
-  return DEPARTMENTS[dept].tiers[tier].output * mods.prod[dept] * genLevelMult(state, dept, tier);
+  return DEPARTMENTS[dept].tiers[tier].output * mods.prod[dept] * cvMult(state, dept, tier);
 }
 
 /** Total units per second produced by a tier at the current owned count. */
 export function tierRatePerSec(state: GameState, dept: DeptId, tier: number, mods: Mods): Decimal {
   const owned = state.depts[dept].gens[tier].owned;
   return owned.mul(outputPerUnit(state, dept, tier, mods) / cycleSec(dept, tier, mods));
-}
-
-/** VIS earned per work unit (rank multiplier and Visibility buffs included). */
-export function visPerUnit(dept: DeptId, mods: Mods): number {
-  return DEPARTMENTS[dept].visPerUnit * mods.vis[dept];
-}
-
-/** Current VIS per second of one department (from its tier 1). */
-export function deptVisPerSec(state: GameState, dept: DeptId, mods: Mods): Decimal {
-  if (!isDeptUnlocked(state, dept)) return ZERO;
-  return tierRatePerSec(state, dept, 0, mods).mul(visPerUnit(dept, mods));
-}
-
-export function totalVisPerSec(state: GameState, mods: Mods): Decimal {
-  let total = ZERO;
-  for (const d of DEPT_IDS) total = total.add(deptVisPerSec(state, d, mods));
-  return total;
 }
 
 export function addVis(state: GameState, amount: Decimal): void {
@@ -49,15 +36,13 @@ export function addVis(state: GameState, amount: Decimal): void {
   state.life.careerVis = state.life.careerVis.add(amount);
 }
 
-/** Records produced work and pays its Visibility. */
-export function payWork(state: GameState, dept: DeptId, units: Decimal, mods: Mods): Decimal {
+/** Adds tier-1 work to the department's stock (spent on Vision) and the OKR counters. */
+export function addWork(state: GameState, dept: DeptId, units: Decimal): void {
+  state.depts[dept].resource = state.depts[dept].resource.add(units);
   state.stats.produced[dept] = state.stats.produced[dept].add(units);
-  const vis = units.mul(visPerUnit(dept, mods));
-  addVis(state, vis);
-  return vis;
 }
 
-/** Advances every generator by dt seconds using discrete cycles. Tier 1 pays VIS directly. */
+/** Advances every generator by dt seconds using discrete cycles. Tier 1 adds work to the stock. */
 export function stepProduction(state: GameState, mods: Mods, dt: number, out?: GameEvent[]): void {
   for (const dept of DEPT_IDS) {
     if (!isDeptUnlocked(state, dept)) continue;
@@ -75,8 +60,8 @@ export function stepProduction(state: GameState, mods: Mods, dt: number, out?: G
       gen.progress -= cycles;
       const amount = gen.owned.mul(outputPerUnit(state, dept, tier, mods) * cycles);
       if (tier === 0) {
-        const vis = payWork(state, dept, amount, mods);
-        out?.push({ type: 'payout', dept, vis });
+        addWork(state, dept, amount);
+        out?.push({ type: 'payout', dept, units: amount });
       } else {
         ds.gens[tier - 1].owned = ds.gens[tier - 1].owned.add(amount);
       }
@@ -167,18 +152,3 @@ export function buy(state: GameState, dept: DeptId, tier: number, amount: BuyAmo
   return n;
 }
 
-// ── Insights upgrades on generators ───────────────────────────────────
-
-export function genUpgradeCost(state: GameState, dept: DeptId, tier: number): number {
-  const lvl = state.genLevels[dept][tier];
-  return Math.ceil(BALANCE.genUpgradeCostBase * (tier + 1) * Math.pow(BALANCE.genUpgradeCostGrowth, lvl));
-}
-
-export function upgradeGen(state: GameState, dept: DeptId, tier: number): boolean {
-  const cost = genUpgradeCost(state, dept, tier);
-  if (state.insights < cost || !isTierUnlocked(state, dept, tier)) return false;
-  state.insights -= cost;
-  state.genLevels[dept][tier] += 1;
-  state.stats.genUpgrades += 1;
-  return true;
-}

@@ -1,0 +1,185 @@
+import { useEffect, useState } from 'react';
+import { InsightIcon, StockIcon } from '../../assets/icons';
+import { BALANCE } from '../../content/balance';
+import { CVS, CV_BY_ID, CV_DROP_RATES } from '../../content/cvs';
+import { t } from '../../content/strings/i18n';
+import { canUpgradeCv, cvCardsNeeded, cvState, droppableCvs, headhuntCost, type CvDraw } from '../../engine/cvs';
+import { useGame, useGameStore } from '../../store/gameStore';
+import { ChunkyButton, Modal } from '../components/basics';
+import { CV_STYLE, CvCard } from '../components/CvCard';
+import { cvName, deptName, genName } from '../helpers';
+
+function useCv(id: string) {
+  const level = useGame((s) => cvState(s, id).level);
+  const cards = useGame((s) => cvState(s, id).cards);
+  return { level, cards, need: cvCardsNeeded(level) };
+}
+
+/** Effect of a CV at a level, as text. */
+function cvEffect(id: string, level: number): string {
+  const cfg = CV_BY_ID[id];
+  const mult = Math.pow(2, level - 1);
+  if (cfg.kind === 'manager') return t('cv.effectManager', { x: mult, dept: deptName(cfg.dept) });
+  const name = genName(cfg.dept, cfg.tier!);
+  const out = cfg.tier === 0 ? t(`dept.${cfg.dept}.resource`) : genName(cfg.dept, cfg.tier! - 1);
+  return t('cv.effectEmployee', { x: mult, name, out });
+}
+
+export function CvModal({ id }: { id: string }) {
+  const cfg = CV_BY_ID[id];
+  const { level, cards, need } = useCv(id);
+  const can = useGame((s) => canUpgradeCv(s, id));
+  const insights = useGame((s) => s.insights);
+  const upgrade = useGameStore((s) => s.upgradeCv);
+  const headhunt = useGameStore((s) => s.headhuntCv);
+  const close = useGameStore((s) => () => s.openModal(null));
+  const hh = headhuntCost(id);
+  return (
+    <Modal
+      title={cvName(id)}
+      onClose={close}
+      headBg={CV_STYLE[cfg.kind].frame}
+      headColor="var(--outline)"
+      kicker={<div style={{ font: '900 12px var(--font-body)', letterSpacing: '0.08em', color: 'var(--outline)' }}>{t(`cv.kind.${cfg.kind}`).toUpperCase()} · {deptName(cfg.dept).toUpperCase()}</div>}
+    >
+      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+        <div style={{ width: 118, flexShrink: 0, paddingTop: 8 }}>
+          <CvCard id={id} level={level} cards={cards} need={need} showProgress={false} />
+        </div>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="card-white" style={{ padding: '8px 10px', font: '800 14px/1.35 var(--font-body)' }}>
+            <div style={{ fontWeight: 900, marginBottom: 2 }}>{t('cv.now')}</div>
+            {cvEffect(id, level)}
+          </div>
+          {need !== null && (
+            <div className="card-white" style={{ padding: '8px 10px', font: '800 14px/1.35 var(--font-body)', color: '#1F7A35' }}>
+              <div style={{ fontWeight: 900, marginBottom: 2, color: 'var(--outline)' }}>{t('cv.next', { n: level + 1 })}</div>
+              {cvEffect(id, level + 1)}
+            </div>
+          )}
+        </div>
+      </div>
+      <div style={{ font: '800 14px var(--font-body)', textAlign: 'center' }}>
+        {need === null ? t('cv.maxed') : t('cv.cards', { have: cards, need })}
+      </div>
+      {need !== null && (
+        <ChunkyButton tone={can ? 'green' : 'grey'} disabled={!can} className={can ? 'glow' : ''} onClick={() => upgrade(id)} style={{ minHeight: 52 }}>
+          {t('cv.upgrade', { n: level + 1 })}
+        </ChunkyButton>
+      )}
+      <ChunkyButton tone={insights >= hh ? 'blue' : 'grey'} disabled={insights < hh} onClick={() => headhunt(id)}>
+        <InsightIcon size={18} /> {t('cv.headhunt', { n: hh })}
+      </ChunkyButton>
+    </Modal>
+  );
+}
+
+function Odds() {
+  return (
+    <div className="card-white" style={{ padding: '8px 10px' }}>
+      <div style={{ font: '900 13px var(--font-body)', marginBottom: 2 }}>{t('coworkers.oddsTitle')}</div>
+      <div style={{ font: '700 13px/1.4 var(--font-body)' }}>{t('cv.odds', { employee: CV_DROP_RATES.employee, manager: CV_DROP_RATES.manager })}</div>
+    </div>
+  );
+}
+
+export function RecruitModal() {
+  const packs = useGame((s) => s.packs);
+  const so = useGame((s) => s.stockOptions);
+  const recruit = useGameStore((s) => s.recruit);
+  const close = useGameStore((s) => () => s.openModal(null));
+  const canPaid = so >= BALANCE.packStockOptionCost;
+  return (
+    <Modal title={t('coworkers.packTitle')} onClose={close} headBg="#9E7BEA">
+      <div style={{ font: '800 14px var(--font-body)' }}>{t('cv.packBody', { n: BALANCE.packSize })}</div>
+      <Odds />
+      {packs > 0 ? (
+        <ChunkyButton tone="purple" className="glow" onClick={recruit} style={{ minHeight: 54 }}>
+          {t('coworkers.openFree', { n: packs })}
+        </ChunkyButton>
+      ) : (
+        <>
+          <div style={{ font: '800 13px var(--font-body)', color: 'var(--text-soft)' }}>{t('coworkers.noPacks')}</div>
+          <ChunkyButton tone={canPaid ? 'gold' : 'grey'} disabled={!canPaid} onClick={recruit}>
+            <StockIcon /> {t('coworkers.openPaid', { n: BALANCE.packStockOptionCost })}
+          </ChunkyButton>
+        </>
+      )}
+    </Modal>
+  );
+}
+
+/** CVs sliding out one by one (packs and OKR letters). */
+export function CvReveal({ draws }: { draws: CvDraw[] }) {
+  const [shown, setShown] = useState(0);
+  const levels = useGame((s) => draws.map((d) => cvState(s, d.id).level).join(','));
+  const lv = levels.split(',').map(Number);
+  useEffect(() => {
+    if (shown >= draws.length) return;
+    const id = setTimeout(() => setShown((n) => n + 1), 200);
+    return () => clearTimeout(id);
+  }, [shown, draws.length]);
+  const cols = Math.min(3, draws.length);
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 10, rowGap: 14, maxWidth: cols === 1 ? 130 : undefined, margin: '0 auto', width: '100%' }}>
+      {draws.map((d, i) => (
+        <div
+          key={i}
+          style={{
+            paddingTop: 8,
+            transition: 'transform 0.35s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.25s',
+            transform: i < shown ? 'translateY(0) rotate(0)' : 'translateY(60px) rotate(-8deg)',
+            opacity: i < shown ? 1 : 0,
+          }}
+        >
+          <CvCard id={d.id} level={lv[i]} cards={d.cards} need={cvCardsNeeded(lv[i])} showProgress={false} height={84} />
+          <div className="ol ol-sm" style={{ textAlign: 'center', fontSize: 13, marginTop: 4, color: 'var(--insight)' }}>
+            {t('cv.cardCount', { n: d.cards })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function PackModal({ draws }: { draws: CvDraw[] }) {
+  const close = useGameStore((s) => s.closeModal);
+  return (
+    <Modal title={t('coworkers.packTitle')} headBg="#9E7BEA" onClose={close}>
+      <CvReveal draws={draws} />
+      <ChunkyButton onClick={close}>{t('coworkers.collect')}</ChunkyButton>
+    </Modal>
+  );
+}
+
+export function HeadhuntModal() {
+  const insights = useGame((s) => s.insights);
+  const available = useGame((s) => [...droppableCvs(s, 'manager'), ...droppableCvs(s, 'employee')].map((c) => c.id).join(','));
+  const openModal = useGameStore((s) => s.openModal);
+  const close = () => openModal(null);
+  const ids = CVS.filter((c) => available.split(',').includes(c.id));
+  return (
+    <Modal title={t('coworkers.headhuntTitle')} onClose={close} headBg="var(--blue)">
+      <div style={{ font: '800 14px var(--font-body)' }}>{t('cv.headhuntBody')}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {ids.map((c) => {
+          const cost = headhuntCost(c.id);
+          return (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => openModal({ type: 'cv', id: c.id })}
+              className="card-white"
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderLeft: `10px solid ${CV_STYLE[c.kind].frame}`, minHeight: 44 }}
+            >
+              <span style={{ font: '900 14px var(--font-body)', textAlign: 'left' }}>{cvName(c.id)}</span>
+              <span style={{ font: '900 14px var(--font-body)', color: insights >= cost ? '#2F8BD6' : '#9AA3B2', display: 'flex', gap: 4, alignItems: 'center', whiteSpace: 'nowrap' }}>
+                <InsightIcon size={14} /> {cost}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </Modal>
+  );
+}

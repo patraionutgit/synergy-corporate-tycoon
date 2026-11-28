@@ -10,7 +10,6 @@ import {
   claimOkr,
   computeMods,
   cycleSec,
-  deptVisPerSec,
   jobHop,
   jobHopEndorsements,
   maxAffordable,
@@ -21,26 +20,27 @@ import {
   tapGenerator,
   tick,
   unitCost,
-  upgradeGen,
+  upgradeVision,
+  visPerSec,
+  visionCost,
+  upgradeCv,
+  addCvCard,
+  cvMult,
   type GameState,
 } from '../src/engine';
 
 const fresh = (): GameState => newGame(42, 0);
-const kitchenVis = DEPARTMENTS.kitchen.visPerUnit;
-const commsVis = DEPARTMENTS.comms.visPerUnit;
 
 describe('production', () => {
-  it('tier 1 pays VIS automatically once per cycle', () => {
+  it('tier 1 adds work to the department stock once per cycle (no VIS)', () => {
     const s = fresh();
     const mods = computeMods(s);
-    const start = s.vis.toNumber();
     stepProduction(s, mods, 1.1);
-    expect(s.vis.toNumber()).toBe(start);
+    expect(s.depts.comms.resource.toNumber()).toBe(0);
     stepProduction(s, mods, 0.1);
-    const expected = DEPARTMENTS.kitchen.tiers[0].output * kitchenVis + DEPARTMENTS.comms.tiers[0].output * commsVis;
-    expect(s.vis.toNumber()).toBeCloseTo(start + expected, 6);
+    expect(s.depts.comms.resource.toNumber()).toBeCloseTo(DEPARTMENTS.comms.tiers[0].output, 6);
     expect(s.stats.produced.comms.toNumber()).toBeCloseTo(DEPARTMENTS.comms.tiers[0].output, 6);
-    expect(s.stats.visEarned.toNumber()).toBeCloseTo(expected, 6);
+    expect(s.vis.toNumber()).toBe(BALANCE.startVis);
   });
 
   it('pays multiple cycles in a large step', () => {
@@ -49,11 +49,13 @@ describe('production', () => {
     expect(s.stats.produced.kitchen.toNumber()).toBeCloseTo(10, 6);
   });
 
-  it('VIS income scales with the rank multiplier', () => {
+  it('VIS flows every second, starting at 1 per second', () => {
     const s = fresh();
-    const r0 = deptVisPerSec(s, 'comms', computeMods(s)).toNumber();
+    expect(visPerSec(s, computeMods(s)).toNumber()).toBe(BALANCE.visBasePerSec);
+    advance(s, 10_000);
+    expect(s.vis.toNumber()).toBeCloseTo(BALANCE.startVis + 10 * BALANCE.visBasePerSec, 6);
     s.rank = 2;
-    expect(deptVisPerSec(s, 'comms', computeMods(s)).toNumber()).toBeCloseTo(r0 * rankMultiplier(2));
+    expect(visPerSec(s, computeMods(s)).toNumber()).toBeCloseTo(rankMultiplier(2));
   });
 
   it('tier k produces units of tier k-1 (chain)', () => {
@@ -169,12 +171,19 @@ describe('hiring and costs', () => {
     expect(maxAffordable(s, 'kitchen', 4, computeMods(s)).toNumber()).toBe(0);
   });
 
-  it('insights upgrades raise output by 10% per level', () => {
+  it('an employee CV level doubles that generator; a manager CV doubles the whole department', () => {
     const s = fresh();
-    s.insights = 1000;
-    expect(upgradeGen(s, 'kitchen', 0)).toBe(true);
+    addCvCard(s, 'kitchen:0', 2);
+    expect(upgradeCv(s, 'kitchen:0')).toBe(true);
+    expect(cvMult(s, 'kitchen', 0)).toBe(2);
+    expect(cvMult(s, 'kitchen', 1)).toBe(1);
+    addCvCard(s, 'kitchen:mgr', 2);
+    upgradeCv(s, 'kitchen:mgr');
+    expect(cvMult(s, 'kitchen', 0)).toBe(4);
+    expect(cvMult(s, 'kitchen', 3)).toBe(2);
+    expect(cvMult(s, 'comms', 0)).toBe(1);
     stepProduction(s, computeMods(s), 1.2);
-    expect(s.stats.produced.kitchen.toNumber()).toBeCloseTo(1.1, 6);
+    expect(s.depts.kitchen.resource.toNumber()).toBeCloseTo(4, 6);
   });
 });
 
@@ -194,7 +203,7 @@ describe('OKRs and promotion', () => {
     expect(claimOkr(s, last.id)).toBeNull();
   });
 
-  it('OKRs complete from stats; the letter grants Insights and coworker CVs', () => {
+  it('OKRs complete from stats; the letter grants Insights and CV cards', () => {
     const s = fresh();
     s.vis = D(100_000);
     const mods = computeMods(s);
@@ -204,8 +213,8 @@ describe('OKRs and promotion', () => {
     const before = s.insights;
     const letter = claimOkr(s, 'r0_0')!;
     expect(s.insights).toBe(before + OKRS[0][0].reward.insights);
-    expect(letter.cards.length).toBe(BALANCE.letterCards);
-    expect(s.cards[letter.cards[0].id].level).toBeGreaterThanOrEqual(1);
+    expect(letter.cvs.length).toBe(BALANCE.letterCards);
+    expect(s.cvs[letter.cvs[0].id].cards).toBeGreaterThanOrEqual(1);
   });
 
   it('OKRs that reward a pack put a whole pack in the letter', () => {
@@ -214,15 +223,16 @@ describe('OKRs and promotion', () => {
     for (let i = 0; i <= withPack; i++) s.okrDone.push(OKRS[0][i].id);
     let letter = null;
     for (let i = 0; i <= withPack; i++) letter = claimOkr(s, OKRS[0][i].id);
-    expect(letter!.cards.length).toBe(BALANCE.letterCards + BALANCE.packSize);
+    expect(letter!.cvs.length).toBe(BALANCE.letterCards + BALANCE.packSize);
   });
 
-  it('promotion resets departments but keeps coworkers, insights, stock options', () => {
+  it('promotion resets departments and Vision but keeps CVs, insights, stock options', () => {
     const s = fresh();
     s.vis = D(1e6);
     s.depts.comms.gens[0].owned = D(100);
     buy(s, 'comms', 1, D(5), computeMods(s));
-    s.cards.excel = { level: 3, dupes: 1, benched: false };
+    s.cvs['comms:0'] = { level: 3, cards: 1 };
+    s.depts.kitchen.vision = 4;
     s.endorsements = 2;
     completeRank(s);
     expect(s.reviewReady).toBe(true);
@@ -233,7 +243,8 @@ describe('OKRs and promotion', () => {
     expect(s.vis.toNumber()).toBe(BALANCE.startVis);
     expect(s.depts.comms.gens[1].owned.toNumber()).toBe(0);
     expect(s.depts.comms.gens[0].owned.toNumber()).toBe(1);
-    expect(s.cards.excel.level).toBe(3);
+    expect(s.cvs['comms:0'].level).toBe(3);
+    expect(s.depts.kitchen.vision).toBe(0);
     expect(s.endorsements).toBe(2);
     expect(s.insights).toBeGreaterThanOrEqual(insights);
     expect(s.stockOptions).toBeGreaterThanOrEqual(so);
@@ -247,8 +258,36 @@ describe('OKRs and promotion', () => {
 
   it('tracks the best VIS per second of the rank', () => {
     const s = fresh();
+    s.depts.comms.vision = 3;
     advance(s, 500);
-    expect(s.stats.bestVisRate.toNumber()).toBeCloseTo(deptVisPerSec(s, 'kitchen', computeMods(s)).add(deptVisPerSec(s, 'comms', computeMods(s))).toNumber());
+    expect(s.stats.bestVisRate.toNumber()).toBe(BALANCE.visBasePerSec + 4);
+  });
+});
+
+describe('vision', () => {
+  it('upgrade costs follow 100, 1K, 100K, 1M, 100M, 1B, ...', () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map((l) => visionCost(l).toNumber())).toEqual([1e2, 1e3, 1e5, 1e6, 1e8, 1e9, 1e11, 1e12]);
+  });
+
+  it('spends the category stock and adds 1, then doubles (1, 2, 4...) VIS per second', () => {
+    const s = fresh();
+    const mods = computeMods(s);
+    expect(upgradeVision(s, 'kitchen')).toBe(false);
+    s.depts.kitchen.resource = D(1_150);
+    expect(upgradeVision(s, 'kitchen')).toBe(true);
+    expect(s.depts.kitchen.resource.toNumber()).toBe(1_050);
+    expect(visPerSec(s, mods).toNumber()).toBe(BALANCE.visBasePerSec + 1);
+    expect(upgradeVision(s, 'kitchen')).toBe(true);
+    expect(s.depts.kitchen.resource.toNumber()).toBe(50);
+    expect(visPerSec(s, mods).toNumber()).toBe(BALANCE.visBasePerSec + 2);
+    s.depts.kitchen.vision = 4;
+    expect(visPerSec(s, mods).toNumber()).toBe(BALANCE.visBasePerSec + 8);
+  });
+
+  it('locked departments cannot be upgraded', () => {
+    const s = fresh();
+    s.depts.strategy.resource = D(1e9);
+    expect(upgradeVision(s, 'strategy')).toBe(false);
   });
 });
 

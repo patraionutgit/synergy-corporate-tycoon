@@ -2,13 +2,14 @@ import { create } from 'zustand';
 import { BALANCE } from '../content/balance';
 import type { DeptId } from '../content/departments';
 import {
-  activateAutomation,
   applyOffline,
   buy,
   chooseEvent,
   claimOkr,
   computeMods,
   headhunt,
+  upgradeCv,
+  upgradeVision,
   jobHop,
   activeOkrs,
   addVis,
@@ -17,16 +18,13 @@ import {
   promote,
   tapGenerator,
   tick,
-  toggleBench,
-  upgradeCard,
-  upgradeGen,
   type BuyAmount,
   type GameEvent,
   type GameState,
   type Mods,
   type OfflineReport,
   type OkrLetter,
-  type PackCard,
+  type CvDraw,
 } from '../engine';
 import { formatNumber } from '../engine/format';
 import { t } from '../content/strings/i18n';
@@ -35,17 +33,16 @@ import { loadGame, saveGame, wipeSave } from '../services/persistence';
 import { playSfx } from '../services/sound';
 import { adService } from '../services/monetization';
 
-export type Screen = 'office' | 'coworkers' | 'okrs' | 'event' | 'shop' | 'settings';
+export type Screen = 'office' | 'vision' | 'coworkers' | 'okrs' | 'event' | 'shop' | 'settings';
 
 export type Modal =
   | { type: 'review' }
   | { type: 'jobhop' }
   | { type: 'welcome'; report: OfflineReport }
-  | { type: 'pack'; cards: PackCard[] }
+  | { type: 'pack'; draws: CvDraw[] }
   | { type: 'recruit' }
   | { type: 'headhunt' }
-  | { type: 'card'; id: string }
-  | { type: 'upgradeGen'; dept: DeptId; tier: number }
+  | { type: 'cv'; id: string }
   | { type: 'boost' }
   /** OKR letter: closed until opened (then `letter` holds the rewards). */
   | { type: 'letter'; okrId: string; letter?: OkrLetter };
@@ -83,15 +80,13 @@ interface Store {
   closeModal(): void;
   restoreBackup(state: GameState): void;
   debugAddVis(amount: number): void;
-  upgradeGenerator(dept: DeptId, tier: number): boolean;
+  upgradeVisionLevel(dept: DeptId): void;
   claim(id: string): void;
   acceptPromotion(): void;
   doJobHop(): void;
   recruit(): void;
-  headhuntCard(id: string): void;
-  upgradeCoworker(id: string): void;
-  benchCoworker(id: string): void;
-  automate(id: string): void;
+  headhuntCv(id: string): void;
+  upgradeCv(id: string): void;
   answerEvent(choice: string): void;
   coffeeBreak(): Promise<void>;
   updateSettings(patch: Partial<GameState['settings']>): void;
@@ -181,12 +176,11 @@ export const useGameStore = create<Store>((set, get) => {
       }
       commit();
     },
-    upgradeGenerator: (dept, tier) => {
-      const ok = upgradeGen(g(), dept, tier);
-      fx(ok ? 'buy' : 'error');
+    upgradeVisionLevel: (dept) => {
+      const ok = upgradeVision(g(), dept);
+      fx(ok ? 'promote' : 'error');
       if (ok) void hapticLight(g().settings.haptics);
       commit();
-      return ok;
     },
     claim: (id) => {
       // Claiming happens by opening the letter.
@@ -235,28 +229,21 @@ export const useGameStore = create<Store>((set, get) => {
       commit();
     },
     recruit: () => {
-      const cards = openPack(g());
-      if (cards) {
+      const draws = openPack(g());
+      if (draws) {
         fx('pack');
-        set({ modal: { type: 'pack', cards } });
+        set({ modal: { type: 'pack', draws } });
       } else fx('error');
       commit();
     },
-    headhuntCard: (id) => {
+    headhuntCv: (id) => {
       fx(headhunt(g(), id) ? 'claim' : 'error');
       commit();
     },
-    upgradeCoworker: (id) => {
-      fx(upgradeCard(g(), id) ? 'promote' : 'error');
-      commit();
-    },
-    benchCoworker: (id) => {
-      toggleBench(g(), id);
-      fx('tap');
-      commit();
-    },
-    automate: (id) => {
-      fx(activateAutomation(g(), id) ? 'claim' : 'error');
+    upgradeCv: (id) => {
+      const ok = upgradeCv(g(), id);
+      fx(ok ? 'promote' : 'error');
+      if (ok) void hapticLight(g().settings.haptics);
       commit();
     },
     answerEvent: (choice) => {
@@ -308,12 +295,12 @@ function handleEvents(events: GameEvent[]): void {
   for (const e of events) {
     switch (e.type) {
       case 'payout': {
-        // Floating "+VIS" over the current department, at most ~2 per second.
+        // Floating "+work" over the current department, at most ~2 per second.
         const now = performance.now();
-        if (e.vis.lte(0) || e.dept !== store.dept || store.screen !== 'office' || now - lastFloater < 450) break;
+        if (e.units.lte(0) || e.dept !== store.dept || store.screen !== 'office' || now - lastFloater < 450) break;
         lastFloater = now;
         const id = ++floaterId;
-        const text = `+${formatNumber(e.vis, s.settings.notation)}`;
+        const text = `+${formatNumber(e.units, s.settings.notation)}`;
         useGameStore.setState((st) => ({ floaters: [...st.floaters.slice(-5), { id, dept: e.dept, text }] }));
         setTimeout(() => useGameStore.setState((st) => ({ floaters: st.floaters.filter((f) => f.id !== id) })), 1300);
         break;

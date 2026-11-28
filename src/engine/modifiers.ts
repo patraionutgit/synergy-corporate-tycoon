@@ -9,6 +9,8 @@ export interface Mods {
   speed: Record<DeptId, number>;
   vis: Record<DeptId, number>;
   cost: Record<DeptId, number>;
+  /** Multiplier on all VIS per second: rank multiplier × event buffs. */
+  visGlobal: number;
   offlineMult: number;
   offlineCapHours: number;
   moraleDrain: number;
@@ -17,6 +19,9 @@ export interface Mods {
   /** Departments currently on overtime (Python Intern). */
   overtime: Record<DeptId, boolean>;
 }
+
+/** Coworker card bonuses are switched off until they get a new role. */
+export const COWORKERS_ENABLED = false;
 
 export function cardScale(level: number): number {
   return 1 + BALANCE.cardLevelScale * Math.max(0, level - 1);
@@ -91,12 +96,13 @@ function applyEffect(m: Mods, e: CardEffect, level: number, card: CardState, tim
 }
 
 /** Collects every multiplier that applies right now. Cheap; called once per tick. */
-export function computeMods(state: GameState): Mods {
+export function computeMods(state: GameState, opts: { coworkers?: boolean } = {}): Mods {
   const m: Mods = {
     prod: perDept(() => 1),
     speed: perDept(() => 1),
     vis: perDept(() => 1),
     cost: perDept(() => 1),
+    visGlobal: 1,
     offlineMult: 1,
     offlineCapHours: BALANCE.offlineCapHours,
     moraleDrain: 1,
@@ -105,7 +111,8 @@ export function computeMods(state: GameState): Mods {
     overtime: perDept(() => false),
   };
 
-  for (const [id, card] of Object.entries(state.cards)) {
+  // Coworker bonuses are parked (CV cards replaced coworkers); flip this to bring them back.
+  for (const [id, card] of (opts.coworkers ?? COWORKERS_ENABLED) ? Object.entries(state.cards) : []) {
     if (!isCardActive(id, card, state.time)) continue;
     for (const e of COWORKER_BY_ID[id].effects) applyEffect(m, e, card.level, card, state.time);
   }
@@ -123,10 +130,14 @@ export function computeMods(state: GameState): Mods {
     if (state.time >= b.until) continue;
     // prodMult can target one department; visMult always applies to all of them.
     if (b.prodMult) apply(m.prod, b.dept ?? 'all', b.prodMult);
-    if (b.visMult) apply(m.vis, 'all', b.visMult);
+    if (b.visMult) {
+      apply(m.vis, 'all', b.visMult);
+      m.visGlobal *= b.visMult;
+    }
   }
 
   const rm = rankMultiplier(state.rank);
   for (const d of DEPT_IDS) m.vis[d] *= rm;
+  m.visGlobal *= rm;
   return m;
 }

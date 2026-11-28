@@ -1,0 +1,54 @@
+import { BALANCE } from '../content/balance';
+import { DEPT_IDS, type DeptId } from '../content/departments';
+import { D, Decimal, ZERO } from './decimal';
+import type { Mods } from './modifiers';
+import { isDeptUnlocked } from './state';
+import type { GameState } from './types';
+
+/**
+ * Vision: VIS is earned every second. You always get visBasePerSec; every
+ * category (Coffee, Emails, ...) adds more through Vision upgrades bought with
+ * its own work stock. Level L of a category adds 2^(L-1) VIS/sec (1, 2, 4, 8...).
+ */
+export function visionContribution(level: number): number {
+  return level <= 0 ? 0 : Math.pow(2, level - 1);
+}
+
+/**
+ * Work needed for the next Vision upgrade of a category at `level`:
+ * 100, 1K, 100K, 1M, 100M, 1B, 100B, 1T, 100T, 1aa, 100aa, ...
+ */
+export function visionCost(level: number): Decimal {
+  const exp = 2 + 3 * Math.floor(level / 2) + (level % 2);
+  return D(10).pow(exp);
+}
+
+/** VIS per second: (base + Vision of every category) × rank multiplier × buffs × Coffee Break. */
+export function visPerSec(state: GameState, mods: Mods): Decimal {
+  let perSec = BALANCE.visBasePerSec;
+  for (const d of DEPT_IDS) perSec += visionContribution(state.depts[d].vision);
+  const boost = state.time < state.boostUntil ? BALANCE.boostMult : 1;
+  return D(perSec).mul(mods.visGlobal * boost);
+}
+
+/** VIS per second contributed by one category (after multipliers), for the Vision screen. */
+export function deptVisionPerSec(state: GameState, dept: DeptId, mods: Mods): Decimal {
+  const total = visPerSec(state, mods);
+  let raw = BALANCE.visBasePerSec;
+  for (const d of DEPT_IDS) raw += visionContribution(state.depts[d].vision);
+  if (raw <= 0) return ZERO;
+  return total.mul(visionContribution(state.depts[dept].vision) / raw);
+}
+
+export function canUpgradeVision(state: GameState, dept: DeptId): boolean {
+  return isDeptUnlocked(state, dept) && state.depts[dept].resource.gte(visionCost(state.depts[dept].vision));
+}
+
+/** Spends the category's work stock to raise its Vision level. */
+export function upgradeVision(state: GameState, dept: DeptId): boolean {
+  if (!canUpgradeVision(state, dept)) return false;
+  const ds = state.depts[dept];
+  ds.resource = ds.resource.sub(visionCost(ds.vision)).max(0);
+  ds.vision += 1;
+  return true;
+}

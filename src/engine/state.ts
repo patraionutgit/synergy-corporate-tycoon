@@ -4,7 +4,7 @@ import { D, ZERO } from './decimal';
 import { createRng } from './rng';
 import type { DeptState, GameState, RankStats } from './types';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 const perDept = <T>(fn: (d: DeptId) => T): Record<DeptId, T> =>
   Object.fromEntries(DEPT_IDS.map((d) => [d, fn(d)])) as Record<DeptId, T>;
@@ -12,6 +12,8 @@ const perDept = <T>(fn: (d: DeptId) => T): Record<DeptId, T> =>
 export function newDept(id: DeptId): DeptState {
   const start = BALANCE.startOwned[id] ?? 0;
   return {
+    resource: ZERO,
+    vision: 0,
     gens: Array.from({ length: TIER_COUNT }, (_, i) => ({ owned: D(i === 0 ? start : 0), progress: 0 })),
   };
 }
@@ -44,7 +46,7 @@ export function newGame(seed: number, wallNow: number): GameState {
     okrClaimed: [],
     reviewReady: false,
     depts: perDept(newDept),
-    genLevels: perDept(() => Array.from({ length: TIER_COUNT }, () => 0)),
+    cvs: {},
     cards: {},
     morale: 100,
     buffs: [],

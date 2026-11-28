@@ -1,12 +1,11 @@
-import { useEffect, useState } from 'react';
 import { InsightIcon, StockIcon } from '../../assets/icons';
 import { OKRS } from '../../content/okrs';
 import { t } from '../../content/strings/i18n';
 import type { OkrLetter } from '../../engine/okrs';
 import { useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, Modal, OutlinedText } from '../components/basics';
-import { CoworkerCard } from '../components/CoworkerCard';
-import { cardName, okrTitle } from '../helpers';
+import { okrTitle } from '../helpers';
+import { CvReveal } from './CvModals';
 
 /** Original envelope art: manila envelope with a wax seal; the flap opens. */
 function Envelope({ open }: { open: boolean }) {
@@ -35,39 +34,6 @@ function Envelope({ open }: { open: boolean }) {
         </g>
       )}
     </svg>
-  );
-}
-
-function Cards({ letter }: { letter: OkrLetter }) {
-  const [shown, setShown] = useState(0);
-  const levels = useGame((s) => letter.cards.map((c) => s.cards[c.id]?.level ?? 1).join(','));
-  const lv = levels.split(',').map(Number);
-  useEffect(() => {
-    if (shown >= letter.cards.length) return;
-    const id = setTimeout(() => setShown((n) => n + 1), 260);
-    return () => clearTimeout(id);
-  }, [shown, letter.cards.length]);
-  const cols = Math.min(3, letter.cards.length);
-  return (
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 10, maxWidth: cols === 1 ? 130 : undefined, margin: '0 auto', width: '100%' }}>
-      {letter.cards.map((c, i) => (
-        <div
-          key={i}
-          style={{
-            paddingTop: 8,
-            transition: 'transform 0.35s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.25s',
-            transform: i < shown ? 'translateY(0) rotate(0)' : 'translateY(60px) rotate(-8deg)',
-            opacity: i < shown ? 1 : 0,
-          }}
-          aria-label={cardName(c.id)}
-        >
-          <CoworkerCard id={c.id} level={lv[i]} have={0} need={1} owned showProgress={false} />
-          <div className="ol ol-sm" style={{ textAlign: 'center', fontSize: 14, marginTop: 4, color: c.isNew ? 'var(--gold)' : 'var(--insight)' }}>
-            {c.isNew ? t('coworkers.newCard') : t('coworkers.dupe')}
-          </div>
-        </div>
-      ))}
-    </div>
   );
 }
 
@@ -107,7 +73,7 @@ export function LetterModal({ okrId, letter }: { okrId: string; letter?: OkrLett
         </>
       ) : (
         <>
-          <Cards letter={letter} />
+          <CvReveal draws={letter.cvs} />
           <div style={{ display: 'flex', justifyContent: 'center', gap: 16, flexWrap: 'wrap' }}>
             <OutlinedText size={18} color="var(--insight)" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
               <InsightIcon size={18} /> +{letter.insights}

@@ -7,29 +7,28 @@ import { Office } from './screens/Office';
 import { OkrsScreen } from './screens/Okrs';
 import { EventScreen, SettingsScreen, ShopScreen } from './screens/Misc';
 import { CoworkersScreen } from './screens/Coworkers';
-import { CardDetailModal, HeadhuntModal, PackModal, RecruitModal } from './modals/CoworkerModals';
+import { CvModal, HeadhuntModal, PackModal, RecruitModal } from './modals/CvModals';
+import { VisionScreen } from './screens/Vision';
 import { JobHopModal, ReviewModal } from './modals/ReviewModal';
 import { LetterModal } from './modals/LetterModal';
-import { BoostModal, EventToast, UpgradeGenModal, WelcomeModal } from './modals/OfficeModals';
+import { BoostModal, EventToast, WelcomeModal } from './modals/OfficeModals';
 
 function Modals() {
   const modal = useGameStore((s) => s.modal);
   if (!modal) return null;
   switch (modal.type) {
-    case 'upgradeGen':
-      return <UpgradeGenModal dept={modal.dept} tier={modal.tier} />;
     case 'boost':
       return <BoostModal />;
     case 'review':
       return <ReviewModal />;
     case 'jobhop':
       return <JobHopModal />;
-    case 'card':
-      return <CardDetailModal id={modal.id} />;
+    case 'cv':
+      return <CvModal id={modal.id} />;
     case 'recruit':
       return <RecruitModal />;
     case 'pack':
-      return <PackModal cards={modal.cards} />;
+      return <PackModal draws={modal.draws} />;
     case 'headhunt':
       return <HeadhuntModal />;
     case 'letter':
@@ -46,6 +45,8 @@ function Screen() {
   switch (screen) {
     case 'office':
       return <Office />;
+    case 'vision':
+      return <VisionScreen />;
     case 'okrs':
       return <OkrsScreen />;
     case 'coworkers':

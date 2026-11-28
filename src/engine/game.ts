@@ -2,7 +2,8 @@ import { BALANCE } from '../content/balance';
 import { stepEvents } from './events';
 import { computeMods, type Mods } from './modifiers';
 import { checkOkrs } from './okrs';
-import { stepProduction, totalVisPerSec } from './production';
+import { addVis, stepProduction } from './production';
+import { visPerSec } from './vision';
 import type { GameEvent, GameState } from './types';
 
 /**
@@ -16,7 +17,8 @@ export function tick(state: GameState, dtMs: number = BALANCE.tickMs, out?: Game
 
   stepProduction(state, mods, dt, out);
 
-  const rate = totalVisPerSec(state, mods);
+  const rate = visPerSec(state, mods);
+  addVis(state, rate.mul(dt));
   if (rate.gt(state.stats.bestVisRate)) state.stats.bestVisRate = rate;
 
   state.morale = Math.max(0, state.morale - (BALANCE.moraleDrainPerMin / 60) * dt * mods.moraleDrain);

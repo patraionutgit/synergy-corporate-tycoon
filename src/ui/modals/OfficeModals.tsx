@@ -1,55 +1,12 @@
-import { BALANCE } from '../../content/balance';
-import { DEPARTMENTS, DEPT_IDS, type DeptId } from '../../content/departments';
-import { GEN_ICONS, Icon, InsightIcon } from '../../assets/icons';
+import { DEPT_IDS } from '../../content/departments';
+import { GEN_ICONS, Icon } from '../../assets/icons';
 import { t } from '../../content/strings/i18n';
 import { formatDuration, formatNumber } from '../../engine/format';
-import { genUpgradeCost } from '../../engine/production';
 import type { OfflineReport } from '../../engine/offline';
 import { EVENT_BY_ID } from '../../engine/events';
 import { useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, Modal, OutlinedText, SpeechBubble } from '../components/basics';
-import { genName, resName } from '../helpers';
-
-export function UpgradeGenModal({ dept, tier }: { dept: DeptId; tier: number }) {
-  const level = useGame((s) => s.genLevels[dept][tier]);
-  const cost = useGame((s) => genUpgradeCost(s, dept, tier));
-  const insights = useGame((s) => s.insights);
-  const upgrade = useGameStore((s) => s.upgradeGenerator);
-  const close = useGameStore((s) => () => s.openModal(null));
-  const name = genName(dept, tier);
-  const ok = insights >= cost;
-  return (
-    <Modal title={t('office.upgradeTitle', { name })} onClose={close}>
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-        <div
-          style={{
-            width: 70,
-            height: 70,
-            flexShrink: 0,
-            borderRadius: 999,
-            background: 'var(--blue)',
-            border: '4px solid var(--outline)',
-            boxShadow: 'inset 0 -7px 0 var(--blue-shade)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Icon spec={GEN_ICONS[DEPARTMENTS[dept].tiers[tier].icon]} size={44} stroke={3.5} />
-        </div>
-        <div>
-          <div style={{ font: '800 14px/1.35 var(--font-body)', color: 'var(--text-soft)' }}>{t(`gen.${dept}.${tier}.desc`)}</div>
-          <div style={{ font: '800 14px/1.35 var(--font-body)', marginTop: 6 }}>
-            {t('office.upgradeBody', { lvl: level, next: level + 1, pct: BALANCE.genUpgradePctPerLevel, name })}
-          </div>
-        </div>
-      </div>
-      <ChunkyButton tone={ok ? 'blue' : 'grey'} disabled={!ok} onClick={() => upgrade(dept, tier)} style={{ width: '100%' }}>
-        <InsightIcon size={18} /> {t('office.upgradeBuy', { cost })}
-      </ChunkyButton>
-    </Modal>
-  );
-}
+import { resName } from '../helpers';
 
 export function BoostModal() {
   const left = useGame((s) => (s.time < s.boostUntil ? s.boostUntil - s.time : 0));

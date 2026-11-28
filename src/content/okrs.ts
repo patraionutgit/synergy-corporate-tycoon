@@ -65,7 +65,7 @@ const TABLE: Row[][] = [
     ['own', 'strategy', 1, 10, 'okr.hireInternalConsultants'],
     ['produce', 'strategy', 80, 'okr.deckNobodyReads'],
     ['produce', 'kitchen', 3_000_000, 'okr.coffeesBefore9'],
-    ['genUpgrades', 3, 'okr.genUpgrades'],
+    ['genUpgrades', 2, 'okr.genUpgrades'],
     ['own', 'controlling', 3, 5, 'okr.employBusinessPartners'],
     ['openPacks', 1, 'okr.openPacks'],
     ['earnVis', 50_000_000, 'okr.earnVis'],
@@ -80,7 +80,7 @@ const TABLE: Row[][] = [
     ['own', 'kitchen', 4, 3, 'okr.universityPartnerships'],
     ['visRate', 5_000_000, 'okr.visRate'],
     ['own', 'strategy', 3, 5, 'okr.hireConsultingFirms'],
-    ['genUpgrades', 8, 'okr.genUpgrades'],
+    ['genUpgrades', 3, 'okr.genUpgrades'],
     ['produce', 'strategy', 1e7, 'okr.slidesProduced'],
     ['earnVis', 3e9, 'okr.earnVis'],
   ],
@@ -104,7 +104,7 @@ const TABLE: Row[][] = [
     ['produce', 'comms', 1e16, 'okr.sendEmails'],
     ['own', 'kitchen', 5, 1, 'okr.coffeeMachine'],
     ['own', 'meetings', 2, 25, 'okr.weeklySyncs'],
-    ['genUpgrades', 15, 'okr.genUpgrades'],
+    ['genUpgrades', 4, 'okr.genUpgrades'],
     ['taps', 'meetings', 50, 'okr.rushMeetings'],
     ['own', 'meetings', 3, 10, 'okr.workshops'],
     ['events', 6, 'okr.events'],
@@ -122,7 +122,7 @@ const TABLE: Row[][] = [
     ['produce', 'kitchen', 1e18, 'okr.coffeesBefore9'],
     ['own', 'strategy', 4, 25, 'okr.hireBigFour'],
     ['events', 8, 'okr.events'],
-    ['genUpgrades', 25, 'okr.genUpgrades'],
+    ['genUpgrades', 5, 'okr.genUpgrades'],
     ['taps', null, 500, 'okr.tapTimes'],
     ['visRate', 1e13, 'okr.visRate'],
     ['earnVis', 1e16, 'okr.earnVis'],
@@ -137,7 +137,7 @@ const TABLE: Row[][] = [
     ['produce', 'meetings', 1e14, 'okr.meetingHours'],
     ['own', 'comms', 5, 25, 'okr.employDirectors'],
     ['events', 10, 'okr.events'],
-    ['genUpgrades', 35, 'okr.genUpgrades'],
+    ['genUpgrades', 5, 'okr.genUpgrades'],
     ['taps', 'meetings', 300, 'okr.rushMeetings'],
     ['visRate', 1e16, 'okr.visRate'],
     ['earnVis', 1e19, 'okr.earnVis'],
@@ -152,7 +152,7 @@ const TABLE: Row[][] = [
     ['produce', 'meetings', 1e19, 'okr.meetingHours'],
     ['openPacks', 4, 'okr.openPacks'],
     ['events', 12, 'okr.events'],
-    ['genUpgrades', 45, 'okr.genUpgrades'],
+    ['genUpgrades', 6, 'okr.genUpgrades'],
     ['taps', null, 2_000, 'okr.tapTimes'],
     ['own', 'meetings', 3, 500, 'okr.workshops'],
     ['produce', 'comms', 1e30, 'okr.sendEmails'],
@@ -169,7 +169,7 @@ const TABLE: Row[][] = [
     ['produce', 'strategy', 1e32, 'okr.slidesProduced'],
     ['own', 'comms', 5, 100, 'okr.employDirectors'],
     ['events', 15, 'okr.events'],
-    ['genUpgrades', 55, 'okr.genUpgrades'],
+    ['genUpgrades', 6, 'okr.genUpgrades'],
     ['taps', 'meetings', 1_000, 'okr.rushMeetings'],
     ['produce', 'kitchen', 1e36, 'okr.coffeesBefore9'],
     ['own', 'kitchen', 5, 100, 'okr.coffeeMachine'],
@@ -186,7 +186,7 @@ const TABLE: Row[][] = [
     ['produce', 'strategy', 1e40, 'okr.slidesProduced'],
     ['own', 'strategy', 5, 100, 'okr.transformationOffice'],
     ['events', 18, 'okr.events'],
-    ['genUpgrades', 65, 'okr.genUpgrades'],
+    ['genUpgrades', 7, 'okr.genUpgrades'],
     ['taps', null, 5_000, 'okr.tapTimes'],
     ['produce', 'kitchen', 1e45, 'okr.coffeesBefore9'],
     ['produce', 'controlling', 1e42, 'okr.fileReports'],
@@ -204,7 +204,7 @@ const TABLE: Row[][] = [
     ['produce', 'strategy', 1e50, 'okr.slidesProduced'],
     ['own', 'strategy', 5, 500, 'okr.transformationOffice'],
     ['events', 20, 'okr.events'],
-    ['genUpgrades', 80, 'okr.genUpgrades'],
+    ['genUpgrades', 8, 'okr.genUpgrades'],
     ['taps', null, 10_000, 'okr.tapTimes'],
     ['produce', 'kitchen', 1e55, 'okr.coffeesBefore9'],
     ['produce', 'controlling', 1e52, 'okr.fileReports'],
@@ -220,7 +220,9 @@ const TABLE: Row[][] = [
  * Balancing knobs per rank (index = rank): multiply amount targets (produce,
  * earnVis, visRate) and unit-count targets (own). Tune with .
  */
-export const AMOUNT_SCALE = [40, 1e5, 1e8, 3e9, 1e8, 1e8, 1e7, 1e7, 1e7, 1e7, 1e7, 1e7];
+export const AMOUNT_SCALE = [40, 1e5, 1e8, 3e9, 1e6, 1e5, 1e4, 1e4, 1e4, 1e4, 1e4, 1e4];
+/** Separate knob for Visibility goals (earnVis, visRate): VIS grows much slower than work. */
+export const VIS_SCALE = [0.05, 1e-4, 1e-6, 1e-8, 1e-10, 1e-11, 1e-12, 1e-12, 1e-12, 1e-12, 1e-12, 1e-12];
 export const COUNT_SCALE = [5, 3, 2.5, 2.5, 2.5, 2, 2, 2, 2, 2, 2, 2];
 
 function scaleGoal(goal: OkrGoal, rank: number): OkrGoal {
@@ -228,9 +230,10 @@ function scaleGoal(goal: OkrGoal, rank: number): OkrGoal {
   const c = COUNT_SCALE[rank] ?? 1;
   switch (goal.type) {
     case 'produce':
+      return { ...goal, amount: niceRound(goal.amount * a) };
     case 'earnVis':
     case 'visRate':
-      return { ...goal, amount: niceRound(goal.amount * a) };
+      return { ...goal, amount: Math.max(10, niceRound(goal.amount * (VIS_SCALE[rank] ?? 1))) };
     case 'own':
       return { ...goal, count: Math.max(1, Math.round(goal.count * c)) };
     default:
