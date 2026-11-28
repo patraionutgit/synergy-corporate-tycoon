@@ -16,6 +16,7 @@ import {
   computeMods,
   deserialize,
   advisorState,
+  advisorCardCost,
   buyAdvisorCard,
   buyInsightPack,
   deptLuck,
@@ -362,9 +363,11 @@ describe('visible roles', () => {
 describe('advisors, luck and the shop', () => {
   it('advisor cards cost Stock Options; levels need 2, 4, 10, 20, 40 cards; multipliers x2..x64', () => {
     const s = newGame(1, 0);
-    s.stockOptions = ADVISOR_CARD_COST * 3;
+    s.stockOptions = 20 + 30 + 45;
+    expect(ADVISOR_CARD_COST).toBe(20);
     expect(buyAdvisorCard(s, 'production')).toBe(true);
-    expect(advisorState(s, 'production')).toEqual({ level: 1, cards: 0 });
+    expect(advisorState(s, 'production')).toEqual({ level: 1, cards: 0, bought: 1 });
+    expect(advisorCardCost(s, 'production')).toBe(30);
     expect(productionAdvisorMult(s)).toBe(2);
     buyAdvisorCard(s, 'production');
     buyAdvisorCard(s, 'production');

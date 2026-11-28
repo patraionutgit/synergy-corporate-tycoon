@@ -124,3 +124,9 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 - **Free folder notice**: a bouncing "FREE FOLDER!" callout sits above the shop tab while a folder is ready. **Level-up animation** on CV and Advisor upgrades: the card jumps and flashes, golden rays spin behind it, sparks fly out and "LEVEL N!" pops up (`LevelUpBurst`).
 - **Reward summary**: tapping a CV opens its CV window on top (upgrade right there); closing it returns to the summary. **The KPI tab was removed** from the bottom bar; the KPI screen opens from the KPI bar at the top.
 - **KPI pop-up**: tapping a KPI that is not done opens a pop-up with the KPI, its progress, the two folders it can pay (normal / gold, with CVs and Insights) and how many gold folders are still hidden this year; GET TO WORK closes it.
+
+## Advisor card price, department badge, CV year text (2026-11-29)
+- Each Advisor card bought with Stock Options makes that Advisor's next card cost ×1.5 (20, 30, 45, 68...), tracked per Advisor in `bought`. Cards from red folders don't raise the price. Saves made before this count from 0.
+- That slows Advisors a lot, so KPIs were regenerated (STRETCH stays 1.3): about 117 days to year 100, approved by the user.
+- The department tab badge now shows only the Insights waiting to be collected (+N), hidden when there are none.
+- A CV that can't drop yet says "Can be found in N years", counted from the current year.

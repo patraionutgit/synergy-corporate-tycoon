@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
-import { DEPARTMENTS, DEPT_IDS, TIER_COUNT, type DeptId } from '../../content/departments';
-import { DEPT_ICONS, Icon, LockIcon } from '../../assets/icons';
+import { DEPARTMENTS, DEPT_IDS, type DeptId } from '../../content/departments';
+import { DEPT_ICONS, Icon, InsightIcon, LockIcon } from '../../assets/icons';
 import { MANAGER, cvId } from '../../content/cvs';
 import { canUpgradeCv, cvState, isCvAvailable } from '../../engine/cvs';
 import { t, tList } from '../../content/strings/i18n';
 import { formatDuration, formatNumber } from '../../engine/format';
 import { deptUnlockProgress, isDeptUnlocked } from '../../engine/state';
-import { maxAffordable, visibleTierCount } from '../../engine/production';
-import { getMods, useGame, useGameStore } from '../../store/gameStore';
+import { visibleTierCount } from '../../engine/production';
+import { useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, OutlinedText, SpeechBubble } from '../components/basics';
 import { GeneratorRow } from '../components/GeneratorRow';
 import { OkrStrip, TopBar } from '../components/TopBar';
@@ -19,12 +19,11 @@ function DeptTab({ dept }: { dept: DeptId }) {
   const setDept = useGameStore((s) => s.setDept);
   const unlocked = useGame((s) => isDeptUnlocked(s, dept));
   const amount = useGame((s) => formatNumber(s.depts[dept].resource, s.settings.notation));
-  // Badge: how many tiers you can hire right now.
+  // Badge: Insights waiting to be collected in this department (hidden when there are none).
   const badge = useGame((s) => {
     if (!isDeptUnlocked(s, dept)) return '';
-    let n = 0;
-    for (let i = 0; i < TIER_COUNT; i++) if (maxAffordable(s, dept, i, getMods()).gt(0)) n++;
-    return n ? String(n) : '';
+    const n = s.depts[dept].gens.reduce((a, g) => a + (g.pendingInsights ?? 0), 0);
+    return n > 0 ? formatNumber(n, s.settings.notation) : '';
   });
   const on = current === dept;
   return (
@@ -58,8 +57,8 @@ function DeptTab({ dept }: { dept: DeptId }) {
         </span>
       )}
       {badge && (
-        <span className="badge ol ol-sm" style={{ top: -2, right: 2, background: unlocked ? 'var(--blue)' : 'var(--green)' }}>
-          {badge}
+        <span className="badge ol ol-sm" style={{ top: -2, right: 2, background: 'var(--white, #fff)', color: '#2F8BD6', display: 'flex', alignItems: 'center', gap: 2, padding: '0 5px' }}>
+          <InsightIcon size={12} />+{badge}
         </span>
       )}
     </button>

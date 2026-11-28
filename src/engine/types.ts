@@ -115,7 +115,7 @@ export interface GameState {
 
   depts: Record<DeptId, DeptState>;
   /** Advisor cards (bought with Stock Options), kept forever. */
-  advisors: Partial<Record<'vision' | 'production' | 'luck', { level: number; cards: number }>>;
+  advisors: Partial<Record<'vision' | 'production' | 'luck', { level: number; cards: number; bought?: number }>>;
   /** Free shop folders: ready count, wall time the next one started counting, total opened (gold/red rhythm). */
   shop: { ready: number; since: number; opened: number };
   /** Highest role ever unlocked per department (0-based), kept across years and job-hops. */

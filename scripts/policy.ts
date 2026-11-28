@@ -66,9 +66,10 @@ export function manage(s: GameState, manual: boolean, wallMs = 0): void {
   for (const id of ['production', 'vision', 'luck'] as const) {
     while (canUpgradeAdvisor(s, id)) upgradeAdvisor(s, id);
   }
-  while (canBuyAdvisorCard(s)) {
-    const levels = (['production', 'vision', 'luck'] as const).map((id) => ({ id, l: advisorState(s, id).level }));
-    const pickId = levels.sort((a, b) => a.l - b.l)[0].id;
+  for (;;) {
+    const ids = (['production', 'vision', 'luck'] as const).filter((id) => canBuyAdvisorCard(s, id));
+    if (!ids.length) break;
+    const pickId = ids.sort((a, b) => advisorState(s, a).level - advisorState(s, b).level)[0];
     buyAdvisorCard(s, pickId);
     while (canUpgradeAdvisor(s, pickId)) upgradeAdvisor(s, pickId);
   }

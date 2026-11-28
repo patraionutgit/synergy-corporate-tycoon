@@ -49,6 +49,7 @@ export function CvModal({ id, onClose }: { id: string; onClose?: () => void }) {
   const [burst, setBurst] = useState(0);
   const upgradeCost = cvUpgradeInsights(level);
   const available = useGame((s) => isCvAvailable(s, id));
+  const yearsUntil = useGame((s) => Math.max(1, cvUnlockYear(id) - s.years));
   return (
     <Modal
       title={cvName(id)}
@@ -101,7 +102,7 @@ export function CvModal({ id, onClose }: { id: string; onClose?: () => void }) {
           <InsightIcon size={18} /> {t('cv.headhunt', { n: hh })}
         </ChunkyButton>
       ) : (
-        <div style={{ font: '800 14px var(--font-body)', textAlign: 'center', color: 'var(--text-soft)' }}>{t('cv.lockedYear', { n: cvUnlockYear(id) })}</div>
+        <div style={{ font: '800 14px var(--font-body)', textAlign: 'center', color: 'var(--text-soft)' }}>{t(yearsUntil === 1 ? 'cv.lockedYearOne' : 'cv.lockedYear', { n: yearsUntil })}</div>
       )}
     </Modal>
   );

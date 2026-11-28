@@ -14,6 +14,8 @@ export const ADVISOR_MAX_LEVEL = ADVISOR_LEVEL_NEED.length + 1;
 
 /** Stock Options for one Advisor card of your choice. */
 export const ADVISOR_CARD_COST = 20;
+/** Each card bought makes that Advisor's next card cost this much more (20, 30, 45, 68...). */
+export const ADVISOR_CARD_GROWTH = 1.5;
 
 /** Multiplier of the Vision and Production Advisors at a level (0 = not owned). */
 export function advisorMult(level: number): number {

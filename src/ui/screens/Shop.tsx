@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { CloverIcon, GEN_ICONS, Icon, InsightIcon, StockIcon, VisIcon } from '../../assets/icons';
-import { ADVISOR_CARD_COST, ADVISOR_IDS, ADVISOR_LUCK, ADVISOR_MAX_LEVEL, INSIGHT_PACKS, SHOP_FOLDER_CAP, advisorMult, insightPackAmount, type AdvisorId } from '../../content/advisors';
+import { ADVISOR_IDS, ADVISOR_LUCK, ADVISOR_MAX_LEVEL, INSIGHT_PACKS, SHOP_FOLDER_CAP, advisorMult, insightPackAmount, type AdvisorId } from '../../content/advisors';
 import { t } from '../../content/strings/i18n';
-import { advisorCardsNeeded, advisorState, canUpgradeAdvisor, nextShopFolderKind, shopFolderStatus } from '../../engine/advisors';
+import { advisorCardCost, advisorCardsNeeded, advisorState, canUpgradeAdvisor, nextShopFolderKind, shopFolderStatus } from '../../engine/advisors';
 import { formatDuration, formatNumber } from '../../engine/format';
 import { purchaseService, type Product } from '../../services/monetization';
 import { useGame, useGameStore } from '../../store/gameStore';
@@ -47,6 +47,7 @@ function AdvisorRow({ id }: { id: AdvisorId }) {
   const cards = useGame((s) => advisorState(s, id).cards);
   const so = useGame((s) => s.stockOptions);
   const canUp = useGame((s) => canUpgradeAdvisor(s, id));
+  const cost = useGame((s) => advisorCardCost(s, id));
   const buyCard = useGameStore((s) => s.buyAdvisorCard);
   const upgrade = useGameStore((s) => s.upgradeAdvisor);
   const [burst, setBurst] = useState(0);
@@ -68,8 +69,8 @@ function AdvisorRow({ id }: { id: AdvisorId }) {
         )}
         <div style={{ display: 'flex', gap: 6 }}>
           {!maxed && (
-            <ChunkyButton tone={so >= ADVISOR_CARD_COST ? 'gold' : 'grey'} disabled={so < ADVISOR_CARD_COST} onClick={() => buyCard(id)} size={13} style={{ flex: 1, padding: '2px 6px' }}>
-              <StockIcon size={16} /> {t('advisor.buyCard', { n: ADVISOR_CARD_COST })}
+            <ChunkyButton tone={so >= cost ? 'gold' : 'grey'} disabled={so < cost} onClick={() => buyCard(id)} size={13} style={{ flex: 1, padding: '2px 6px' }}>
+              <StockIcon size={16} /> {t('advisor.buyCard', { n: cost })}
             </ChunkyButton>
           )}
           {need !== null && (

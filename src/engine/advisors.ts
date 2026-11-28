@@ -1,5 +1,6 @@
 import {
   ADVISOR_CARD_COST,
+  ADVISOR_CARD_GROWTH,
   ADVISOR_IDS,
   ADVISOR_LEVEL_NEED,
   ADVISOR_LUCK,
@@ -27,6 +28,8 @@ export interface AdvisorState {
   level: number;
   /** Cards collected towards the next level. */
   cards: number;
+  /** Cards bought with Stock Options (drives the price). */
+  bought?: number;
 }
 
 export function advisorState(state: GameState, id: AdvisorId): AdvisorState {
@@ -47,15 +50,22 @@ export function advisorCardsNeeded(level: number): number | null {
   return level <= 0 || level >= ADVISOR_MAX_LEVEL ? null : ADVISOR_LEVEL_NEED[level - 1];
 }
 
-export function canBuyAdvisorCard(state: GameState): boolean {
-  return state.stockOptions >= ADVISOR_CARD_COST;
+/** Price of the next card of an Advisor: ×1.5 for every card of it already bought. */
+export function advisorCardCost(state: GameState, id: AdvisorId): number {
+  return Math.round(ADVISOR_CARD_COST * ADVISOR_CARD_GROWTH ** (advisorState(state, id).bought ?? 0));
+}
+
+export function canBuyAdvisorCard(state: GameState, id: AdvisorId): boolean {
+  return state.stockOptions >= advisorCardCost(state, id);
 }
 
 /** Buys one card of a chosen Advisor with Stock Options. */
 export function buyAdvisorCard(state: GameState, id: AdvisorId): boolean {
-  if (!canBuyAdvisorCard(state)) return false;
-  state.stockOptions -= ADVISOR_CARD_COST;
+  if (!canBuyAdvisorCard(state, id)) return false;
+  state.stockOptions -= advisorCardCost(state, id);
   addAdvisorCard(state, id);
+  const a = advisorState(state, id);
+  state.advisors[id] = { ...a, bought: (a.bought ?? 0) + 1 };
   return true;
 }
 
@@ -68,7 +78,7 @@ export function canUpgradeAdvisor(state: GameState, id: AdvisorId): boolean {
 export function upgradeAdvisor(state: GameState, id: AdvisorId): boolean {
   if (!canUpgradeAdvisor(state, id)) return false;
   const a = advisorState(state, id);
-  state.advisors[id] = { level: a.level + 1, cards: a.cards - (advisorCardsNeeded(a.level) ?? 0) };
+  state.advisors[id] = { ...a, level: a.level + 1, cards: a.cards - (advisorCardsNeeded(a.level) ?? 0) };
   return true;
 }
 
