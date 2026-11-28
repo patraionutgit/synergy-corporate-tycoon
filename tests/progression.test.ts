@@ -12,6 +12,7 @@ import {
   claimOkr,
   computeMods,
   deserialize,
+  drawGoldCvs,
   isAutomated,
   stepProduction,
   tapGenerator,
@@ -230,5 +231,19 @@ describe('locked roles', () => {
     const m = migrate(raw);
     expect(m.depts.kitchen.tiersOpen).toBe(3);
     expect(m.depts.comms.tiersOpen).toBe(1);
+  });
+});
+
+describe('gold folders', () => {
+  it('always hold at least one manager or Vision manager CV once one can drop', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const s = newGame(seed, 0);
+      s.years = 2;
+      const draws = drawGoldCvs(s, FOLDER_CVS.gold);
+      expect(draws).toHaveLength(FOLDER_CVS.gold);
+      expect(draws.some((d) => d.id === 'kitchen:mgr')).toBe(true);
+    }
+    const y1 = newGame(1, 0); // year 1: nothing special can drop yet
+    expect(drawGoldCvs(y1, FOLDER_CVS.gold).every((d) => ['kitchen:0', 'kitchen:1'].includes(d.id))).toBe(true);
   });
 });

@@ -421,6 +421,7 @@ export const en = {
     headhunt: 'HEADHUNT 1 CV · {n}',
     headhuntBody: 'Pick a specific CV. Costs Insights. No luck involved, only LinkedIn.',
     packBody: 'Each pack contains {n} CVs. Free packs are used first.',
+    goldNote: 'Gold KPI folders always hold at least 1 Manager or Vision Manager CV (from year 2).',
     odds: 'Odds per CV this year: Employee CV {employee}% · Manager CV {manager}% · Vision Manager CV {vision}%',
     cardCount: '{n} CVs',
     directoryEmpty: 'Get CVs from KPI folders and CV packs.',

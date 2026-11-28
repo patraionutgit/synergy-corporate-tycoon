@@ -1,7 +1,7 @@
 import { ACTIVE_OKR_SLOTS, OKRS, okrTarget, okrsRequired, type OkrConfig } from '../content/okrs';
 import { FOLDER_CVS, FOLDER_INSIGHTS, folderInsightScale, kpiStep, type FolderKind } from '../content/folders';
 import { DEPT_IDS } from '../content/departments';
-import { drawCvs, type CvDraw } from './cvs';
+import { drawCvs, drawGoldCvs, type CvDraw } from './cvs';
 import { nextFloat, nextInt } from './rng';
 import type { GameEvent, GameState } from './types';
 
@@ -107,7 +107,7 @@ export function claimOkr(state: GameState, id: string, out?: GameEvent[]): OkrLe
   const [lo, hi] = FOLDER_INSIGHTS[folder];
   const insights = Math.round(nextInt(state.rng, lo, hi) * folderInsightScale(state.years));
   state.insights += insights;
-  const letter: OkrLetter = { okrId: id, folder, insights, stockOptions: 0, cvs: drawCvs(state, FOLDER_CVS[folder]) };
+  const letter: OkrLetter = { okrId: id, folder, insights, stockOptions: 0, cvs: folder === 'gold' ? drawGoldCvs(state, FOLDER_CVS.gold) : drawCvs(state, FOLDER_CVS.normal) };
   if (state.okrClaimed.length >= okrsRequired(state.rank, state.years)) {
     state.reviewReady = true;
     out?.push({ type: 'reviewReady' });

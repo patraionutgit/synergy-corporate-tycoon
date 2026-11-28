@@ -96,3 +96,4 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 - **Every hire costs 1 VIS**, whatever the role (`hireVis`); higher roles also cost units of the role below (Coordinator = 1 VIS + 10 Interns). The 1 VIS never grows. The lower-unit part keeps its gentle growth (+2–3 % per unit bought): with fully flat prices the chain grows exponentially and the sim overflowed to infinity after ~3 hours.
 - **CV directory** lists all 35 CVs: FOUND (you have had at least one card) and NOT FOUND (a "?" card showing the year it starts dropping, or "CAN DROP NOW").
 - Pace after this change (sim): first promotion ~5 min (a real player, tapping by hand at first, is slower), Team Lead ~40 min, Manager ~6 h active / ~13 h in sessions, Senior Manager ~2.8 days.
+- **Gold folders guarantee at least 1 Manager or Vision Manager CV** once one can drop in your year (from year 2; in year 1 only Intern and Coordinator CVs exist). Shown next to the odds.

@@ -101,6 +101,7 @@ function Odds() {
     <div className="card-white" style={{ padding: '8px 10px' }}>
       <div style={{ font: '900 13px var(--font-body)', marginBottom: 2 }}>{t('coworkers.oddsTitle')}</div>
       <div style={{ font: '700 13px/1.4 var(--font-body)' }}>{t('cv.odds', { employee: r.employee, manager: r.manager, vision: r.vision })}</div>
+      <div style={{ font: '700 13px/1.4 var(--font-body)', marginTop: 4 }}>{t('cv.goldNote')}</div>
     </div>
   );
 }
