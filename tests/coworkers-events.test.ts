@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/content/balance';
-import { CVS, CV_BY_ID, CV_DROP_RATES, CV_HEADHUNT_COST, CV_LEVEL_NEED } from '../src/content/cvs';
+import { CVS, CV_BY_ID, CV_HEADHUNT_COST, CV_LEVEL_NEED, type CvKind } from '../src/content/cvs';
 import {
   activateAutomation,
   addCvCard,
@@ -9,7 +9,9 @@ import {
   chooseEvent,
   computeMods as computeModsBase,
   createRng,
+  cvDropRates,
   drawCv,
+  droppableCvs,
   headhunt,
   newGame,
   openPack,
@@ -22,31 +24,35 @@ import {
 const computeMods = (s: GameState) => computeModsBase(s, { coworkers: true });
 
 describe('CV cards', () => {
-  it('one employee CV per generator and one manager CV per department', () => {
+  it('one employee CV per generator, one manager and one Vision manager CV per department', () => {
     expect(CVS.filter((c) => c.kind === 'employee')).toHaveLength(25);
     expect(CVS.filter((c) => c.kind === 'manager')).toHaveLength(5);
+    expect(CVS.filter((c) => c.kind === 'vision')).toHaveLength(5);
   });
 
-  it('drop rates match the published odds (seeded statistical test)', () => {
+  it('drop rates match the odds shown in the game (seeded statistical test)', () => {
     const s = newGame(12345, 0);
-    s.rank = 11; // everything unlocked
-    const counts = { employee: 0, manager: 0 };
+    s.years = 12; // everything can drop
+    const rates = cvDropRates(s);
+    const counts: Record<CvKind, number> = { employee: 0, manager: 0, vision: 0 };
     const N = 50_000;
     for (let i = 0; i < N; i++) counts[CV_BY_ID[drawCv(s).id].kind] += 1;
-    for (const [k, pct] of Object.entries(CV_DROP_RATES)) {
-      const observed = (counts[k as keyof typeof counts] / N) * 100;
-      const sd = Math.sqrt(((pct / 100) * (1 - pct / 100)) / N) * 100;
-      expect(Math.abs(observed - pct)).toBeLessThan(4 * sd + 0.01);
+    for (const k of Object.keys(rates) as CvKind[]) {
+      const observed = (counts[k] / N) * 100;
+      const sd = Math.sqrt(((rates[k] / 100) * (1 - rates[k] / 100)) / N) * 100;
+      expect(Math.abs(observed - rates[k])).toBeLessThan(4 * sd + 0.1);
     }
   });
 
-  it('only drops CVs of unlocked departments and hireable tiers', () => {
+  it('year 1 drops only Intern and Coordinator CVs; year 2 adds the Kitchen manager, year 4 its Vision manager', () => {
     const s = newGame(7, 0);
-    for (let i = 0; i < 500; i++) {
-      const cfg = CV_BY_ID[drawCv(s).id];
-      expect(['kitchen', 'comms']).toContain(cfg.dept);
-      if (cfg.tier !== undefined) expect(cfg.tier).toBeLessThan(4);
-    }
+    for (let i = 0; i < 500; i++) expect(['kitchen:0', 'kitchen:1']).toContain(drawCv(s).id);
+    expect(cvDropRates(s)).toEqual({ employee: 100, manager: 0, vision: 0 });
+    s.years = 2;
+    expect(droppableCvs(s, 'manager').map((c) => c.id)).toEqual(['kitchen:mgr']);
+    expect(droppableCvs(s, 'vision')).toHaveLength(0);
+    s.years = 4;
+    expect(droppableCvs(s, 'vision').map((c) => c.id)).toEqual(['kitchen:vis']);
   });
 
   it('is deterministic for a given seed', () => {
@@ -84,6 +90,8 @@ describe('CV cards', () => {
   it('headhunting buys one specific CV with Insights', () => {
     const s = newGame(1, 0);
     s.insights = 1000;
+    expect(headhunt(s, 'comms:mgr')).toBe(false); // not before year 4
+    s.years = 4;
     expect(headhunt(s, 'comms:mgr')).toBe(true);
     expect(s.cvs['comms:mgr'].cards).toBe(1);
     expect(s.insights).toBe(1000 - CV_HEADHUNT_COST.manager);

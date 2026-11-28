@@ -16,10 +16,17 @@ export interface TierConfig {
   unlockRank: number;
 }
 
+export interface DeptUnlock {
+  /** Department whose work must be produced (this year) to open this one. */
+  after: DeptId;
+  /** Work units of that department needed, e.g. 5M Coffee to open Communications. */
+  amount: number;
+}
+
 export interface DeptConfig {
   id: DeptId;
-  /** Rank index at which the department opens. */
-  unlockRank: number;
+  /** null = open from the start. Departments lock again after every reset (each year starts fresh). */
+  unlock: DeptUnlock | null;
   tiers: TierConfig[];
 }
 
@@ -38,27 +45,27 @@ function tiers(t1Cost: number, t1Output: number, icons: string[], tier5Rank: num
 export const DEPARTMENTS: Record<DeptId, DeptConfig> = {
   kitchen: {
     id: 'kitchen',
-    unlockRank: 0,
+    unlock: null,
     tiers: tiers(15, 1, ['mug', 'badge', 'gradcap', 'university', 'coffeemachine'], 5),
   },
   comms: {
     id: 'comms',
-    unlockRank: 0,
+    unlock: { after: 'kitchen', amount: 5e6 },
     tiers: tiers(60, 6, ['laptop', 'envelope', 'clipboard', 'briefcase', 'director'], 6),
   },
   controlling: {
     id: 'controlling',
-    unlockRank: 1,
+    unlock: { after: 'comms', amount: 1e9 },
     tiers: tiers(300, 3, ['calculator', 'sheet', 'bubble', 'trophy', 'globe'], 7),
   },
   strategy: {
     id: 'strategy',
-    unlockRank: 2,
+    unlock: { after: 'controlling', amount: 1e12 },
     tiers: tiers(2_000, 2, ['projector', 'consultant', 'tower', 'bigfour', 'butterfly'], 8),
   },
   meetings: {
     id: 'meetings',
-    unlockRank: 5,
+    unlock: { after: 'strategy', amount: 1e15 },
     tiers: tiers(50_000, 1, ['stopwatch', 'calendar', 'postit', 'palm', 'yacht'], 9),
   },
 };

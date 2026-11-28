@@ -1,4 +1,4 @@
-import { ACTIVE_OKR_SLOTS, OKRS, okrTarget, type OkrConfig } from '../content/okrs';
+import { ACTIVE_OKR_SLOTS, OKRS, okrTarget, okrsRequired, type OkrConfig } from '../content/okrs';
 import { BALANCE } from '../content/balance';
 import { DEPT_IDS } from '../content/departments';
 import { drawCvs, type CvDraw } from './cvs';
@@ -8,8 +8,14 @@ export function rankOkrs(rank: number): OkrConfig[] {
   return OKRS[Math.min(rank, OKRS.length - 1)];
 }
 
-/** First N unclaimed OKRs of the current rank. */
+/** OKRs claimed this rank and the number the promotion needs. */
+export function okrCount(state: GameState): { claimed: number; required: number } {
+  return { claimed: state.okrClaimed.length, required: okrsRequired(state.rank) };
+}
+
+/** First N unclaimed OKRs of the current rank (none once the review is ready). */
 export function activeOkrs(state: GameState): OkrConfig[] {
+  if (state.reviewReady) return [];
   return rankOkrs(state.rank)
     .filter((o) => !state.okrClaimed.includes(o.id))
     .slice(0, ACTIVE_OKR_SLOTS);
@@ -17,6 +23,7 @@ export function activeOkrs(state: GameState): OkrConfig[] {
 
 /** Upcoming (not yet active, not claimed) OKRs. */
 export function upcomingOkrs(state: GameState): OkrConfig[] {
+  if (state.reviewReady) return [];
   return rankOkrs(state.rank)
     .filter((o) => !state.okrClaimed.includes(o.id))
     .slice(ACTIVE_OKR_SLOTS);
@@ -81,7 +88,7 @@ export function claimOkr(state: GameState, id: string, out?: GameEvent[]): OkrLe
   state.stockOptions += okr.reward.stockOptions ?? 0;
   const count = BALANCE.letterCards + (okr.reward.packs ?? 0) * BALANCE.packSize;
   const letter: OkrLetter = { okrId: id, insights: okr.reward.insights, stockOptions: okr.reward.stockOptions ?? 0, cvs: drawCvs(state, count) };
-  if (rankOkrs(state.rank).every((o) => state.okrClaimed.includes(o.id))) {
+  if (state.okrClaimed.length >= okrsRequired(state.rank)) {
     state.reviewReady = true;
     out?.push({ type: 'reviewReady' });
   }

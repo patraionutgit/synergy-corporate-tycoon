@@ -2,16 +2,16 @@ import { useEffect, useRef } from 'react';
 import { DEPARTMENTS, DEPT_IDS, TIER_COUNT, type DeptId } from '../../content/departments';
 import { DEPT_ICONS, Icon, LockIcon } from '../../assets/icons';
 import { MANAGER, cvId } from '../../content/cvs';
-import { canUpgradeCv, cvState } from '../../engine/cvs';
+import { canUpgradeCv, cvState, isCvAvailable } from '../../engine/cvs';
 import { t, tList } from '../../content/strings/i18n';
 import { formatDuration, formatNumber } from '../../engine/format';
-import { isDeptUnlocked } from '../../engine/state';
+import { deptUnlockProgress, isDeptUnlocked } from '../../engine/state';
 import { maxAffordable } from '../../engine/production';
 import { getMods, useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, OutlinedText, SpeechBubble } from '../components/basics';
 import { GeneratorRow } from '../components/GeneratorRow';
 import { OkrStrip, TopBar } from '../components/TopBar';
-import { deptName, rankName, resName } from '../helpers';
+import { deptName, resName } from '../helpers';
 
 /** Department tab. The selected one grows and shows that department's work stock. */
 function DeptTab({ dept }: { dept: DeptId }) {
@@ -21,7 +21,7 @@ function DeptTab({ dept }: { dept: DeptId }) {
   const amount = useGame((s) => formatNumber(s.depts[dept].resource, s.settings.notation));
   // Badge: how many tiers you can hire right now.
   const badge = useGame((s) => {
-    if (!isDeptUnlocked(s, dept)) return '!';
+    if (!isDeptUnlocked(s, dept)) return '';
     let n = 0;
     for (let i = 0; i < TIER_COUNT; i++) if (maxAffordable(s, dept, i, getMods()).gt(0)) n++;
     return n ? String(n) : '';
@@ -81,7 +81,7 @@ function ManagerCvButton({ dept }: { dept: DeptId }) {
   const id = cvId(dept, MANAGER);
   const level = useGame((s) => cvState(s, id).level);
   const ready = useGame((s) => canUpgradeCv(s, id));
-  const unlocked = useGame((s) => isDeptUnlocked(s, dept));
+  const unlocked = useGame((s) => isDeptUnlocked(s, dept) && isCvAvailable(s, id));
   const openModal = useGameStore((s) => s.openModal);
   if (!unlocked) return null;
   return (
@@ -150,8 +150,14 @@ function Controls() {
 }
 
 function LockedPanel({ dept }: { dept: DeptId }) {
-  const setScreen = useGameStore((s) => s.setScreen);
-  const rank = DEPARTMENTS[dept].unlockRank;
+  const setDept = useGameStore((s) => s.setDept);
+  const req = DEPARTMENTS[dept].unlock;
+  const notation = useGame((s) => s.settings.notation);
+  const prereqOpen = useGame((s) => (req ? isDeptUnlocked(s, req.after) : true));
+  const have = useGame((s) => deptUnlockProgress(s, dept)?.have ?? 0);
+  const amount = formatNumber(req?.amount ?? 0, notation);
+  const after = req ? resName(req.after) : '';
+  const ratio = req ? Math.min(1, have / req.amount) : 0;
   return (
     <div
       className="panel"
@@ -159,10 +165,20 @@ function LockedPanel({ dept }: { dept: DeptId }) {
     >
       <LockIcon />
       <OutlinedText size={24}>{t('office.deptLocked', { dept: deptName(dept).toUpperCase() })}</OutlinedText>
-      <span style={{ font: '800 14px var(--font-body)', color: 'var(--text-soft)' }}>{t(`dept.${dept}.locked`, { rank: rankName(rank) })}</span>
-      <ChunkyButton onClick={() => setScreen('okrs')} style={{ padding: '10px 18px' }}>
-        {t('office.goToReview')}
-      </ChunkyButton>
+      <span style={{ font: '800 14px var(--font-body)', color: 'var(--text-soft)' }}>{t(`dept.${dept}.locked`, { amount, after })}</span>
+      {req && prereqOpen && (
+        <div style={{ width: '100%', position: 'relative', height: 26, border: '3px solid var(--outline)', borderRadius: 999, background: 'var(--panel-border)', overflow: 'hidden' }}>
+          <div style={{ height: '100%', width: `${ratio * 100}%`, background: 'var(--gold)' }} />
+          <span className="ol ol-sm" style={{ position: 'absolute', inset: 0, fontSize: 14, lineHeight: '20px' }}>
+            {t('office.unlockProgress', { have: formatNumber(have, notation), amount, after: after.toUpperCase() })}
+          </span>
+        </div>
+      )}
+      {req && (
+        <ChunkyButton onClick={() => setDept(req.after)} style={{ padding: '10px 18px' }}>
+          {deptName(req.after).toUpperCase()}
+        </ChunkyButton>
+      )}
     </div>
   );
 }

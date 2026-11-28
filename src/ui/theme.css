@@ -388,6 +388,90 @@ a:focus-visible {
   100% { transform: translate(-50%, -34px) scale(1); opacity: 0; }
 }
 
+/* ── Reward screen (letters and packs) ─────────────────────────────── */
+
+.reward-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(255, 190, 90, 0.28), transparent 60%),
+    linear-gradient(180deg, #4a1420 0%, #7c1f22 45%, #a8461c 80%, #c9701d 100%);
+  animation: fade-in 0.2s ease;
+}
+
+.spark {
+  position: absolute;
+  border-radius: 999px;
+  background: #ffb74a;
+  box-shadow: 0 0 8px 3px rgba(255, 170, 60, 0.6);
+  animation: spark-float 3.5s ease-in-out infinite;
+  opacity: 0;
+}
+
+@keyframes spark-float {
+  0% { transform: translateY(12px); opacity: 0; }
+  30% { opacity: 0.9; }
+  100% { transform: translateY(-40px); opacity: 0; }
+}
+
+.env-wiggle { animation: env-wiggle 1.6s ease-in-out infinite; }
+
+@keyframes env-wiggle {
+  0%, 60%, 100% { transform: rotate(0) scale(1); }
+  65% { transform: rotate(-4deg) scale(1.03); }
+  72% { transform: rotate(4deg) scale(1.05); }
+  79% { transform: rotate(-3deg) scale(1.03); }
+  86% { transform: rotate(2deg) scale(1.01); }
+}
+
+.env-burst { animation: env-burst 0.65s ease-in forwards; }
+
+@keyframes env-burst {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.12) translateY(-8px); }
+  100% { transform: scale(1.5) translateY(-20px); opacity: 0; }
+}
+
+.reward-tile {
+  border: 4px solid var(--outline);
+  border-radius: 10px;
+  padding: 5px;
+  aspect-ratio: 0.82;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.45);
+}
+
+.reward-pop { animation: reward-pop 0.35s cubic-bezier(0.2, 1.5, 0.4, 1); }
+
+@keyframes reward-pop {
+  0% { transform: scale(0.3) translateY(40px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+.puff {
+  position: absolute;
+  left: -10%;
+  top: 0;
+  width: 120%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 4;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(235, 235, 240, 0.95) 0 14%, transparent 15%),
+    radial-gradient(circle at 75% 25%, rgba(235, 235, 240, 0.9) 0 12%, transparent 13%),
+    radial-gradient(circle at 15% 80%, rgba(225, 225, 232, 0.9) 0 11%, transparent 12%),
+    radial-gradient(circle at 85% 75%, rgba(235, 235, 240, 0.95) 0 13%, transparent 14%),
+    radial-gradient(circle at 50% 95%, rgba(225, 225, 232, 0.85) 0 10%, transparent 11%);
+  animation: puff 0.6s ease-out forwards;
+}
+
+@keyframes puff {
+  0% { transform: scale(0.6); opacity: 1; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+
 @keyframes pop-in {
   from { transform: scale(0.85); opacity: 0; }
   to { transform: scale(1); opacity: 1; }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/content/balance';
 import { DEPARTMENTS } from '../src/content/departments';
-import { OKRS } from '../src/content/okrs';
+import { OKRS, okrsRequired } from '../src/content/okrs';
 import {
   D,
   advance,
@@ -30,10 +30,16 @@ import {
 } from '../src/engine';
 
 const fresh = (): GameState => newGame(42, 0);
+/** Fresh game with Communications already open (5M Coffee produced this year). */
+const withComms = (): GameState => {
+  const s = fresh();
+  s.stats.produced.kitchen = D(5e6);
+  return s;
+};
 
 describe('production', () => {
   it('tier 1 adds work to the department stock once per cycle (no VIS)', () => {
-    const s = fresh();
+    const s = withComms();
     const mods = computeMods(s);
     stepProduction(s, mods, 1.1);
     expect(s.depts.comms.resource.toNumber()).toBe(0);
@@ -59,7 +65,7 @@ describe('production', () => {
   });
 
   it('tier k produces units of tier k-1 (chain)', () => {
-    const s = fresh();
+    const s = withComms();
     s.depts.comms.gens[1].owned = D(2); // 2 Seniors, 1 Junior/cycle each
     s.depts.comms.gens[2].owned = D(1); // 1 Team Lead
     const mods = computeMods(s);
@@ -120,7 +126,7 @@ describe('hiring and costs', () => {
   });
 
   it('units made by the tier above do not raise the price', () => {
-    const s = fresh();
+    const s = withComms();
     const mods = computeMods(s);
     const before = unitCost('comms', 0, mods, s).vis.toNumber();
     s.depts.comms.gens[1].owned = D(5);
@@ -141,7 +147,7 @@ describe('hiring and costs', () => {
   it('tier 2+ costs only units of the tier below, no VIS', () => {
     const t = DEPARTMENTS.comms.tiers;
     expect(t.map((x) => x.costPrev)).toEqual([...BALANCE.prevTierCost]);
-    const s = fresh();
+    const s = withComms();
     const mods = computeMods(s);
     s.vis = D(0); // no VIS at all
     s.depts.comms.gens[0].owned = D(25); // 25 Juniors
@@ -189,7 +195,7 @@ describe('hiring and costs', () => {
 
 function completeRank(s: GameState) {
   for (const o of OKRS[s.rank]) if (!s.okrDone.includes(o.id)) s.okrDone.push(o.id);
-  for (let i = 0; i < OKRS[s.rank].length; i++) {
+  for (let i = 0; i < okrsRequired(s.rank); i++) {
     const id = OKRS[s.rank].find((o) => !s.okrClaimed.includes(o.id))!.id;
     expect(claimOkr(s, id)).not.toBeNull();
   }
@@ -227,7 +233,7 @@ describe('OKRs and promotion', () => {
   });
 
   it('promotion resets departments and Vision but keeps CVs, insights, stock options', () => {
-    const s = fresh();
+    const s = withComms();
     s.vis = D(1e6);
     s.depts.comms.gens[0].owned = D(100);
     buy(s, 'comms', 1, D(5), computeMods(s));

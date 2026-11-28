@@ -21,6 +21,7 @@ export function promote(state: GameState): boolean {
   state.packs += r.promoPacks;
   state.stockOptions += r.promoStockOptions;
   state.life.promotions += 1;
+  state.years += 1;
   state.life.highestRank = Math.max(state.life.highestRank, state.rank);
   resetRun(state);
   return true;
@@ -49,6 +50,7 @@ export function jobHop(state: GameState): number {
   state.life.highestRank = 0;
   state.life.careerVis = state.life.careerVis.mul(0);
   state.life.jobHops += 1;
+  state.years += 1;
   resetRun(state);
   return gain;
 }

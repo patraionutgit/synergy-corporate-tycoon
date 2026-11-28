@@ -2,11 +2,12 @@ import { useMemo } from 'react';
 import { okrTarget, type OkrConfig } from '../../content/okrs';
 import { t, tList } from '../../content/strings/i18n';
 import { formatNumber } from '../../engine/format';
-import { activeOkrs, okrProgress, okrRatio, rankOkrs, upcomingOkrs } from '../../engine/okrs';
+import { activeOkrs, okrCount, okrProgress, okrRatio, rankOkrs, upcomingOkrs } from '../../engine/okrs';
 import { isTopRank } from '../../engine/rank';
 import { useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, OutlinedText, SegmentedBar, SpeechBubble } from '../components/basics';
 import { okrRewardText, okrTitle, rankName } from '../helpers';
+import { OkrIcon } from '../components/OkrIcon';
 
 function ActiveOkr({ okr }: { okr: OkrConfig }) {
   const title = useGame((s) => okrTitle(okr, s.settings.notation));
@@ -29,8 +30,11 @@ function ActiveOkr({ okr }: { okr: OkrConfig }) {
         gap: 8,
       }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
-        <span style={{ font: '900 16px/1.2 var(--font-body)' }}>{title}</span>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <OkrIcon goal={okr.goal} size={32} />
+          <span style={{ font: '900 16px/1.2 var(--font-body)' }}>{title}</span>
+        </span>
         {done ? (
           <span className="ol ol-sm" style={{ background: 'var(--green)', border: '2px solid var(--outline)', borderRadius: 999, fontSize: 13, padding: '1px 8px' }}>
             {t('okr.done')}
@@ -62,9 +66,10 @@ export function OkrsScreen() {
   const rank = useGame((s) => s.rank);
   const active = useGame((s) => activeOkrs(s).map((o) => o.id).join(','));
   const upcomingIds = useGame((s) => upcomingOkrs(s).map((o) => o.id).join(','));
-  const claimed = useGame((s) => s.okrClaimed.length);
-  const total = useGame((s) => rankOkrs(s.rank).length);
+  const claimed = useGame((s) => okrCount(s).claimed);
+  const total = useGame((s) => okrCount(s).required);
   const reviewReady = useGame((s) => s.reviewReady);
+  const years = useGame((s) => s.years);
   const openModal = useGameStore((s) => s.openModal);
   const notation = useGame((s) => s.settings.notation);
   const all = rankOkrs(rank);
@@ -95,7 +100,7 @@ export function OkrsScreen() {
           <SegmentedBar done={claimed} total={total} label={t('review.progress', { done: claimed, total })} />
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, font: '800 13px var(--font-body)', color: 'var(--text-soft)' }}>
-          <span>{rankName(rank)}</span>
+          <span>{rankName(rank)} · {t('office.year', { n: years })}</span>
           {!top && <span>{t('okr.next', { rank: rankName(rank + 1) })}</span>}
         </div>
       </header>
@@ -137,7 +142,8 @@ export function OkrsScreen() {
                     background: 'rgba(27,42,71,0.55)',
                   }}
                 >
-                  <svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true">
+                  <OkrIcon goal={o.goal} size={26} />
+                  <svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true" style={{ display: 'none' }}>
                     <rect x="3" y="10" width="16" height="12" rx="2" fill="none" stroke="#DCE6F5" strokeWidth="2.5" />
                     <path d="M7 10 V7 a4 4 0 0 1 8 0 V10" fill="none" stroke="#DCE6F5" strokeWidth="2.5" />
                   </svg>

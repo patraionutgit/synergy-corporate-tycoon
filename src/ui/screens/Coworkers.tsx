@@ -3,9 +3,8 @@ import { CardsIcon, CloseIcon, InsightIcon, StockIcon } from '../../assets/icons
 import { CVS, type CvKind } from '../../content/cvs';
 import { DEPT_IDS, type DeptId } from '../../content/departments';
 import { t } from '../../content/strings/i18n';
-import { cvCardsNeeded, cvState, upgradableCvCount } from '../../engine/cvs';
+import { cvCardsNeeded, cvState, droppableCvs, upgradableCvCount } from '../../engine/cvs';
 import { formatNumber } from '../../engine/format';
-import { isDeptUnlocked } from '../../engine/state';
 import { useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, CurrencyPill, OutlinedText } from '../components/basics';
 import { CvCard } from '../components/CvCard';
@@ -19,9 +18,12 @@ function CvSlot({ id }: { id: string }) {
 }
 
 function DeptSection({ dept, filter }: { dept: DeptId; filter: CvKind | 'all' }) {
-  const unlocked = useGame((s) => isDeptUnlocked(s, dept));
-  if (!unlocked) return null;
-  const list = CVS.filter((c) => c.dept === dept && (filter === 'all' || c.kind === filter)).sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'manager' ? -1 : 1));
+  const available = useGame((s) => droppableCvs(s).map((c) => c.id).join(','));
+  const order = { manager: 0, vision: 1, employee: 2 };
+  const list = CVS.filter((c) => c.dept === dept && available.split(',').includes(c.id) && (filter === 'all' || c.kind === filter)).sort(
+    (a, b) => order[a.kind] - order[b.kind],
+  );
+  if (!list.length) return null;
   return (
     <section style={{ padding: '6px 12px 4px' }}>
       <OutlinedText size={18} style={{ display: 'block', marginBottom: 14 }}>
@@ -45,8 +47,8 @@ export function CoworkersScreen() {
   const packs = useGame((s) => s.packs);
   const setScreen = useGameStore((s) => s.setScreen);
   const openModal = useGameStore((s) => s.openModal);
-  const cycleFilter = () => setFilter((f) => (f === 'all' ? 'employee' : f === 'employee' ? 'manager' : 'all'));
-  const filterLabel = filter === 'all' ? t('cv.filterAll') : filter === 'employee' ? t('cv.filterEmployee') : t('cv.filterManager');
+  const cycleFilter = () => setFilter((f) => (f === 'all' ? 'employee' : f === 'employee' ? 'manager' : f === 'manager' ? 'vision' : 'all'));
+  const filterLabel = t(filter === 'all' ? 'cv.filterAll' : filter === 'employee' ? 'cv.filterEmployee' : filter === 'manager' ? 'cv.filterManager' : 'cv.filterVision');
 
   return (
     <div className="screen cork">

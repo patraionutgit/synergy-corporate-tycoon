@@ -8,6 +8,7 @@ import { cvName } from '../helpers';
 export const CV_STYLE = {
   employee: { frame: '#B8BEC9', pin: '#9AA3B2', inner: 'linear-gradient(#F4F5F7, #C9CED8)' },
   manager: { frame: '#4AA8F0', pin: '#2F8BD6', inner: 'linear-gradient(#EAF5FF, #A9D3F7)' },
+  vision: { frame: '#F6C343', pin: '#C99A22', inner: 'linear-gradient(#FFF8E1, #F7DC8A)' },
 } as const;
 
 /** A pinned CV card: grey for employees (one per generator), blue for managers (one per department). */
@@ -64,9 +65,9 @@ export const CvCard = memo(function CvCard({
             <span style={{ flex: 1, background: '#C9CED8', borderRadius: 3 }} />
           </div>
           <Icon spec={icon} size={height * 0.5} stroke={4} />
-          {cfg.kind === 'manager' && (
+          {cfg.kind !== 'employee' && (
             <svg width="20" height="30" viewBox="0 0 20 30" aria-hidden="true" style={{ position: 'absolute', right: 8, top: 18 }}>
-              <path d="M7 2 H13 L15 20 L10 28 L5 20Z" fill="#E0402E" stroke="#1B1D22" strokeWidth="2.5" strokeLinejoin="round" />
+              <path d="M7 2 H13 L15 20 L10 28 L5 20Z" fill={cfg.kind === 'vision' ? '#9E7BEA' : '#E0402E'} stroke="#1B1D22" strokeWidth="2.5" strokeLinejoin="round" />
             </svg>
           )}
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, background: 'rgba(27,29,34,0.72)', textAlign: 'center', padding: '2px 0' }}>

@@ -18,12 +18,22 @@ export const cardName = (id: string) => t(`card.${id}.name`);
 /** "Junior" for an employee CV, "Communications Manager" for a manager CV. */
 export function cvName(id: string): string {
   const cfg = CV_BY_ID[id];
-  return cfg.kind === 'manager' ? t('cv.managerName', { dept: deptName(cfg.dept) }) : genName(cfg.dept, cfg.tier!);
+  if (cfg.kind === 'manager') return t('cv.managerName', { dept: deptName(cfg.dept) });
+  if (cfg.kind === 'vision') return t('cv.visionName', { dept: deptName(cfg.dept) });
+  return genName(cfg.dept, cfg.tier!);
 }
+
+/** "BIZ PARTNERS" → "Biz Partners", "STAND-UPS" → "Stand-ups". */
+const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s"])([a-z])/g, (_, p: string, c: string) => p + c.toUpperCase());
 
 export function okrTitle(okr: OkrConfig, notation: Notation): string {
   const n = okrTarget(okr.goal);
-  return t(`okr.${okr.titleKey.replace(/^okr\./, '')}`, { n: formatNumber(n, notation) });
+  const g = okr.goal;
+  const extra: Record<string, string> =
+    g.type === 'own'
+      ? { verb: titleCase(t(`gen.${g.dept}.${g.tier - 1}.verb`)), name: titleCase(t(`gen.${g.dept}.${g.tier - 1}.plural`)) }
+      : {};
+  return t(`okr.${okr.titleKey.replace(/^okr\./, '')}`, { n: formatNumber(n, notation), ...extra });
 }
 
 export function okrRewardText(okr: OkrConfig): string {

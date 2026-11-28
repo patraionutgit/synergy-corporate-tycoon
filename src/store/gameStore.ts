@@ -137,7 +137,7 @@ export const useGameStore = create<Store>((set, get) => {
     rev: 0,
     ready: false,
     screen: 'office',
-    dept: 'comms',
+    dept: 'kitchen',
     buyAmount: 1,
     modal: null,
     floaters: [],
@@ -165,7 +165,7 @@ export const useGameStore = create<Store>((set, get) => {
       if (n.gt(0)) {
         fx('buy');
         void hapticLight(g().settings.haptics);
-        if (g().tutorialStep === 3 && dept === 'comms') get().advanceTutorial(4);
+        if (g().tutorialStep === 3 && dept === 'kitchen') get().advanceTutorial(4);
       } else fx('error');
       commit();
     },
@@ -203,7 +203,7 @@ export const useGameStore = create<Store>((set, get) => {
       state.lastWall = Date.now();
       mods = null;
       pendingLetters.length = 0;
-      set({ game: state, modal: null, screen: 'office', dept: 'comms', floaters: [] });
+      set({ game: state, modal: null, screen: 'office', dept: 'kitchen', floaters: [] });
       void saveGame(state);
       get().toast(t('settings.backupRestored'));
       commit();
@@ -215,7 +215,7 @@ export const useGameStore = create<Store>((set, get) => {
     acceptPromotion: () => {
       if (promote(g())) {
         fx('promote');
-        set({ modal: null, screen: 'office', dept: 'comms' });
+        set({ modal: null, screen: 'office', dept: 'kitchen' });
         void saveGame(g());
       }
       commit();
@@ -223,7 +223,7 @@ export const useGameStore = create<Store>((set, get) => {
     doJobHop: () => {
       if (jobHop(g()) > 0) {
         fx('promote');
-        set({ modal: null, screen: 'office', dept: 'comms' });
+        set({ modal: null, screen: 'office', dept: 'kitchen' });
         void saveGame(g());
       }
       commit();
@@ -277,7 +277,7 @@ export const useGameStore = create<Store>((set, get) => {
       await wipeSave();
       const { state } = await loadGame();
       mods = null;
-      set({ game: state, modal: null, screen: 'office', dept: 'comms', floaters: [], toasts: [] });
+      set({ game: state, modal: null, screen: 'office', dept: 'kitchen', floaters: [], toasts: [] });
       commit();
     },
     toast: (text) => {

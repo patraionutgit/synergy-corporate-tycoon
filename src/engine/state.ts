@@ -4,7 +4,7 @@ import { D, ZERO } from './decimal';
 import { createRng } from './rng';
 import type { DeptState, GameState, RankStats } from './types';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 const perDept = <T>(fn: (d: DeptId) => T): Record<DeptId, T> =>
   Object.fromEntries(DEPT_IDS.map((d) => [d, fn(d)])) as Record<DeptId, T>;
@@ -42,6 +42,7 @@ export function newGame(seed: number, wallNow: number): GameState {
     endorsements: 0,
     packs: 0,
     rank: 0,
+    years: 1,
     okrDone: [],
     okrClaimed: [],
     reviewReady: false,
@@ -84,8 +85,22 @@ export function resetRun(state: GameState): void {
   state.life.rankStartTime = state.time;
 }
 
+/**
+ * Departments open in order during a year: Communications after 5M Coffee,
+ * Controlling after 1B Emails, ... (amounts in departments.ts). The counters
+ * reset with every promotion, so each new year starts with the Kitchen only.
+ */
 export function isDeptUnlocked(state: GameState, dept: DeptId): boolean {
-  return state.rank >= DEPARTMENTS[dept].unlockRank;
+  const u = DEPARTMENTS[dept].unlock;
+  if (!u) return true;
+  return isDeptUnlocked(state, u.after) && state.stats.produced[u.after].gte(u.amount);
+}
+
+/** Progress towards opening a locked department (null if it is open from the start). */
+export function deptUnlockProgress(state: GameState, dept: DeptId): { after: DeptId; amount: number; have: number } | null {
+  const u = DEPARTMENTS[dept].unlock;
+  if (!u) return null;
+  return { after: u.after, amount: u.amount, have: Math.min(u.amount, state.stats.produced[u.after].toNumber()) };
 }
 
 export { perDept };

@@ -1,8 +1,6 @@
 import { BALANCE } from '../content/balance';
-import { CVS, CV_BY_ID, CV_DROP_RATES, CV_HEADHUNT_COST, CV_LEVEL_NEED, CV_MAX_LEVEL, type CvConfig, type CvKind } from '../content/cvs';
-import { DEPARTMENTS } from '../content/departments';
+import { CVS, CV_BY_ID, CV_DROP_WEIGHTS, CV_HEADHUNT_COST, CV_LEVEL_NEED, CV_MAX_LEVEL, CV_UNLOCK_YEAR, type CvConfig, type CvKind } from '../content/cvs';
 import { pick, weighted } from './rng';
-import { isDeptUnlocked } from './state';
 import type { CvState, GameState } from './types';
 
 export interface CvDraw {
@@ -15,14 +13,26 @@ export function cvState(state: GameState, id: string): CvState {
   return state.cvs[id] ?? { level: 1, cards: 0 };
 }
 
-/** CVs that can drop right now: unlocked departments, tiers you are allowed to hire. */
-export function droppableCvs(state: GameState, kind: CvKind): CvConfig[] {
-  return CVS.filter(
-    (c) =>
-      c.kind === kind &&
-      isDeptUnlocked(state, c.dept) &&
-      (c.tier === undefined || state.rank >= DEPARTMENTS[c.dept].tiers[c.tier].unlockRank),
-  );
+/** Year in the corporation from which a CV can be found. */
+export function cvUnlockYear(id: string): number {
+  return CV_UNLOCK_YEAR[id] ?? 1;
+}
+
+export function isCvAvailable(state: GameState, id: string): boolean {
+  return state.years >= cvUnlockYear(id);
+}
+
+/** CVs that can drop (or be headhunted) in your current year. */
+export function droppableCvs(state: GameState, kind?: CvKind): CvConfig[] {
+  return CVS.filter((c) => (kind === undefined || c.kind === kind) && isCvAvailable(state, c.id));
+}
+
+/** Real drop odds in % for your year: kinds with nothing to find are left out, the rest rescaled. */
+export function cvDropRates(state: GameState): Record<CvKind, number> {
+  const kinds = Object.keys(CV_DROP_WEIGHTS) as CvKind[];
+  const live = kinds.filter((k) => droppableCvs(state, k).length > 0);
+  const total = live.reduce((a, k) => a + CV_DROP_WEIGHTS[k], 0);
+  return Object.fromEntries(kinds.map((k) => [k, live.includes(k) ? Math.round((CV_DROP_WEIGHTS[k] / total) * 1000) / 10 : 0])) as Record<CvKind, number>;
 }
 
 export function addCvCard(state: GameState, id: string, count = 1): CvDraw {
@@ -31,11 +41,13 @@ export function addCvCard(state: GameState, id: string, count = 1): CvDraw {
   return { id, cards: cur.cards + count };
 }
 
-/** Draws one CV using the published odds (employee 85 %, manager 15 %). */
+/** Draws one CV using the odds shown in the game (see cvDropRates). */
 export function drawCv(state: GameState): CvDraw {
-  const kind = weighted(state.rng, CV_DROP_RATES);
-  const pool = droppableCvs(state, kind);
-  const cfg = pick(state.rng, pool.length ? pool : droppableCvs(state, 'employee'));
+  const weights = Object.fromEntries(
+    (Object.keys(CV_DROP_WEIGHTS) as CvKind[]).filter((k) => droppableCvs(state, k).length > 0).map((k) => [k, CV_DROP_WEIGHTS[k]]),
+  ) as Record<CvKind, number>;
+  const kind = weighted(state.rng, weights);
+  const cfg = pick(state.rng, droppableCvs(state, kind));
   return addCvCard(state, cfg.id);
 }
 
@@ -62,7 +74,7 @@ export function headhuntCost(id: string): number {
 
 /** Spends Insights for one card of a specific CV. */
 export function headhunt(state: GameState, id: string): boolean {
-  if (!CV_BY_ID[id] || state.insights < headhuntCost(id)) return false;
+  if (!CV_BY_ID[id] || !isCvAvailable(state, id) || state.insights < headhuntCost(id)) return false;
   state.insights -= headhuntCost(id);
   addCvCard(state, id);
   return true;

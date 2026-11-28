@@ -1,6 +1,6 @@
 import { InsightIcon, StockIcon, VisIcon } from '../../assets/icons';
 import { okrRatio } from '../../engine/okrs';
-import { activeOkrs, rankOkrs } from '../../engine/okrs';
+import { activeOkrs, okrCount } from '../../engine/okrs';
 import { formatNumber } from '../../engine/format';
 import { t } from '../../content/strings/i18n';
 import { getMods, useGame, useGameStore } from '../../store/gameStore';
@@ -11,6 +11,7 @@ import { okrTarget } from '../../content/okrs';
 import { CurrencyPill, SegmentedBar } from './basics';
 import { PLAYER_PORTRAIT, Portrait } from './Portrait';
 import { useDebugHold } from '../debug';
+import { OkrIcon } from './OkrIcon';
 
 export function TopBar() {
   const notation = useGame((s) => s.settings.notation);
@@ -19,8 +20,9 @@ export function TopBar() {
   const insights = useGame((s) => formatNumber(s.insights, s.settings.notation));
   const so = useGame((s) => formatNumber(s.stockOptions, s.settings.notation));
   const rank = useGame((s) => s.rank);
-  const claimed = useGame((s) => s.okrClaimed.length);
-  const total = useGame((s) => rankOkrs(s.rank).length);
+  const claimed = useGame((s) => okrCount(s).claimed);
+  const total = useGame((s) => okrCount(s).required);
+  const years = useGame((s) => s.years);
   const lowMorale = useGame((s) => s.morale < 50);
   const setScreen = useGameStore((s) => s.setScreen);
   const openModal = useGameStore((s) => s.openModal);
@@ -99,6 +101,14 @@ export function TopBar() {
           <span className="ol" style={{ fontSize: 14, whiteSpace: 'nowrap' }}>
             {rankShort(rank)}
           </span>
+          <span
+            className="ol ol-sm"
+            aria-label={t('office.year', { n: years })}
+            title={t('office.year', { n: years })}
+            style={{ fontSize: 13, background: 'var(--blue)', border: '2px solid var(--outline)', borderRadius: 999, minWidth: 22, height: 22, lineHeight: '17px', padding: '0 5px', textAlign: 'center', flexShrink: 0 }}
+          >
+            {years}
+          </span>
           <SegmentedBar done={claimed} total={total} label={t('review.progress', { done: claimed, total })} />
           <span className="ol" style={{ fontSize: 14, color: 'var(--gold)' }}>
             {claimed}/{total}
@@ -138,7 +148,12 @@ function OkrTile({ index }: { index: number }) {
         minHeight: 56,
       }}
     >
-      <span style={{ font: '800 12px/1.15 var(--font-body)', margin: '4px 6px', height: 28, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{title}</span>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 4, margin: '4px 4px 4px 3px' }}>
+        <span style={{ flexShrink: 0, width: 26, display: 'flex', justifyContent: 'center' }}>
+          <OkrIcon goal={okr.goal} size={24} />
+        </span>
+        <span style={{ font: '800 12px/1.15 var(--font-body)', height: 28, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{title}</span>
+      </span>
       <span
         className="ol"
         style={{

@@ -1,5 +1,5 @@
 import { BALANCE } from '../content/balance';
-import { DEPT_IDS, TIER_COUNT, type DeptId } from '../content/departments';
+import { DEPARTMENTS, DEPT_IDS, TIER_COUNT, type DeptId } from '../content/departments';
 import { D, Decimal, ZERO } from './decimal';
 import { computeMods, type Mods } from './modifiers';
 import { addVis, addWork, cycleSec, outputPerUnit } from './production';
@@ -28,8 +28,14 @@ function evalPoly(p: Poly, t: number): Decimal {
 export function advanceContinuous(state: GameState, mods: Mods, t: number, rateMult = 1): Record<DeptId, Decimal> {
   const produced = perDept(() => ZERO);
   if (t <= 0) return produced;
+  // Departments can open while you are away (5M Coffee opens Communications...):
+  // a locked department starts working from the moment its requirement is met.
+  const openAtStart = perDept((d) => isDeptUnlocked(state, d));
+  const opensAt: Partial<Record<DeptId, number>> = {};
   for (const dept of DEPT_IDS) {
-    if (!isDeptUnlocked(state, dept)) continue;
+    const t0 = openAtStart[dept] ? 0 : opensAt[dept];
+    if (t0 === undefined) continue;
+    const span = t - t0;
     const ds = state.depts[dept];
     const u = Array.from({ length: TIER_COUNT }, (_, k) => (outputPerUnit(state, dept, k, mods) / cycleSec(dept, k, mods)) * rateMult);
     let upper: Poly = [ds.gens[TIER_COUNT - 1].owned];
@@ -41,8 +47,23 @@ export function advanceContinuous(state: GameState, mods: Mods, t: number, rateM
       polys[k] = fed;
       upper = fed;
     }
-    const work = evalPoly(integrate(polys[0], u[0]), t);
-    for (let k = 0; k < TIER_COUNT - 1; k++) ds.gens[k].owned = evalPoly(polys[k], t);
+    const workPoly = integrate(polys[0], u[0]);
+    const work = evalPoly(workPoly, span);
+    for (const child of DEPT_IDS) {
+      const req = DEPARTMENTS[child].unlock;
+      if (openAtStart[child] || req?.after !== dept) continue;
+      const need = D(req.amount).sub(state.stats.produced[dept]);
+      if (work.lt(need)) continue;
+      let lo = 0;
+      let hi = span;
+      for (let i = 0; i < 40; i++) {
+        const mid = (lo + hi) / 2;
+        if (evalPoly(workPoly, mid).gte(need)) hi = mid;
+        else lo = mid;
+      }
+      opensAt[child] = t0 + hi;
+    }
+    for (let k = 0; k < TIER_COUNT - 1; k++) ds.gens[k].owned = evalPoly(polys[k], span);
     addWork(state, dept, work);
     produced[dept] = work;
   }

@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { InsightIcon, StockIcon } from '../../assets/icons';
 import { BALANCE } from '../../content/balance';
-import { CVS, CV_BY_ID, CV_DROP_RATES } from '../../content/cvs';
+import { CVS, CV_BY_ID } from '../../content/cvs';
 import { t } from '../../content/strings/i18n';
-import { canUpgradeCv, cvCardsNeeded, cvState, droppableCvs, headhuntCost, type CvDraw } from '../../engine/cvs';
+import { canUpgradeCv, cvCardsNeeded, cvDropRates, cvState, cvUnlockYear, droppableCvs, headhuntCost, isCvAvailable, type CvDraw } from '../../engine/cvs';
 import { useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, Modal } from '../components/basics';
 import { CV_STYLE, CvCard } from '../components/CvCard';
 import { cvName, deptName, genName } from '../helpers';
+import { RewardScreen } from './RewardScreen';
 
 function useCv(id: string) {
   const level = useGame((s) => cvState(s, id).level);
@@ -20,6 +21,7 @@ function cvEffect(id: string, level: number): string {
   const cfg = CV_BY_ID[id];
   const mult = Math.pow(2, level - 1);
   if (cfg.kind === 'manager') return t('cv.effectManager', { x: mult, dept: deptName(cfg.dept) });
+  if (cfg.kind === 'vision') return t('cv.effectVision', { x: mult, dept: deptName(cfg.dept) });
   const name = genName(cfg.dept, cfg.tier!);
   const out = cfg.tier === 0 ? t(`dept.${cfg.dept}.resource`) : genName(cfg.dept, cfg.tier! - 1);
   return t('cv.effectEmployee', { x: mult, name, out });
@@ -34,6 +36,7 @@ export function CvModal({ id }: { id: string }) {
   const headhunt = useGameStore((s) => s.headhuntCv);
   const close = useGameStore((s) => () => s.openModal(null));
   const hh = headhuntCost(id);
+  const available = useGame((s) => isCvAvailable(s, id));
   return (
     <Modal
       title={cvName(id)}
@@ -67,18 +70,24 @@ export function CvModal({ id }: { id: string }) {
           {t('cv.upgrade', { n: level + 1 })}
         </ChunkyButton>
       )}
-      <ChunkyButton tone={insights >= hh ? 'blue' : 'grey'} disabled={insights < hh} onClick={() => headhunt(id)}>
-        <InsightIcon size={18} /> {t('cv.headhunt', { n: hh })}
-      </ChunkyButton>
+      {available ? (
+        <ChunkyButton tone={insights >= hh ? 'blue' : 'grey'} disabled={insights < hh} onClick={() => headhunt(id)}>
+          <InsightIcon size={18} /> {t('cv.headhunt', { n: hh })}
+        </ChunkyButton>
+      ) : (
+        <div style={{ font: '800 14px var(--font-body)', textAlign: 'center', color: 'var(--text-soft)' }}>{t('cv.lockedYear', { n: cvUnlockYear(id) })}</div>
+      )}
     </Modal>
   );
 }
 
 function Odds() {
+  const rates = useGame((s) => JSON.stringify(cvDropRates(s)));
+  const r = JSON.parse(rates) as Record<string, number>;
   return (
     <div className="card-white" style={{ padding: '8px 10px' }}>
       <div style={{ font: '900 13px var(--font-body)', marginBottom: 2 }}>{t('coworkers.oddsTitle')}</div>
-      <div style={{ font: '700 13px/1.4 var(--font-body)' }}>{t('cv.odds', { employee: CV_DROP_RATES.employee, manager: CV_DROP_RATES.manager })}</div>
+      <div style={{ font: '700 13px/1.4 var(--font-body)' }}>{t('cv.odds', { employee: r.employee, manager: r.manager, vision: r.vision })}</div>
     </div>
   );
 }
@@ -144,17 +153,23 @@ export function CvReveal({ draws }: { draws: CvDraw[] }) {
 
 export function PackModal({ draws }: { draws: CvDraw[] }) {
   const close = useGameStore((s) => s.closeModal);
+  const [opened, setOpened] = useState(false);
   return (
-    <Modal title={t('coworkers.packTitle')} headBg="#9E7BEA" onClose={close}>
-      <CvReveal draws={draws} />
-      <ChunkyButton onClick={close}>{t('coworkers.collect')}</ChunkyButton>
-    </Modal>
+    <RewardScreen
+      kicker={t('coworkers.packTitle')}
+      subtitle={t('cv.packBody', { n: draws.length })}
+      tint="#C3B1F2"
+      draws={draws}
+      opened={opened}
+      onOpen={() => setOpened(true)}
+      onClose={close}
+    />
   );
 }
 
 export function HeadhuntModal() {
   const insights = useGame((s) => s.insights);
-  const available = useGame((s) => [...droppableCvs(s, 'manager'), ...droppableCvs(s, 'employee')].map((c) => c.id).join(','));
+  const available = useGame((s) => droppableCvs(s).map((c) => c.id).join(','));
   const openModal = useGameStore((s) => s.openModal);
   const close = () => openModal(null);
   const ids = CVS.filter((c) => available.split(',').includes(c.id));

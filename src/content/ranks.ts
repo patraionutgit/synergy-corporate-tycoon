@@ -1,5 +1,3 @@
-import type { DeptId } from './departments';
-
 export interface RankConfig {
   id: string;
   /** Rewards granted when you are promoted INTO this rank. */
@@ -27,7 +25,3 @@ export const RANKS: RankConfig[] = [
 
 export const RANK_COUNT = RANKS.length;
 
-/** Departments unlocked by reaching a rank (derived from DEPARTMENTS, used for review rewards). */
-export function deptsUnlockedAt(rank: number, depts: Record<DeptId, { unlockRank: number }>): DeptId[] {
-  return (Object.keys(depts) as DeptId[]).filter((d) => depts[d].unlockRank === rank);
-}

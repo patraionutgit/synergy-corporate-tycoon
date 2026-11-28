@@ -4,10 +4,10 @@ import { DEPARTMENTS, DEPT_IDS, type DeptId } from '../../content/departments';
 import { t } from '../../content/strings/i18n';
 import { formatNumber } from '../../engine/format';
 import { isDeptUnlocked } from '../../engine/state';
-import { canUpgradeVision, deptVisionPerSec, visPerSec, visionContribution, visionCost } from '../../engine/vision';
+import { canUpgradeVision, deptVisionPerSec, visPerSec, visionContribution, visionCost, visionMult } from '../../engine/vision';
 import { getMods, useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, OutlinedText } from '../components/basics';
-import { deptName, rankName } from '../helpers';
+import { deptName, resName } from '../helpers';
 
 function VisionRow({ dept }: { dept: DeptId }) {
   const unlocked = useGame((s) => isDeptUnlocked(s, dept));
@@ -17,8 +17,11 @@ function VisionRow({ dept }: { dept: DeptId }) {
   const can = useGame((s) => canUpgradeVision(s, dept));
   const rate = useGame((s) => formatNumber(deptVisionPerSec(s, dept, getMods()), s.settings.notation));
   const notation = useGame((s) => s.settings.notation);
+  const mult = useGame((s) => visionMult(s, dept));
   const upgrade = useGameStore((s) => s.upgradeVisionLevel);
   const unit = t(`dept.${dept}.unitShort`);
+  const req = DEPARTMENTS[dept].unlock;
+  const unlockText = req ? t('vision.locked', { amount: formatNumber(req.amount, notation), after: resName(req.after) }) : '';
   const cost = formatNumber(visionCost(level), notation);
 
   if (!unlocked) {
@@ -27,7 +30,7 @@ function VisionRow({ dept }: { dept: DeptId }) {
         <LockIcon size={40} />
         <div>
           <OutlinedText size={18}>{deptName(dept).toUpperCase()}</OutlinedText>
-          <div style={{ font: '800 13px var(--font-body)', color: 'var(--text-soft)' }}>{t('vision.locked', { rank: rankName(DEPARTMENTS[dept].unlockRank) })}</div>
+          <div style={{ font: '800 13px var(--font-body)', color: 'var(--text-soft)' }}>{unlockText}</div>
         </div>
       </div>
     );
@@ -73,7 +76,7 @@ function VisionRow({ dept }: { dept: DeptId }) {
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <span style={{ flex: 1, font: '800 12px var(--font-body)', color: 'var(--text-soft)' }}>
-          {t('vision.gives', { n: formatNumber(visionContribution(level + 1) - visionContribution(level), notation) })}
+          {t('vision.gives', { n: formatNumber((visionContribution(level + 1) - visionContribution(level)) * mult, notation) })}
         </span>
         <ChunkyButton tone={can ? 'green' : 'grey'} disabled={!can} className={can ? 'glow' : ''} onClick={() => upgrade(dept)} size={15} style={{ minWidth: 150 }}>
           {can ? t('vision.upgrade', { cost, unit }) : t('vision.needs', { cost, unit })}

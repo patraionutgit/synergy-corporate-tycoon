@@ -16,6 +16,7 @@ import { parseBackup } from '../src/services/backup';
 describe('offline progress', () => {
   it('matches the tick simulation closely for a tier chain', () => {
     const a = newGame(1, 0);
+    a.stats.produced.kitchen = D(5e6); // Communications open
     a.depts.comms.gens[1].owned = D(3);
     a.depts.comms.gens[2].owned = D(1);
     // Clone through a save round-trip (keeps Decimal instances).

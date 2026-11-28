@@ -96,6 +96,8 @@ export interface GameState {
   packs: number;
 
   rank: number;
+  /** Years in the corporation: 1 at the start, +1 for every reset (promotion or job-hop). Gates CV drops. */
+  years: number;
   okrDone: string[];
   okrClaimed: string[];
   /** Set when every OKR of the rank is claimed. */

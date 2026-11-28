@@ -9,7 +9,7 @@
  */
 import { CVS } from '../src/content/cvs';
 import { DEPT_IDS, TIER_COUNT } from '../src/content/departments';
-import { OKRS } from '../src/content/okrs';
+import { okrsRequired } from '../src/content/okrs';
 import { RANKS } from '../src/content/ranks';
 import {
   activeOkrs,
@@ -143,7 +143,7 @@ function report(style: 'active' | 'idle') {
   }
   const s = final;
   const done = s.okrClaimed.length;
-  console.log(`  now: ${RANKS[s.rank].id}, OKRs ${done}/${OKRS[s.rank].length}, VIS ${formatNumber(s.vis)} (+${formatNumber(visPerSec(s, computeMods(s)))}/s), insights ${s.insights}, CV upgrades ${Object.values(s.cvs).reduce((a, c) => a + c.level - 1, 0)}`);
+  console.log(`  now: ${RANKS[s.rank].id}, OKRs ${done}/${okrsRequired(s.rank)}, VIS ${formatNumber(s.vis)} (+${formatNumber(visPerSec(s, computeMods(s)))}/s), insights ${s.insights}, CV upgrades ${Object.values(s.cvs).reduce((a, c) => a + c.level - 1, 0)}`);
   const pending = activeOkrs(s).filter((o) => !s.okrDone.includes(o.id));
   for (const o of pending) console.log(`    blocked by ${o.id} ${o.titleKey} ${JSON.stringify(o.goal)}`);
 }

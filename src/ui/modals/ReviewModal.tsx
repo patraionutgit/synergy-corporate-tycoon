@@ -7,7 +7,7 @@ import { formatDuration } from '../../engine/format';
 import { canJobHop, isTopRank, jobHopEndorsements } from '../../engine/rank';
 import { useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, Modal, OutlinedText } from '../components/basics';
-import { deptName, genName, rankName } from '../helpers';
+import { genName, rankName } from '../helpers';
 
 const chip = (text: string, bg: string, color: string) => (
   <span key={text} style={{ background: bg, color, border: '2px solid var(--outline)', borderRadius: 999, padding: '4px 10px', font: '900 13px var(--font-body)', textShadow: 'none', letterSpacing: 0 }}>
@@ -31,7 +31,6 @@ export function ReviewModal() {
   const next = Math.min(rank + 1, RANKS.length - 1);
   const r = RANKS[next];
   const fb = t(`feedback.${RANKS[rank].feedbackKey}`);
-  const newDepts = DEPT_IDS.filter((d) => DEPARTMENTS[d].unlockRank === next);
   const newTiers = DEPT_IDS.flatMap((d) => DEPARTMENTS[d].tiers.map((tier, i) => ({ d, i, tier }))).filter((x) => x.tier.unlockRank === next && x.tier.unlockRank > 0);
   const post = top ? t('review.postTop', { company: t('app.company') }) : t('review.post', { time: formatDuration(minutes).toLowerCase(), rank: rankName(next) });
 
@@ -97,7 +96,6 @@ export function ReviewModal() {
         <div>
           <OutlinedText size={18}>{t('review.rewards')}</OutlinedText>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
-            {newDepts.map((d) => chip(t('review.newDept', { dept: deptName(d) }), '#CCFBF1', '#0F5E57'))}
             {newTiers.map((x) => chip(t('review.newTier', { name: genName(x.d, x.i) }), '#CCFBF1', '#0F5E57'))}
             {r.promoPacks > 0 && chip(t(r.promoPacks > 1 ? 'okr.rewardPacksPlural' : 'okr.rewardPacks', { n: r.promoPacks }), '#EDE9FE', '#5B21B6')}
             {r.promoInsights > 0 && chip(t('okr.rewardInsights', { n: r.promoInsights }), '#FFEDD5', '#9A3412')}
