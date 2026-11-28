@@ -78,5 +78,6 @@ export function deserialize(json: string): GameState {
   if (!raw || typeof raw !== 'object') throw new Error('Corrupt save');
   const migrated = migrate(raw);
   const decoded = decode(migrated);
-  return withDefaults(newGame(1, Date.now()), decoded) as GameState;
+  const template = newGame(1, Date.now());
+  return withDefaults(template, decoded) as GameState;
 }

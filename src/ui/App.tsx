@@ -1,0 +1,48 @@
+import { useGame, useGameStore } from '../store/gameStore';
+import { Toasts } from './components/basics';
+import { TabBar } from './components/TabBar';
+import { Office } from './screens/Office';
+import { BoostModal, EventToast, UpgradeGenModal, WelcomeModal } from './modals/OfficeModals';
+
+function Placeholder({ name }: { name: string }) {
+  return (
+    <div className="screen carpet" style={{ alignItems: 'center', justifyContent: 'center' }}>
+      <span className="ol" style={{ fontSize: 28 }}>{name}</span>
+    </div>
+  );
+}
+
+function Modals() {
+  const modal = useGameStore((s) => s.modal);
+  if (!modal) return null;
+  switch (modal.type) {
+    case 'upgradeGen':
+      return <UpgradeGenModal dept={modal.dept} tier={modal.tier} />;
+    case 'boost':
+      return <BoostModal />;
+    case 'welcome':
+      return <WelcomeModal report={modal.report} />;
+    default:
+      return null;
+  }
+}
+
+function Game() {
+  const screen = useGameStore((s) => s.screen);
+  const reduced = useGame((s) => s.settings.reducedMotion);
+  return (
+    <div className={`app ${reduced ? 'reduce-motion' : ''}`}>
+      {screen === 'office' ? <Office /> : <Placeholder name={screen.toUpperCase()} />}
+      <EventToast />
+      <TabBar />
+      <Modals />
+      <Toasts />
+    </div>
+  );
+}
+
+export function App() {
+  const ready = useGameStore((s) => s.ready);
+  if (!ready) return <div className="app carpet" />;
+  return <Game />;
+}

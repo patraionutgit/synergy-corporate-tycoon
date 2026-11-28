@@ -105,6 +105,10 @@ export interface GameState {
   life: LifetimeStats;
   settings: Settings;
   tutorialStep: number;
+  /** Wall clock (epoch ms) when the free daily shop gift was last claimed. */
+  shopGiftAt: number;
+  /** Wall clock (epoch ms) when this save was created (live event stub timer). */
+  createdWall: number;
   /** Achievement-ish flags (e.g. "seenStrategyLock"). */
   flags: Record<string, boolean>;
 }

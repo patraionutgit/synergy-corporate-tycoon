@@ -1,0 +1,203 @@
+import { memo, useEffect, useRef } from 'react';
+import { BALANCE } from '../../content/balance';
+import { DEPARTMENTS, type DeptId } from '../../content/departments';
+import { GEN_ICONS, Icon, InsightIcon, UpgradeCardIcon } from '../../assets/icons';
+import { t } from '../../content/strings/i18n';
+import { D, dmin } from '../../engine/decimal';
+import { formatInt, formatNumber } from '../../engine/format';
+import { cycleSec, isTierUnlocked, maxAffordable, tierRatePerSec, unitCost } from '../../engine/production';
+import { getMods, useGame, useGameStore } from '../../store/gameStore';
+import { genShort, rankShort, resName } from '../helpers';
+import type { GameState } from '../../engine/types';
+
+/** Progress bar driven by rAF straight from the engine state (no React re-render per frame). */
+function CycleBar({ dept, tier }: { dept: DeptId; tier: number }) {
+  const fill = useRef<HTMLDivElement>(null);
+  const fast = useGame((s) => s.depts[dept].gens[tier].owned.gt(0) && cycleSec(dept, tier, getMods()) < BALANCE.fastCycleSec);
+  const label = useGame((s) => rateLabel(s, dept, tier));
+
+  useEffect(() => {
+    let raf = 0;
+    let last = -1;
+    const loop = () => {
+      const s = useGameStore.getState().game;
+      const g = s?.depts[dept].gens[tier];
+      if (g && fill.current) {
+        const p = fast ? 1 : g.owned.gt(0) ? g.progress : 0;
+        if (p !== last) {
+          fill.current.style.transition = p < last ? 'none' : 'width 0.1s linear';
+          fill.current.style.width = `${(p * 100).toFixed(1)}%`;
+          last = p;
+        }
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [dept, tier, fast]);
+
+  return (
+    <div className="striped" role="progressbar" aria-label={label}>
+      <div ref={fill} className="striped-fill" style={{ width: 0 }} />
+      <span className="striped-label ol">{label}</span>
+    </div>
+  );
+}
+
+function rateLabel(s: GameState, dept: DeptId, tier: number): string {
+  const mods = getMods();
+  const owned = s.depts[dept].gens[tier].owned;
+  if (owned.lte(0)) return t('office.perSec', { n: 0 });
+  const perSec = tierRatePerSec(s, dept, tier, mods);
+  const cyc = cycleSec(dept, tier, mods);
+  if (perSec.gte(1) || cyc < BALANCE.fastCycleSec) return t('office.perSec', { n: formatNumber(perSec, s.settings.notation) });
+  const perCycle = perSec.mul(cyc);
+  return t('office.perCycle', { n: formatNumber(perCycle, s.settings.notation), s: +cyc.toFixed(1) });
+}
+
+function hireLabel(s: GameState, dept: DeptId, tier: number, amount: 1 | 10 | 'max'): { text: string; ok: boolean } {
+  const cfg = DEPARTMENTS[dept].tiers[tier];
+  if (!isTierUnlocked(s, dept, tier)) return { text: t('office.tierLocked', { rank: rankShort(cfg.unlockRank) }), ok: false };
+  const mods = getMods();
+  const max = maxAffordable(s, dept, tier, mods);
+  const name = genShort(dept, tier);
+  const verb = t(`gen.${dept}.${tier}.verb`);
+  const want = amount === 'max' ? D(1) : D(amount);
+  if (max.gte(want)) {
+    const n = amount === 'max' ? max : want;
+    return { text: t('office.hire', { verb, n: formatInt(n, s.settings.notation), name }), ok: true };
+  }
+  const c = unitCost(dept, tier, mods);
+  const missingVis = c.vis.mul(want).sub(s.vis);
+  const vis = formatNumber(c.vis.mul(want), s.settings.notation);
+  if (c.cross) {
+    const cross = formatNumber(c.cross.amount.mul(want), s.settings.notation);
+    return { text: t('office.costCross', { vis, cross, res: resName(c.cross.dept).toUpperCase() }), ok: false };
+  }
+  return { text: t('office.needed', { cost: t('office.costVis', { vis: formatNumber(dmin(missingVis, c.vis.mul(want)), s.settings.notation) }) }), ok: false };
+}
+
+export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: DeptId; tier: number }) {
+  const icon = GEN_ICONS[DEPARTMENTS[dept].tiers[tier].icon];
+  const buyAmount = useGameStore((s) => s.buyAmount);
+  const count = useGame((s) => formatInt(s.depts[dept].gens[tier].owned, s.settings.notation));
+  const fillPct = useGame((s) => {
+    const o = s.depts[dept].gens[tier].owned.floor();
+    if (o.lte(0)) return 0;
+    const next = D(10).pow(Math.floor(o.log10()) + 1);
+    return Math.round(o.div(next).toNumber() * 100);
+  });
+  const level = useGame((s) => s.genLevels[dept][tier]);
+  const hireText = useGame((s) => hireLabel(s, dept, tier, buyAmount).text);
+  const canHire = useGame((s) => hireLabel(s, dept, tier, buyAmount).ok);
+  const locked = useGame((s) => !isTierUnlocked(s, dept, tier));
+  const hire = useGameStore((s) => s.hire);
+  const openModal = useGameStore((s) => s.openModal);
+  const btnRef = useRef<HTMLButtonElement>(null);
+
+  const onHire = () => {
+    hire(dept, tier);
+    const el = btnRef.current;
+    if (el && canHire) {
+      el.classList.remove('pop');
+      void el.offsetWidth;
+      el.classList.add('pop');
+    }
+  };
+
+  return (
+    <div style={{ position: 'relative', display: 'flex', alignItems: 'center', opacity: locked ? 0.75 : 1 }}>
+      <div style={{ width: 96, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative', zIndex: 1 }}>
+        <span
+          style={{
+            background: '#fff',
+            border: '3px solid var(--outline)',
+            borderRadius: 8,
+            padding: '0 6px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 3,
+            marginBottom: -6,
+            position: 'relative',
+            zIndex: 2,
+          }}
+          aria-label={`Level ${level}`}
+        >
+          <InsightIcon size={14} />
+          <span className="ol" style={{ fontSize: 16, color: 'var(--blue)' }}>
+            {level}
+          </span>
+        </span>
+        <div
+          style={{
+            width: 78,
+            height: 78,
+            borderRadius: 999,
+            background: 'var(--blue)',
+            border: '4px solid var(--outline)',
+            boxShadow: '0 0 0 5px var(--panel-hi), inset 0 -8px 0 var(--blue-shade)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon spec={icon} size={50} stroke={3.5} />
+        </div>
+        <span
+          className="ol"
+          style={{
+            marginTop: -6,
+            width: 92,
+            textAlign: 'center',
+            fontSize: 15,
+            padding: '2px 0',
+            border: '3px solid var(--outline)',
+            borderRadius: 999,
+            background: `linear-gradient(90deg, var(--blue) ${fillPct}%, var(--panel-border) ${fillPct}%)`,
+            position: 'relative',
+            zIndex: 2,
+          }}
+        >
+          {count}
+        </span>
+      </div>
+      <div
+        style={{
+          flexGrow: 1,
+          minWidth: 0,
+          marginLeft: -18,
+          background: 'var(--panel)',
+          border: '4px solid var(--panel-border)',
+          borderRadius: 14,
+          padding: '8px 8px 8px 24px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 6,
+        }}
+      >
+        <CycleBar dept={dept} tier={tier} />
+        <div style={{ display: 'flex', gap: 6 }}>
+          <button
+            ref={btnRef}
+            type="button"
+            className={`chunky ol ${canHire ? 'green' : 'grey'}`}
+            style={{ flexGrow: 1, fontSize: hireText.length > 18 ? 15 : 17, minWidth: 0 }}
+            onClick={onHire}
+            aria-disabled={!canHire || undefined}
+          >
+            {hireText}
+          </button>
+          <button
+            type="button"
+            className="chunky blue"
+            style={{ width: 44, padding: 0, flexShrink: 0 }}
+            onClick={() => openModal({ type: 'upgradeGen', dept, tier })}
+            aria-label={t('office.upgradeTitle', { name: genShort(dept, tier) })}
+          >
+            <UpgradeCardIcon />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+});

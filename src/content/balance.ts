@@ -62,6 +62,13 @@ export const BALANCE = {
   eventMaxGapSec: 300,
   eventToastSec: 20,
 
+  /** Free daily shop gift. */
+  shopGiftHours: 24,
+  shopGiftPacks: 1,
+  shopGiftStockOptions: 5,
+  /** Live event stub: starts this many days after the first launch of a save. */
+  liveEventStartDays: 5,
+
   /** Coworker packs. */
   packSize: 3,
   dropRates: { free: 70, full: 22, key: 7, nephew: 1 },

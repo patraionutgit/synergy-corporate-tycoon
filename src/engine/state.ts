@@ -66,6 +66,8 @@ export function newGame(seed: number, wallNow: number): GameState {
     },
     settings: { sound: true, haptics: true, notation: 'letters', reducedMotion: false, assistant: true },
     tutorialStep: 0,
+    shopGiftAt: 0,
+    createdWall: wallNow,
     flags: {},
   };
 }
