@@ -184,6 +184,7 @@ export const en = {
     folderNormal: 'Folder ready: tap to open',
     folderGold: 'Gold folder ready: tap to open',
     free: 'FREE',
+    freeFolder: 'FREE FOLDER!',
   },
   okr: {
     screenKicker: 'YEAR {q} · KEY PERFORMANCE INDICATORS',
@@ -459,6 +460,7 @@ export const en = {
     max: 'MAX',
     upgrade: 'UPGRADE TO LEVEL {n}',
     upgradeCost: 'Costs {n} Insights',
+    levelUp: 'LEVEL {n}!',
     needInsights: 'Needs {n} Insights (you have {have})',
     headhunt: 'HEADHUNT 1 CV · {n}',
     headhuntBody: 'Pick a specific CV. Costs Insights. No luck involved, only LinkedIn.',

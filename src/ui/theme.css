@@ -505,6 +505,103 @@ a:focus-visible {
 
 .bounce { animation: bounce-y 1.2s ease-in-out infinite; }
 
+.shop-notice {
+  position: absolute;
+  right: 4px;
+  bottom: calc(100% + 10px);
+  z-index: 31;
+  white-space: nowrap;
+  background: var(--green);
+  border: 3px solid var(--outline);
+  border-radius: 10px;
+  padding: 3px 9px;
+  font-size: 14px;
+  pointer-events: none;
+}
+
+.shop-notice::after {
+  content: '';
+  position: absolute;
+  right: 22px;
+  bottom: -11px;
+  border: 8px solid transparent;
+  border-top-color: var(--outline);
+  border-bottom: 0;
+}
+
+/* ── Level-up celebration (CV and Advisor upgrades) ─────────────────── */
+
+.levelup-wrap { position: relative; }
+
+.levelup-card { animation: levelup-card 0.9s cubic-bezier(0.2, 1.4, 0.4, 1); }
+
+@keyframes levelup-card {
+  0% { transform: scale(1); filter: brightness(1); }
+  20% { transform: scale(1.22) rotate(-5deg); filter: brightness(1.9); }
+  45% { transform: scale(0.94) rotate(4deg); filter: brightness(1.3); }
+  70% { transform: scale(1.07) rotate(-1deg); filter: brightness(1.1); }
+  100% { transform: scale(1) rotate(0); filter: brightness(1); }
+}
+
+.levelup-rays {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 260px;
+  height: 260px;
+  margin: -130px 0 0 -130px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 0;
+  background: repeating-conic-gradient(rgba(246, 195, 67, 0.85) 0 10deg, transparent 10deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 20%, transparent 68%);
+  mask: radial-gradient(circle, #000 20%, transparent 68%);
+  animation: levelup-rays 1.4s ease-out forwards;
+}
+
+@keyframes levelup-rays {
+  0% { transform: scale(0.2) rotate(0); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: scale(1.15) rotate(90deg); opacity: 0; }
+}
+
+.levelup-text {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  z-index: 5;
+  white-space: nowrap;
+  font-size: 26px;
+  color: var(--gold);
+  pointer-events: none;
+  animation: levelup-text 1.4s ease-out forwards;
+}
+
+@keyframes levelup-text {
+  0% { transform: translate(-50%, 10px) scale(0.3); opacity: 0; }
+  25% { transform: translate(-50%, -10px) scale(1.25); opacity: 1; }
+  70% { transform: translate(-50%, -24px) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -48px) scale(0.9); opacity: 0; }
+}
+
+.levelup-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 2px;
+  z-index: 4;
+  pointer-events: none;
+  animation: levelup-spark 0.9s ease-out forwards;
+}
+
+@keyframes levelup-spark {
+  0% { transform: rotate(var(--a)) translateX(0) scale(1); opacity: 1; }
+  100% { transform: rotate(var(--a)) translateX(var(--d)) scale(0.2) rotate(180deg); opacity: 0; }
+}
+
 .cost-bubble {
   position: absolute;
   left: 50%;

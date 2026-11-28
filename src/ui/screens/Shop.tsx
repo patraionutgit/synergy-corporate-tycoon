@@ -6,7 +6,7 @@ import { advisorCardsNeeded, advisorState, canUpgradeAdvisor, nextShopFolderKind
 import { formatDuration, formatNumber } from '../../engine/format';
 import { purchaseService, type Product } from '../../services/monetization';
 import { useGame, useGameStore } from '../../store/gameStore';
-import { ChunkyButton, OutlinedText } from '../components/basics';
+import { ChunkyButton, LevelUpBurst, OutlinedText } from '../components/basics';
 import { Folder } from '../components/Folder';
 import { useNow } from '../hooks';
 import { ScreenHeader } from './Misc';
@@ -49,12 +49,15 @@ function AdvisorRow({ id }: { id: AdvisorId }) {
   const canUp = useGame((s) => canUpgradeAdvisor(s, id));
   const buyCard = useGameStore((s) => s.buyAdvisorCard);
   const upgrade = useGameStore((s) => s.upgradeAdvisor);
+  const [burst, setBurst] = useState(0);
   const need = advisorCardsNeeded(level);
   const maxed = level >= ADVISOR_MAX_LEVEL;
   return (
     <div className="panel" style={{ padding: 10, display: 'flex', gap: 10, alignItems: 'center' }}>
       <div style={{ width: 86, flexShrink: 0 }}>
-        <AdvisorCard id={id} level={level} />
+        <LevelUpBurst trigger={burst} text={t('cv.levelUp', { n: level })}>
+          <AdvisorCard id={id} level={level} />
+        </LevelUpBurst>
       </div>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         <div style={{ font: '800 13px/1.3 var(--font-body)' }}>{advisorEffect(id, level)}</div>
@@ -70,7 +73,10 @@ function AdvisorRow({ id }: { id: AdvisorId }) {
             </ChunkyButton>
           )}
           {need !== null && (
-            <ChunkyButton tone={canUp ? 'green' : 'grey'} disabled={!canUp} className={canUp ? 'glow' : ''} onClick={() => upgrade(id)} size={13} style={{ flex: 1, padding: '2px 6px' }}>
+            <ChunkyButton tone={canUp ? 'green' : 'grey'} disabled={!canUp} className={canUp ? 'glow' : ''} onClick={() => {
+                upgrade(id);
+                setBurst((b) => b + 1);
+              }} size={13} style={{ flex: 1, padding: '2px 6px' }}>
               {t('advisor.upgrade', { have: cards, need })}
             </ChunkyButton>
           )}

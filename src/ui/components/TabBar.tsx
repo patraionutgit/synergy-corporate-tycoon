@@ -164,6 +164,11 @@ export function TabBar() {
       <Tab screen="shop" label={t('tabs.shop')} current={current} bg="var(--gold)">
         <TabIcon name="shop" />
         {shopReady > 0 ? numBadge(shopReady, 'var(--green)') : null}
+        {shopReady > 0 && current !== 'shop' && (
+          <span className="shop-notice bounce ol ol-sm" aria-hidden="true">
+            {t('tabs.freeFolder')}
+          </span>
+        )}
         {timer(shopReady > 0 ? t('tabs.free') : formatDuration(shopNext), 'var(--gold)')}
       </Tab>
     </nav>

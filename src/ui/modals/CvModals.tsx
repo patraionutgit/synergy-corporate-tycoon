@@ -7,7 +7,7 @@ import { DEPARTMENTS } from '../../content/departments';
 import { t } from '../../content/strings/i18n';
 import { canUpgradeCv, cvCardsNeeded, cvDropRates, cvState, cvUnlockYear, cvUpgradeInsights, droppableCvs, headhuntCost, isCvAvailable, type CvDraw } from '../../engine/cvs';
 import { useGame, useGameStore } from '../../store/gameStore';
-import { ChunkyButton, Modal } from '../components/basics';
+import { ChunkyButton, LevelUpBurst, Modal } from '../components/basics';
 import { CV_STYLE, CvCard } from '../components/CvCard';
 import { cvName, deptName, genName } from '../helpers';
 import { RewardScreen } from './RewardScreen';
@@ -45,6 +45,7 @@ export function CvModal({ id }: { id: string }) {
   const headhunt = useGameStore((s) => s.headhuntCv);
   const close = useGameStore((s) => () => s.openModal(null));
   const hh = headhuntCost(id);
+  const [burst, setBurst] = useState(0);
   const upgradeCost = cvUpgradeInsights(level);
   const available = useGame((s) => isCvAvailable(s, id));
   return (
@@ -57,7 +58,9 @@ export function CvModal({ id }: { id: string }) {
     >
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
         <div style={{ width: 118, flexShrink: 0, paddingTop: 8 }}>
-          <CvCard id={id} level={level} cards={cards} need={need} showProgress={false} />
+          <LevelUpBurst trigger={burst} text={t('cv.levelUp', { n: level })}>
+            <CvCard id={id} level={level} cards={cards} need={need} showProgress={false} />
+          </LevelUpBurst>
         </div>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div className="card-white" style={{ padding: '8px 10px', font: '800 14px/1.35 var(--font-body)' }}>
@@ -79,7 +82,10 @@ export function CvModal({ id }: { id: string }) {
         {need === null ? t('cv.maxed') : t('cv.cards', { have: cards, need })}
       </div>
       {need !== null && (
-        <ChunkyButton tone={can ? 'green' : 'grey'} disabled={!can} className={can ? 'glow' : ''} onClick={() => upgrade(id)} style={{ minHeight: 56, flexDirection: 'column', gap: 2 }}>
+        <ChunkyButton tone={can ? 'green' : 'grey'} disabled={!can} className={can ? 'glow' : ''} onClick={() => {
+            upgrade(id);
+            setBurst((b) => b + 1);
+          }} style={{ minHeight: 56, flexDirection: 'column', gap: 2 }}>
           <span>{t('cv.upgrade', { n: level + 1 })}</span>
           <span style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 4 }}>
             <InsightIcon size={14} /> {t('cv.upgradeCost', { n: upgradeCost ?? 0 })}

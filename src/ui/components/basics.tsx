@@ -3,6 +3,36 @@ import { CloseIcon } from '../../assets/icons';
 import { t } from '../../content/strings/i18n';
 import { useGameStore } from '../../store/gameStore';
 
+/**
+ * Level-up celebration: wraps a card; when `trigger` changes the card jumps
+ * and flashes, golden rays spin behind it, sparks fly out and "LEVEL N!" pops up.
+ */
+export function LevelUpBurst({ trigger, text, children }: { trigger: number; text: string; children: ReactNode }) {
+  const sparks = ['#F6C343', '#7BD650', '#4AA8F0', '#E58FA6', '#FFFFFF', '#F6C343', '#9E7BEA', '#7FD3F2', '#F6C343', '#FFFFFF', '#7BD650', '#E0402E'];
+  return (
+    <div className="levelup-wrap">
+      {trigger > 0 && <span key={`r${trigger}`} className="levelup-rays" aria-hidden="true" />}
+      <div key={`c${trigger}`} className={trigger > 0 ? 'levelup-card' : undefined} style={{ position: 'relative', zIndex: 1 }}>
+        {children}
+      </div>
+      {trigger > 0 &&
+        sparks.map((c, i) => (
+          <span
+            key={`s${trigger}-${i}`}
+            className="levelup-spark"
+            aria-hidden="true"
+            style={{ background: c, ['--a' as string]: `${i * 30 + 8}deg`, ['--d' as string]: `${70 + (i % 3) * 22}px` }}
+          />
+        ))}
+      {trigger > 0 && (
+        <span key={`t${trigger}`} className="levelup-text ol" role="status">
+          {text}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function OutlinedText({
   children,
   size = 16,
