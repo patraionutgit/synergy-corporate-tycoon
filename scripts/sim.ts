@@ -64,7 +64,8 @@ function decide(s: GameState, manual: boolean): void {
   for (const c of CVS) while (upgradeCv(s, c.id));
   for (const d of DEPT_IDS) while (upgradeVision(s, d));
   mods = computeMods(s);
-  if (manual) for (const d of DEPT_IDS) tapGenerator(s, d, 0, mods);
+  // Manual generators (no CV yet) only work when tapped: tap every team each decision.
+  if (manual) for (const d of DEPT_IDS) for (let t = 0; t < TIER_COUNT; t++) tapGenerator(s, d, t, mods);
   // Tiers 2+ are paid with units of the tier below, which would otherwise keep producing.
   // A sensible player converts about once a minute and keeps at least half of the lower tier.
   decisions++;

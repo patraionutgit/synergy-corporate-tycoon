@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { OKRS, OKR_EXTRA, okrsRequired } from '../src/content/okrs';
 import { FOLDER_CVS, FOLDER_INSIGHTS, folderInsightScale } from '../src/content/folders';
+import { automateAll } from './helpers';
 import {
   D,
   activeOkrs,
@@ -10,6 +11,11 @@ import {
   claimOkr,
   computeMods,
   deserialize,
+  isAutomated,
+  stepProduction,
+  tapGenerator,
+  ownedBarFill,
+  buyCount,
   isDeptUnlocked,
   migrate,
   newGame,
@@ -35,7 +41,7 @@ describe('departments open by production', () => {
   });
 
   it('a department can open while you are away and starts working from then on', () => {
-    const s = newGame(1, 0);
+    const s = automateAll(newGame(1, 0));
     s.stats.produced.kitchen = D(4.9e6);
     s.depts.kitchen.gens[0].owned = D(1000); // ~833 coffee/s: crosses 5M after ~2 minutes
     applyOffline(s, 3600_000);
@@ -146,5 +152,52 @@ describe('save v5', () => {
     raw.life.promotions = 3;
     raw.life.jobHops = 1;
     expect(migrate(raw).years).toBe(5);
+  });
+});
+
+describe('manual work until the first CV', () => {
+  it('a generator without a CV waits for a tap, runs one cycle, then stops', () => {
+    const s = newGame(1, 0);
+    const mods = computeMods(s);
+    expect(isAutomated(s, 'kitchen', 0)).toBe(false);
+    stepProduction(s, mods, 5);
+    expect(s.stats.produced.kitchen.toNumber()).toBe(0);
+    expect(tapGenerator(s, 'kitchen', 0, mods)).toBe(true);
+    stepProduction(s, mods, 5); // one 1.2 s cycle only
+    expect(s.stats.produced.kitchen.toNumber()).toBe(1);
+    stepProduction(s, mods, 5);
+    expect(s.stats.produced.kitchen.toNumber()).toBe(1);
+  });
+
+  it('the first CV card of a job automates it, also while away', () => {
+    const s = newGame(1, 0);
+    s.cvs['kitchen:0'] = { level: 1, cards: 1 };
+    expect(isAutomated(s, 'kitchen', 0)).toBe(true);
+    stepProduction(s, computeMods(s), 6);
+    expect(s.stats.produced.kitchen.toNumber()).toBe(5);
+    const manual = newGame(1, 0);
+    applyOffline(manual, 3600_000);
+    expect(manual.stats.produced.kitchen.toNumber()).toBe(0);
+  });
+});
+
+describe('owned bar and buy steps', () => {
+  it('the bar keeps the highest band reached', () => {
+    expect(ownedBarFill({ owned: D(1300), peakExp: 3 })).toBeCloseTo(300 / 9000);
+    expect(ownedBarFill({ owned: D(900), peakExp: 3 })).toBe(0);
+    expect(ownedBarFill({ owned: D(5), peakExp: 0 })).toBeCloseTo(0.5);
+  });
+
+  it('1% and 10% spend that share of the budget, at least one unit', () => {
+    const s = newGame(1, 0);
+    const mods = computeMods(s);
+    s.vis = D(1e6);
+    const ten = buyCount(s, 'kitchen', 0, '10%', mods).toNumber();
+    const one = buyCount(s, 'kitchen', 0, '1%', mods).toNumber();
+    expect(ten).toBeGreaterThan(one);
+    expect(one).toBeGreaterThanOrEqual(1);
+    s.vis = D(20);
+    expect(buyCount(s, 'kitchen', 0, '1%', mods).toNumber()).toBe(1);
+    expect(buyCount(s, 'kitchen', 0, 100, mods).toNumber()).toBe(1);
   });
 });

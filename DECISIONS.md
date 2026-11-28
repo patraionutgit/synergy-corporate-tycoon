@@ -81,3 +81,12 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 - **CV upgrades cost Insights**: 50, 100, 200, 500, 800, 1000, 2000, 4000, 8000, 20000. Ten prices mean ten upgrades, so the max level is now 11 (the last one needs 2000 cards).
 - The hire button always reads "HIRE x1 INTERN": grey while you cannot pay, green when you can (no more "18 VIS NEEDED").
 - The reward screen uses the blue theme and centres every row.
+
+## Manual work, buy steps, owned bar, CV characters
+- **Nothing works by itself at first**: a generator without a CV waits for a tap, runs one cycle and stops (it shows "TAP!" and pulses). The **first CV card of a job automates it** for good (also counts once that CV is levelled). Tapping a running generator still skips 1 s. Only automated generators produce while you are away. The sim taps every team each decision.
+- **Buy steps**: x1, x10, x100, 1%, 10%, MAX. 1% / 10% spend that share of what the tier is paid with (VIS for tier 1, the tier below otherwise), at least one unit.
+- **Owned bar** works in powers of ten and keeps the highest band reached this year: at 1300 it shows 3 % of 1000–10,000; spending below 1000 shows it empty.
+- **Folder opening**: tapping anywhere reveals the rewards one by one; "OPEN IT" shows them all at once.
+- **CV cards** show an invented character (one per CV, built from portrait parts: interns wear headsets, managers glasses, Vision managers sunglasses), the job icon in the corner and, next to the name, the icon of what the CV boosts.
+- Rebalanced check: first promotion ~10 min; Manager ~15 h active, ~2.8 days with 10-minute sessions every 2 h (manual roles do not work offline).
+- **Employee CV levels make a job faster**: each level halves the cycle, rounded up to whole seconds and never below 1 s; what the rounding loses goes into a bigger amount per cycle, so the rate still doubles exactly (Coordinators: 1 per 3 s → 1.33 per 2 s → 1.33 per 1 s → 2.67 per 1 s → 5.33 per 1 s). At 1 s an automated job's bar is drawn always full. Manager CVs still double the amount for the whole department.

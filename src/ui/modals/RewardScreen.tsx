@@ -112,15 +112,21 @@ export function RewardScreen({
     return () => clearTimeout(id);
   }, [phase, shown, items.length]);
 
-  const open = () => {
+  const [instant, setInstant] = useState(false);
+  // "OPEN IT" shows everything at once; tapping anywhere else reveals the CVs one by one.
+  const open = (all: boolean) => {
     if (phase !== 'sealed') return;
+    setInstant(all);
     setPhase('opening');
     onOpen();
   };
+  useEffect(() => {
+    if (phase === 'summary' && instant && shown < items.length) setShown(items.length);
+  }, [phase, instant, shown, items.length]);
   const done = phase === 'summary' && shown >= items.length;
 
   return (
-    <div className="reward-screen" role="dialog" aria-modal="true" aria-label={kicker} onClick={phase === 'summary' && !done ? () => setShown(items.length) : undefined}>
+    <div className="reward-screen" role="dialog" aria-modal="true" aria-label={kicker} onClick={phase === 'sealed' ? () => open(false) : phase === 'summary' && !done ? () => setShown(items.length) : undefined}>
       <Sparks />
       {phase !== 'summary' ? (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: '0 24px' }}>
@@ -130,7 +136,10 @@ export function RewardScreen({
           {subtitle && <span style={{ font: '800 15px/1.35 var(--font-body)', textAlign: 'center', color: 'var(--text-soft)', maxWidth: 320 }}>{subtitle}</span>}
           <button
             type="button"
-            onClick={open}
+            onClick={(e) => {
+              e.stopPropagation();
+              open(false);
+            }}
             aria-label={t('letter.open')}
             className={phase === 'sealed' ? 'env-wiggle' : 'env-burst'}
             style={{ background: 'none', border: 0, padding: '30px 0 0', width: '100%', display: 'flex', justifyContent: 'center' }}
@@ -155,9 +164,14 @@ export function RewardScreen({
           </div>
         </div>
       )}
-      <div style={{ padding: '12px 24px calc(20px + var(--safe-bottom))', position: 'relative' }}>
+      <div style={{ padding: '12px 24px calc(20px + var(--safe-bottom))', position: 'relative' }} onClick={(e) => e.stopPropagation()}>
         {phase === 'sealed' && (
-          <ChunkyButton onClick={open} className="glow" size={22} style={{ width: '100%', minHeight: 60 }}>
+          <ChunkyButton
+            onClick={() => open(true)}
+            className="glow"
+            size={22}
+            style={{ width: '100%', minHeight: 60 }}
+          >
             {t('letter.openNow')}
           </ChunkyButton>
         )}

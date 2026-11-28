@@ -7,7 +7,7 @@ import { canUpgradeCv, cvCardsNeeded, cvState, hasCvCards } from '../../engine/c
 import { t } from '../../content/strings/i18n';
 import { D } from '../../engine/decimal';
 import { formatInt, formatNumber } from '../../engine/format';
-import { cycleSec, isTierUnlocked, maxAffordable, tierRatePerSec } from '../../engine/production';
+import { buyCount, isAutomated, ownedBarFill, cycleSec, isTierUnlocked, tierRatePerSec, type BuyAmount } from '../../engine/production';
 import { getMods, useGame, useGameStore } from '../../store/gameStore';
 import { genShort, rankShort } from '../helpers';
 import type { GameState } from '../../engine/types';
@@ -15,7 +15,9 @@ import type { GameState } from '../../engine/types';
 /** Progress bar driven by rAF straight from the engine state (no React re-render per frame). */
 function CycleBar({ dept, tier }: { dept: DeptId; tier: number }) {
   const fill = useRef<HTMLDivElement>(null);
-  const fast = useGame((s) => s.depts[dept].gens[tier].owned.gt(0) && cycleSec(dept, tier, getMods()) < BALANCE.fastCycleSec);
+  const fast = useGame(
+    (s) => s.depts[dept].gens[tier].owned.gt(0) && isAutomated(s, dept, tier) && cycleSec(dept, tier, getMods(), s) <= BALANCE.fastCycleSec,
+  );
   const label = useGame((s) => rateLabel(s, dept, tier));
 
   useEffect(() => {
@@ -59,8 +61,13 @@ function rateLabel(s: GameState, dept: DeptId, tier: number): string {
   const owned = s.depts[dept].gens[tier].owned;
   if (owned.lte(0)) return t('office.perSecUnit', { n: 0, unit });
   const perSec = tierRatePerSec(s, dept, tier, mods);
-  const cyc = cycleSec(dept, tier, mods);
-  if (perSec.gte(1) || cyc < BALANCE.fastCycleSec) {
+  const cyc = cycleSec(dept, tier, mods, s);
+  if (!isAutomated(s, dept, tier)) {
+    // Manual: what one tapped cycle makes.
+    if (!s.depts[dept].gens[tier].running) return t('office.tapToStart', { n: formatNumber(perSec.mul(cyc), s.settings.notation), unit });
+    return t('office.perCycleUnit', { n: formatNumber(perSec.mul(cyc), s.settings.notation), unit, s: +cyc.toFixed(1) });
+  }
+  if (cyc <= BALANCE.fastCycleSec) {
     return t('office.perSecUnit', { n: formatNumber(perSec, s.settings.notation), unit });
   }
   const perCycle = perSec.mul(cyc);
@@ -83,18 +90,19 @@ function Floaters({ dept }: { dept: DeptId }) {
   );
 }
 
-function hireLabel(s: GameState, dept: DeptId, tier: number, amount: 1 | 10 | 'max'): { text: string; ok: boolean } {
+function hireLabel(s: GameState, dept: DeptId, tier: number, amount: BuyAmount): { text: string; ok: boolean } {
   const cfg = DEPARTMENTS[dept].tiers[tier];
   if (!isTierUnlocked(s, dept, tier)) return { text: t('office.tierLocked', { rank: rankShort(cfg.unlockRank) }), ok: false };
   const mods = getMods();
-  const max = maxAffordable(s, dept, tier, mods);
   const name = genShort(dept, tier);
   const verb = t(`gen.${dept}.${tier}.verb`);
-  const want = amount === 'max' ? D(1) : D(amount);
-  if (max.gte(want)) {
-    const n = amount === 'max' ? max : want;
+  const fixed = typeof amount === 'number';
+  const n = buyCount(s, dept, tier, amount, mods);
+  // Fixed counts need the whole amount; 1% / 10% / max need at least one unit.
+  if (fixed ? n.gte(amount) : n.gte(1)) {
     return { text: t('office.hire', { verb, n: formatInt(n, s.settings.notation), name }), ok: true };
   }
+  const want = fixed ? D(amount) : D(1);
   // Not affordable yet: same label on a grey button, it turns green once you can pay.
   return { text: t('office.hire', { verb, n: formatInt(want, s.settings.notation), name }), ok: false };
 }
@@ -103,12 +111,7 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
   const icon = GEN_ICONS[DEPARTMENTS[dept].tiers[tier].icon];
   const buyAmount = useGameStore((s) => s.buyAmount);
   const count = useGame((s) => formatInt(s.depts[dept].gens[tier].owned, s.settings.notation));
-  const fillPct = useGame((s) => {
-    const o = s.depts[dept].gens[tier].owned.floor();
-    if (o.lte(0)) return 0;
-    const next = D(10).pow(Math.floor(o.log10()) + 1);
-    return Math.round(o.div(next).toNumber() * 100);
-  });
+  const fillPct = useGame((s) => Math.round(ownedBarFill(s.depts[dept].gens[tier]) * 100));
   const cv = cvId(dept, tier);
   const level = useGame((s) => cvState(s, cv).level);
   const cvCards = useGame((s) => cvState(s, cv).cards);
@@ -121,6 +124,7 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
   const hire = useGameStore((s) => s.hire);
   const tap = useGameStore((s) => s.tap);
   const canTap = useGame((s) => s.depts[dept].gens[tier].owned.gt(0));
+  const idle = useGame((s) => s.depts[dept].gens[tier].owned.gt(0) && !isAutomated(s, dept, tier) && !s.depts[dept].gens[tier].running);
   const iconRef = useRef<HTMLButtonElement>(null);
   const onTap = () => {
     tap(dept, tier);
@@ -167,9 +171,15 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
             {level}
           </span>
         </span>
+        {idle && (
+          <span className="ol ol-sm bounce" aria-hidden="true" style={{ position: 'absolute', top: 18, right: -4, zIndex: 3, background: 'var(--green)', border: '2px solid var(--outline)', borderRadius: 6, fontSize: 12, padding: '0 4px' }}>
+            {t('office.tap')}
+          </span>
+        )}
         <button
           ref={iconRef}
           type="button"
+          className={idle ? 'tap-me' : undefined}
           onClick={onTap}
           aria-label={t('office.tapAria', { name: genShort(dept, tier) })}
           style={{

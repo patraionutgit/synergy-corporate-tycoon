@@ -504,6 +504,12 @@ a:focus-visible {
 }
 
 .bounce { animation: bounce-y 1.2s ease-in-out infinite; }
+.tap-me { animation: tap-me 1s ease-in-out infinite; }
+
+@keyframes tap-me {
+  0%, 100% { box-shadow: 0 0 0 5px var(--panel-hi), inset 0 -8px 0 var(--blue-shade); }
+  50% { box-shadow: 0 0 0 9px var(--green), inset 0 -8px 0 var(--blue-shade); }
+}
 .pop { animation: purchase-pop 0.25s ease; }
 .glow { animation: pulse-glow 1.4s ease-in-out infinite; }
 

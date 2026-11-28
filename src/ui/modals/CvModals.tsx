@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { InsightIcon, StockIcon } from '../../assets/icons';
 import { BALANCE } from '../../content/balance';
 import { CVS, CV_BY_ID } from '../../content/cvs';
+import { DEPARTMENTS } from '../../content/departments';
 import { t } from '../../content/strings/i18n';
 import { canUpgradeCv, cvCardsNeeded, cvDropRates, cvState, cvUnlockYear, cvUpgradeInsights, droppableCvs, headhuntCost, isCvAvailable, type CvDraw } from '../../engine/cvs';
 import { useGame, useGameStore } from '../../store/gameStore';
@@ -24,7 +25,12 @@ function cvEffect(id: string, level: number): string {
   if (cfg.kind === 'vision') return t('cv.effectVision', { x: mult, dept: deptName(cfg.dept) });
   const name = genName(cfg.dept, cfg.tier!);
   const out = cfg.tier === 0 ? t(`dept.${cfg.dept}.resource`) : genName(cfg.dept, cfg.tier! - 1);
-  return t('cv.effectEmployee', { x: mult, name, out });
+  // Each level halves the cycle (whole seconds, min 1 s); the rest goes into the amount.
+  const base = BALANCE.cycleSec[cfg.tier!];
+  const ideal = base / mult;
+  const sec = level <= 1 ? base : Math.min(base, Math.max(1, Math.ceil(ideal - 1e-9)));
+  const n = +((DEPARTMENTS[cfg.dept].tiers[cfg.tier!].output * sec) / ideal).toFixed(2);
+  return t(sec <= 1 ? 'cv.effectEmployeeSec' : 'cv.effectEmployee', { n, name, out, s: +sec.toFixed(1) });
 }
 
 export function CvModal({ id }: { id: string }) {

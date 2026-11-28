@@ -134,7 +134,7 @@ function Controls() {
         ariaLabel={t('office.buyAmount', { n: String(buyAmount) })}
         style={{ borderRadius: '8px 18px 18px 8px', padding: '4px 16px', minWidth: 64, ['--cs' as string]: 'var(--green-shade)' }}
       >
-        {buyAmount === 'max' ? 'MAX' : `x${buyAmount}`}
+        {buyAmount === 'max' ? 'MAX' : typeof buyAmount === 'string' ? buyAmount : `x${buyAmount}`}
       </ChunkyButton>
       <ChunkyButton
         tone={boostLeft ? 'gold' : 'dark'}

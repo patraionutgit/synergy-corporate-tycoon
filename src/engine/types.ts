@@ -8,8 +8,12 @@ export interface GenState {
   owned: Decimal;
   /** Cycle progress in [0, 1). */
   progress: number;
+  /** Manual generators (no CV yet): a cycle started by a tap is in progress. */
+  running?: boolean;
   /** Units bought with VIS this rank (drives the price; chain-made units do not count). */
   bought?: number;
+  /** Highest power of ten of `owned` reached this year: the owned bar keeps that scale (1000–10,000...). */
+  peakExp?: number;
 }
 
 export interface DeptState {

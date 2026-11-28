@@ -2,7 +2,7 @@ import { BALANCE } from '../content/balance';
 import { DEPARTMENTS, DEPT_IDS, TIER_COUNT, type DeptId } from '../content/departments';
 import { D, Decimal, ZERO } from './decimal';
 import { computeMods, type Mods } from './modifiers';
-import { addVis, addWork, cycleSec, outputPerUnit } from './production';
+import { addVis, addWork, cycleSec, isAutomated, notePeaks, outputPerUnit } from './production';
 import { visPerSec } from './vision';
 import { isDeptUnlocked, perDept } from './state';
 import type { GameState } from './types';
@@ -37,7 +37,10 @@ export function advanceContinuous(state: GameState, mods: Mods, t: number, rateM
     if (t0 === undefined) continue;
     const span = t - t0;
     const ds = state.depts[dept];
-    const u = Array.from({ length: TIER_COUNT }, (_, k) => (outputPerUnit(state, dept, k, mods) / cycleSec(dept, k, mods)) * rateMult);
+    // Only generators with a CV work while you are away (manual ones need taps).
+    const u = Array.from({ length: TIER_COUNT }, (_, k) =>
+      isAutomated(state, dept, k) ? (outputPerUnit(state, dept, k, mods) / cycleSec(dept, k, mods, state)) * rateMult : 0,
+    );
     let upper: Poly = [ds.gens[TIER_COUNT - 1].owned];
     const polys: Poly[] = new Array(TIER_COUNT);
     polys[TIER_COUNT - 1] = upper;
@@ -67,6 +70,7 @@ export function advanceContinuous(state: GameState, mods: Mods, t: number, rateM
     addWork(state, dept, work);
     produced[dept] = work;
   }
+  notePeaks(state);
   return produced;
 }
 

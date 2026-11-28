@@ -11,11 +11,12 @@ import {
   newGame,
   serialize,
 } from '../src/engine';
+import { automateAll } from './helpers';
 import { parseBackup } from '../src/services/backup';
 
 describe('offline progress', () => {
   it('matches the tick simulation closely for a tier chain', () => {
-    const a = newGame(1, 0);
+    const a = automateAll(newGame(1, 0));
     a.stats.produced.kitchen = D(5e6); // Communications open
     a.depts.comms.gens[1].owned = D(3);
     a.depts.comms.gens[2].owned = D(1);
@@ -31,33 +32,33 @@ describe('offline progress', () => {
   });
 
   it('caps credited time at 8 hours', () => {
-    const s = newGame(1, 0);
+    const s = automateAll(newGame(1, 0));
     const r = applyOffline(s, 24 * 3600_000)!;
     expect(r.capped).toBe(true);
     expect(r.creditedSec).toBe(BALANCE.offlineCapHours * 3600);
-    const s2 = newGame(1, 0);
+    const s2 = automateAll(newGame(1, 0));
     applyOffline(s2, BALANCE.offlineCapHours * 3600_000);
     expect(s.vis.toNumber()).toBeCloseTo(s2.vis.toNumber(), 3);
   });
 
   it('CV levels boost offline production too', () => {
-    const plain = newGame(1, 0);
+    const plain = automateAll(newGame(1, 0));
     applyOffline(plain, 3600_000);
-    const withCv = newGame(1, 0);
-    withCv.cvs['kitchen:0'] = { level: 2, cards: 0 };
+    const withCv = automateAll(newGame(1, 0));
+    withCv.cvs['kitchen:0'] = { level: 2, cards: 1 };
     applyOffline(withCv, 3600_000);
     expect(withCv.stats.produced.kitchen.toNumber() / plain.stats.produced.kitchen.toNumber()).toBeCloseTo(2, 3);
   });
 
   it('VIS keeps flowing per second while away', () => {
-    const s = newGame(1, 0);
+    const s = automateAll(newGame(1, 0));
     s.depts.comms.vision = 2; // +2 VIS/s
     const r = applyOffline(s, 600_000)!;
     expect(r.visGained.toNumber()).toBeCloseTo(600 * (BALANCE.visBasePerSec + 2), 3);
   });
 
   it('ignores clock rollback and restores morale', () => {
-    const s = newGame(1, 0);
+    const s = automateAll(newGame(1, 0));
     s.morale = 20;
     expect(applyOffline(s, -5_000_000)).toBeNull();
     expect(s.stats.produced.kitchen.toNumber()).toBe(0);
@@ -66,7 +67,7 @@ describe('offline progress', () => {
   });
 
   it('reports the VIS earned while away', () => {
-    const s = newGame(1, 0);
+    const s = automateAll(newGame(1, 0));
     const r = applyOffline(s, 3600_000)!;
     expect(r.visGained.toNumber()).toBeGreaterThan(0);
     expect(r.visGained.toNumber()).toBeCloseTo(s.vis.toNumber() - BALANCE.startVis, 3);

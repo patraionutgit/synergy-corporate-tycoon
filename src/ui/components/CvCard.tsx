@@ -1,6 +1,8 @@
 import { memo } from 'react';
-import { DEPT_ICONS, GEN_ICONS, Icon } from '../../assets/icons';
-import { CV_BY_ID } from '../../content/cvs';
+import { DEPT_ICONS, GEN_ICONS, Icon, VisIcon } from '../../assets/icons';
+import { CV_BY_ID, type CvConfig } from '../../content/cvs';
+import { CV_PORTRAITS } from '../../content/cvPortraits';
+import { Portrait } from './Portrait';
 import { DEPARTMENTS } from '../../content/departments';
 import { t } from '../../content/strings/i18n';
 import { cvName } from '../helpers';
@@ -10,6 +12,13 @@ export const CV_STYLE = {
   manager: { frame: '#4AA8F0', pin: '#2F8BD6', inner: 'linear-gradient(#EAF5FF, #A9D3F7)' },
   vision: { frame: '#F6C343', pin: '#C99A22', inner: 'linear-gradient(#FFF8E1, #F7DC8A)' },
 } as const;
+
+/** Icon of what a CV boosts: the work or the unit below (employee), the department (manager), Visibility (Vision manager). */
+export function CvTargetIcon({ cfg, size = 14 }: { cfg: CvConfig; size?: number }) {
+  if (cfg.kind === 'vision') return <VisIcon size={size} />;
+  if (cfg.kind === 'manager' || cfg.tier === 0) return <Icon spec={DEPT_ICONS[cfg.dept]} size={size} stroke={2.5} />;
+  return <Icon spec={GEN_ICONS[DEPARTMENTS[cfg.dept].tiers[cfg.tier! - 1].icon]} size={size} stroke={2.5} />;
+}
 
 /** A pinned CV card: grey for employees (one per generator), blue for managers (one per department). */
 export const CvCard = memo(function CvCard({
@@ -59,36 +68,37 @@ export const CvCard = memo(function CvCard({
             justifyContent: 'center',
           }}
         >
-          {/* CV paper with the job's icon */}
-          <div style={{ position: 'absolute', top: 6, left: 8, right: 8, height: 10, display: 'flex', gap: 3 }} aria-hidden="true">
-            <span style={{ flex: 2, background: '#9AA3B2', borderRadius: 3 }} />
-            <span style={{ flex: 1, background: '#C9CED8', borderRadius: 3 }} />
+          {/* The character on the CV, with the job's icon in the corner */}
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'flex-end' }} aria-hidden="true">
+            <Portrait p={CV_PORTRAITS[id]} height={height} />
           </div>
-          <Icon spec={icon} size={height * 0.5} stroke={4} />
-          {cfg.kind !== 'employee' && (
-            <svg width="20" height="30" viewBox="0 0 20 30" aria-hidden="true" style={{ position: 'absolute', right: 8, top: 18 }}>
-              <path d="M7 2 H13 L15 20 L10 28 L5 20Z" fill={cfg.kind === 'vision' ? '#9E7BEA' : '#E0402E'} stroke="#1B1D22" strokeWidth="2.5" strokeLinejoin="round" />
-            </svg>
-          )}
+          <span
+            aria-hidden="true"
+            style={{ position: 'absolute', top: 3, left: 3, background: 'rgba(255,255,255,0.85)', border: '2px solid var(--outline)', borderRadius: 6, padding: 1, display: 'flex' }}
+          >
+            <Icon spec={icon} size={Math.round(height * 0.2)} stroke={3} />
+          </span>
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, background: 'rgba(27,29,34,0.72)', textAlign: 'center', padding: '2px 0' }}>
             <span className="ol ol-sm" style={{ fontSize: 14, color: 'var(--insight)' }}>
               {t('coworkers.level', { n: level })}
             </span>
           </div>
         </div>
-        <span
-          style={{
-            display: 'block',
-            textAlign: 'center',
-            font: '900 9px var(--font-body)',
-            color: 'var(--outline)',
-            padding: '3px 0 1px',
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-          }}
-        >
-          {cvName(id).toUpperCase()}
+        <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3, padding: '3px 0 1px', minWidth: 0 }}>
+          <span style={{ flexShrink: 0, display: 'flex' }} aria-hidden="true">
+            <CvTargetIcon cfg={cfg} size={13} />
+          </span>
+          <span
+            style={{
+              font: '900 9px var(--font-body)',
+              color: 'var(--outline)',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {cvName(id).toUpperCase()}
+          </span>
         </span>
       </div>
       {showProgress && (

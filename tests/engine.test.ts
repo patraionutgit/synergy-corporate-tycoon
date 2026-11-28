@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { automateAll } from './helpers';
 import { BALANCE } from '../src/content/balance';
 import { DEPARTMENTS } from '../src/content/departments';
 import { OKRS, okrsRequired } from '../src/content/okrs';
@@ -14,6 +15,7 @@ import {
   jobHop,
   jobHopEndorsements,
   maxAffordable,
+  outputPerUnit,
   newGame,
   promote,
   rankMultiplier,
@@ -30,7 +32,7 @@ import {
   type GameState,
 } from '../src/engine';
 
-const fresh = (): GameState => newGame(42, 0);
+const fresh = (): GameState => automateAll(newGame(42, 0));
 /** Fresh game with Communications already open (5M Coffee produced this year). */
 const withComms = (): GameState => {
   const s = fresh();
@@ -190,8 +192,22 @@ describe('hiring and costs', () => {
     expect(cvMult(s, 'kitchen', 0)).toBe(4);
     expect(cvMult(s, 'kitchen', 3)).toBe(2);
     expect(cvMult(s, 'comms', 0)).toBe(1);
-    stepProduction(s, computeMods(s), 1.2);
-    expect(s.depts.kitchen.resource.toNumber()).toBeCloseTo(4, 6);
+    // Level 2 Intern: 1 s cycles (was 1.2 s) with 1.67 coffee each; ×2 manager: 3.33 per second = 4× the base rate.
+    expect(cycleSec('kitchen', 0, computeMods(s), s)).toBe(1);
+    stepProduction(s, computeMods(s), 6);
+    expect(s.depts.kitchen.resource.toNumber()).toBeCloseTo(20, 6);
+  });
+
+  it('employee CV levels halve the cycle down to 1 s, then grow the amount', () => {
+    const s = fresh();
+    const mods = computeMods(s);
+    const steps = [1, 2, 3, 4, 5].map((level) => {
+      s.cvs['kitchen:1'] = { level, cards: 1 };
+      const sec = cycleSec('kitchen', 1, mods, s);
+      return [sec, +(outputPerUnit(s, 'kitchen', 1, mods)).toFixed(2)];
+    });
+    // Coordinators: 1 per 3 s base.
+    expect(steps).toEqual([[3, 1], [2, 1.33], [1, 1.33], [1, 2.67], [1, 5.33]]);
   });
 });
 

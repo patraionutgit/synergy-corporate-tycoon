@@ -19,6 +19,7 @@ import {
   tapGenerator,
   tick,
   type BuyAmount,
+  BUY_AMOUNTS,
   type GameEvent,
   type GameState,
   type Mods,
@@ -149,8 +150,7 @@ export const useGameStore = create<Store>((set, get) => {
     },
     setDept: (dept) => set({ dept }),
     cycleBuyAmount: () => {
-      const order: BuyAmount[] = [1, 10, 'max'];
-      const next = order[(order.indexOf(get().buyAmount) + 1) % order.length];
+      const next = BUY_AMOUNTS[(BUY_AMOUNTS.indexOf(get().buyAmount) + 1) % BUY_AMOUNTS.length];
       fx('tap');
       set({ buyAmount: next });
     },

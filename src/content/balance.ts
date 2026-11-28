@@ -8,8 +8,8 @@ export const BALANCE = {
 
   /** Base cycle duration per tier (index 0 = tier 1). */
   cycleSec: [1.2, 3, 6, 12, 30],
-  /** Below this cycle time the bar is drawn permanently full and shows "/ SEC". */
-  fastCycleSec: 0.5,
+  /** At or below this cycle time (automated jobs) the bar is drawn permanently full and shows "/ SEC". */
+  fastCycleSec: 1,
 
   /**
    * Price growth per unit bought (index = tier). Tier 1 is paid in VIS, higher tiers only in units
