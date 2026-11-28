@@ -7,9 +7,9 @@ import { canUpgradeCv, cvCardsNeeded, cvState, hasCvCards } from '../../engine/c
 import { t } from '../../content/strings/i18n';
 import { D } from '../../engine/decimal';
 import { formatInt, formatNumber } from '../../engine/format';
-import { buyCount, isAutomated, ownedBarFill, cycleSec, isTierUnlocked, tierRatePerSec, type BuyAmount } from '../../engine/production';
+import { buyCount, canUnlockTier, isTierOpened, isTierRankOpen, tierUnlockCost, isAutomated, ownedBarFill, cycleSec, isTierUnlocked, tierRatePerSec, type BuyAmount } from '../../engine/production';
 import { getMods, useGame, useGameStore } from '../../store/gameStore';
-import { genShort, rankShort } from '../helpers';
+import { genName, genShort, rankShort } from '../helpers';
 import type { GameState } from '../../engine/types';
 
 /** Progress bar driven by rAF straight from the engine state (no React re-render per frame). */
@@ -92,7 +92,7 @@ function Floaters({ dept }: { dept: DeptId }) {
 
 function hireLabel(s: GameState, dept: DeptId, tier: number, amount: BuyAmount): { text: string; ok: boolean } {
   const cfg = DEPARTMENTS[dept].tiers[tier];
-  if (!isTierUnlocked(s, dept, tier)) return { text: t('office.tierLocked', { rank: rankShort(cfg.unlockRank) }), ok: false };
+  if (!isTierRankOpen(s, dept, tier)) return { text: t('office.tierLocked', { rank: rankShort(cfg.unlockRank) }), ok: false };
   const mods = getMods();
   const name = genShort(dept, tier);
   const verb = t(`gen.${dept}.${tier}.verb`);
@@ -121,6 +121,15 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
   const hireText = useGame((s) => hireLabel(s, dept, tier, buyAmount).text);
   const canHire = useGame((s) => hireLabel(s, dept, tier, buyAmount).ok);
   const locked = useGame((s) => !isTierUnlocked(s, dept, tier));
+  // Locked by saved work (not by rank): the row offers "UNLOCK <NAME>".
+  const toUnlock = useGame((s) => isTierRankOpen(s, dept, tier) && !isTierOpened(s, dept, tier));
+  const canUnlock = useGame((s) => canUnlockTier(s, dept, tier));
+  const isNextLock = useGame((s) => tier === (s.depts[dept].tiersOpen ?? 1));
+  const saveRatio = useGame((s) => Math.min(1, s.depts[dept].resource.div(tierUnlockCost(tier)).toNumber()));
+  const saveText = useGame((s) =>
+    t('office.saveToUnlock', { n: formatNumber(tierUnlockCost(tier), s.settings.notation), unit: t(`dept.${dept}.unit`) }),
+  );
+  const unlock = useGameStore((s) => s.unlockTier);
   const hire = useGameStore((s) => s.hire);
   const tap = useGameStore((s) => s.tap);
   const canTap = useGame((s) => s.depts[dept].gens[tier].owned.gt(0));
@@ -232,17 +241,26 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
         }}
       >
         {tier === 0 && <Floaters dept={dept} />}
-        <CycleBar dept={dept} tier={tier} />
+        {toUnlock ? (
+          <div className="striped" role="progressbar" aria-label={saveText}>
+            <div style={{ height: '100%', width: `${saveRatio * 100}%`, background: 'var(--gold)', borderRadius: 999 }} />
+            <span className="striped-label ol" style={{ fontSize: saveText.length > 24 ? 12 : 14 }}>
+              {isNextLock ? saveText : t('office.unlockPrevFirst', { name: genName(dept, tier - 1) })}
+            </span>
+          </div>
+        ) : (
+          <CycleBar dept={dept} tier={tier} />
+        )}
         <div style={{ display: 'flex', gap: 6 }}>
           <button
             ref={btnRef}
             type="button"
-            className={`chunky ol ${canHire ? 'green' : 'grey'}`}
+            className={`chunky ol ${(toUnlock ? canUnlock : canHire) ? 'green' : 'grey'}`}
             style={{ flexGrow: 1, fontSize: hireText.length > 18 ? 15 : 17, minWidth: 0 }}
-            onClick={onHire}
+            onClick={toUnlock ? () => unlock(dept, tier) : onHire}
             aria-disabled={!canHire || undefined}
           >
-            {hireText}
+            {toUnlock ? t('office.unlockTier', { name: genShort(dept, tier) }) : hireText}
           </button>
           <button
             type="button"

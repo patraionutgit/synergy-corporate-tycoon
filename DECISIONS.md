@@ -90,3 +90,9 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 - **CV cards** show an invented character (one per CV, built from portrait parts: interns wear headsets, managers glasses, Vision managers sunglasses), the job icon in the corner and, next to the name, the icon of what the CV boosts.
 - Rebalanced check: first promotion ~10 min; Manager ~15 h active, ~2.8 days with 10-minute sessions every 2 h (manual roles do not work offline).
 - **Employee CV levels make a job faster**: each level halves the cycle, rounded up to whole seconds and never below 1 s; what the rounding loses goes into a bigger amount per cycle, so the rate still doubles exactly (Coordinators: 1 per 3 s → 1.33 per 2 s → 1.33 per 1 s → 2.67 per 1 s → 5.33 per 1 s). At 1 s an automated job's bar is drawn always full. Manager CVs still double the amount for the whole department.
+
+## Locked roles, 1 VIS per hire, CV directory
+- **Roles above the first start locked every year**: the row says "UNLOCK COORDINATOR" and "Save 500 coffee to unlock". Unlocking spends that saved work (`tierUnlockCost` = 500 / 50K / 5M / 500M work units of the department, per tier) and lasts for the year. Roles unlock in order. Save v7 keeps every role an old save already had.
+- **Every hire costs 1 VIS**, whatever the role (`hireVis`); higher roles also cost units of the role below (Coordinator = 1 VIS + 10 Interns). The 1 VIS never grows. The lower-unit part keeps its gentle growth (+2–3 % per unit bought): with fully flat prices the chain grows exponentially and the sim overflowed to infinity after ~3 hours.
+- **CV directory** lists all 35 CVs: FOUND (you have had at least one card) and NOT FOUND (a "?" card showing the year it starts dropping, or "CAN DROP NOW").
+- Pace after this change (sim): first promotion ~5 min (a real player, tapping by hand at first, is slower), Team Lead ~40 min, Manager ~6 h active / ~13 h in sessions, Senior Manager ~2.8 days.

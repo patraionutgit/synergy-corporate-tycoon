@@ -12,13 +12,20 @@ export const BALANCE = {
   fastCycleSec: 1,
 
   /**
-   * Price growth per unit bought (index = tier). Tier 1 is paid in VIS, higher tiers only in units
-   * of the tier below. Units made by the tier above are free and do not raise the price.
-   * Without this, automatic income on flat prices grows exponentially.
+   * Growth of the lower-tier part of the price per unit bought (index = tier; the 1 VIS never grows).
+   * Flat lower-tier prices make the chain grow exponentially (the sim overflowed in ~3 h).
+   * Units made by the tier above are free and do not raise the price.
    */
-  costGrowth: [1.07, 1.02, 1.02, 1.025, 1.03],
+  costGrowth: [1, 1.02, 1.02, 1.025, 1.03],
+  /** VIS every unit costs, whatever the tier (higher tiers also cost units of the tier below). */
+  hireVis: 1,
   /** Base units of the tier below that one unit of tier k costs (index = tier). Tier 2+ costs no VIS. */
   prevTierCost: [0, 10, 15, 20, 30],
+  /**
+   * Work of the department you must have saved to unlock a tier for the year
+   * (index = tier; tier 1 is always open). Unlocking spends it.
+   */
+  tierUnlockCost: [0, 500, 50_000, 5_000_000, 500_000_000],
   /** Tier k (k ≥ 2) output: units of tier k-1 per unit per cycle (index = tier; tier 1 is per department). */
   tierOutput: [0, 1, 1, 0.5, 0.5],
 

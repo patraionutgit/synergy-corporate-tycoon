@@ -4,7 +4,7 @@ import { D, ZERO } from './decimal';
 import { createRng } from './rng';
 import type { DeptState, GameState, RankStats } from './types';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 const perDept = <T>(fn: (d: DeptId) => T): Record<DeptId, T> =>
   Object.fromEntries(DEPT_IDS.map((d) => [d, fn(d)])) as Record<DeptId, T>;
@@ -14,6 +14,7 @@ export function newDept(id: DeptId): DeptState {
   return {
     resource: ZERO,
     vision: 0,
+    tiersOpen: 1,
     gens: Array.from({ length: TIER_COUNT }, (_, i) => ({ owned: D(i === 0 ? start : 0), progress: 0 })),
   };
 }

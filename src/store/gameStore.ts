@@ -19,6 +19,7 @@ import {
   tapGenerator,
   tick,
   type BuyAmount,
+  unlockTier,
   BUY_AMOUNTS,
   type GameEvent,
   type GameState,
@@ -76,6 +77,7 @@ interface Store {
   openModal(m: Modal | null): void;
 
   hire(dept: DeptId, tier: number): void;
+  unlockTier(dept: DeptId, tier: number): void;
   tap(dept: DeptId, tier: number): void;
   openLetter(okrId: string): void;
   closeModal(): void;
@@ -160,6 +162,12 @@ export const useGameStore = create<Store>((set, get) => {
       showNextLetter();
     },
 
+    unlockTier: (dept, tier) => {
+      const ok = unlockTier(g(), dept, tier);
+      fx(ok ? 'promote' : 'error');
+      if (ok) void hapticLight(g().settings.haptics);
+      commit();
+    },
     hire: (dept, tier) => {
       const n = buy(g(), dept, tier, get().buyAmount, getMods());
       if (n.gt(0)) {

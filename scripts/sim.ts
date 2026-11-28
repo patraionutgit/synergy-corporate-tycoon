@@ -29,7 +29,7 @@ import {
   promote,
   tapGenerator,
   tick,
-  unitCost,
+  unlockTier,
   upgradeCv,
   upgradeVision,
   visPerSec,
@@ -62,7 +62,9 @@ function decide(s: GameState, manual: boolean): void {
   if (s.event) chooseEvent(s, s.event.id === 'replyAllStorm' ? 'mute' : s.event.id === 'uselessMeeting' ? 'attend' : 'sprint', mods);
   while (canOpenPack(s)) openPack(s);
   for (const c of CVS) while (upgradeCv(s, c.id));
-  for (const d of DEPT_IDS) while (upgradeVision(s, d));
+  // Unlock the next role as soon as the saved work allows, then Vision.
+  for (const d of DEPT_IDS) for (let t = 1; t < TIER_COUNT; t++) unlockTier(s, d, t);
+  for (const d of DEPT_IDS) for (let i = 0; i < 50 && upgradeVision(s, d); i++);
   mods = computeMods(s);
   // Manual generators (no CV yet) only work when tapped: tap every team each decision.
   if (manual) for (const d of DEPT_IDS) for (let t = 0; t < TIER_COUNT; t++) tapGenerator(s, d, t, mods);
@@ -80,15 +82,9 @@ function decide(s: GameState, manual: boolean): void {
       }
     }
   }
-  // Tier 1 costs VIS: keep buying the cheapest one.
-  for (let i = 0; i < 200; i++) {
-    let best: (typeof DEPT_IDS)[number] | null = null;
-    for (const d of DEPT_IDS) {
-      if (!isTierUnlocked(s, d, 0)) continue;
-      if (!best || unitCost(d, 0, mods, s).vis.lt(unitCost(best, 0, mods, s).vis)) best = d;
-    }
-    if (!best || buy(s, best, 0, 1, mods).lte(0)) break;
-  }
+  // Every unit costs 1 VIS: spend what is left on tier 1, split between the open departments.
+  const open = DEPT_IDS.filter((d) => isTierUnlocked(s, d, 0));
+  open.forEach((d, i) => buy(s, d, 0, maxAffordable(s, d, 0, mods, 1 / (open.length - i)), mods));
 }
 
 interface Result {

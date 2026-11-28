@@ -42,9 +42,9 @@ type Row = ['own', DeptId, number, number] | ['produce', DeptId, number] | ['cv'
 const TABLE: Row[][] = [
   // 0 Intern (year 1): Kitchen only until 5M Coffee opens Communications.
   [
-    ['own', 'kitchen', 1, 25],
-    ['produce', 'kitchen', 100_000],
-    ['own', 'kitchen', 2, 25],
+    ['own', 'kitchen', 1, 50],
+    ['produce', 'kitchen', 500_000],
+    ['own', 'kitchen', 2, 50],
     ['cv', 1],
     ['produce', 'kitchen', 2e6],
     ['own', 'kitchen', 3, 10],

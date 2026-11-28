@@ -21,6 +21,8 @@ export interface DeptState {
   resource: Decimal;
   /** Vision level of this category: each level adds VIS per second (1, then doubles). */
   vision: number;
+  /** How many tiers are unlocked this year (tier 1 always; the rest are bought with saved work). */
+  tiersOpen: number;
   gens: GenState[];
 }
 

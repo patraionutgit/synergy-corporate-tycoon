@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, expect, it } from 'vitest';
 import { OKRS, OKR_EXTRA, okrsRequired } from '../src/content/okrs';
 import { FOLDER_CVS, FOLDER_INSIGHTS, folderInsightScale } from '../src/content/folders';
@@ -16,6 +17,9 @@ import {
   tapGenerator,
   ownedBarFill,
   buyCount,
+  isTierUnlocked,
+  tierUnlockCost,
+  unlockTier,
   isDeptUnlocked,
   migrate,
   newGame,
@@ -197,7 +201,34 @@ describe('owned bar and buy steps', () => {
     expect(ten).toBeGreaterThan(one);
     expect(one).toBeGreaterThanOrEqual(1);
     s.vis = D(20);
-    expect(buyCount(s, 'kitchen', 0, '1%', mods).toNumber()).toBe(1);
-    expect(buyCount(s, 'kitchen', 0, 100, mods).toNumber()).toBe(1);
+    expect(buyCount(s, 'kitchen', 0, '1%', mods).toNumber()).toBe(1); // 0.2 VIS is not enough, at least 1
+    expect(buyCount(s, 'kitchen', 0, 100, mods).toNumber()).toBe(20);
+  });
+});
+
+describe('locked roles', () => {
+  it('higher roles unlock in order by spending saved work', () => {
+    const s = newGame(1, 0);
+    expect(isTierUnlocked(s, 'kitchen', 1)).toBe(false);
+    s.depts.kitchen.resource = D(tierUnlockCost(1) - 1);
+    expect(unlockTier(s, 'kitchen', 1)).toBe(false);
+    s.depts.kitchen.resource = D(tierUnlockCost(1) + 5);
+    expect(unlockTier(s, 'kitchen', 2)).toBe(false); // in order
+    expect(unlockTier(s, 'kitchen', 1)).toBe(true);
+    expect(s.depts.kitchen.resource.toNumber()).toBe(5);
+    expect(isTierUnlocked(s, 'kitchen', 1)).toBe(true);
+    s.reviewReady = true;
+    promote(s);
+    expect(isTierUnlocked(s, 'kitchen', 1)).toBe(false); // locks again next year
+  });
+
+  it('old saves keep every role they already had', () => {
+    const raw = JSON.parse(serialize(newGame(1, 0)));
+    raw.version = 6;
+    for (const d of Object.values<any>(raw.depts)) delete d.tiersOpen;
+    raw.depts.kitchen.gens[2].owned = { $d: '4' };
+    const m = migrate(raw);
+    expect(m.depts.kitchen.tiersOpen).toBe(3);
+    expect(m.depts.comms.tiersOpen).toBe(1);
   });
 });

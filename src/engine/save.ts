@@ -83,6 +83,19 @@ export const MIGRATIONS: Record<number, (raw: any) => any> = {
   4: (raw) => ({ ...raw, version: 5, years: 1 + (raw.life?.promotions ?? 0) + (raw.life?.jobHops ?? 0) }),
   // v5 → v6: KPIs give normal / gold folders.
   5: (raw) => ({ ...raw, version: 6, folders: {} }),
+  // v6 → v7: tiers above the first are unlocked with saved work; keep every tier you already have.
+  6: (raw) => {
+    const depts: any = {};
+    for (const [id, d] of Object.entries<any>(raw.depts ?? {})) {
+      const gens: any[] = d.gens ?? [];
+      let open = 1;
+      gens.forEach((g, i) => {
+        if (Number(g?.owned?.$d ?? 0) > 0) open = Math.max(open, i + 1);
+      });
+      depts[id] = { ...d, tiersOpen: open };
+    }
+    return { ...raw, version: 7, depts };
+  },
 };
 
 export function migrate(raw: any): any {

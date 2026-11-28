@@ -3,12 +3,12 @@ import { CardsIcon, CloseIcon, InsightIcon, StockIcon } from '../../assets/icons
 import { CVS, type CvKind } from '../../content/cvs';
 import { DEPT_IDS, type DeptId } from '../../content/departments';
 import { t } from '../../content/strings/i18n';
-import { cvCardsNeeded, cvState, droppableCvs, upgradableCvCount } from '../../engine/cvs';
+import { cvCardsNeeded, cvState, cvUnlockYear, isCvAvailable, upgradableCvCount } from '../../engine/cvs';
 import { formatNumber } from '../../engine/format';
 import { useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, CurrencyPill, OutlinedText } from '../components/basics';
 import { CvCard } from '../components/CvCard';
-import { deptName } from '../helpers';
+import { cvName, deptName } from '../helpers';
 
 function CvSlot({ id }: { id: string }) {
   const level = useGame((s) => cvState(s, id).level);
@@ -17,24 +17,63 @@ function CvSlot({ id }: { id: string }) {
   return <CvCard id={id} level={level} cards={cards} need={cvCardsNeeded(level)} onClick={() => openModal({ type: 'cv', id })} />;
 }
 
-function DeptSection({ dept, filter }: { dept: DeptId; filter: CvKind | 'all' }) {
-  const available = useGame((s) => droppableCvs(s).map((c) => c.id).join(','));
-  const order = { manager: 0, vision: 1, employee: 2 };
-  const list = CVS.filter((c) => c.dept === dept && available.split(',').includes(c.id) && (filter === 'all' || c.kind === filter)).sort(
-    (a, b) => order[a.kind] - order[b.kind],
+const KIND_ORDER = { manager: 0, vision: 1, employee: 2 };
+
+/** A CV you have never found: dark silhouette, the year it starts dropping. */
+function NotFoundSlot({ id }: { id: string }) {
+  const year = cvUnlockYear(id);
+  const canDrop = useGame((s) => isCvAvailable(s, id));
+  const openModal = useGameStore((s) => s.openModal);
+  return (
+    <button
+      type="button"
+      onClick={() => openModal({ type: 'cv', id })}
+      aria-label={`${cvName(id)}: ${canDrop ? t('cv.notFoundYet') : t('cv.yearBadge', { n: year })}`}
+      style={{ background: 'none', border: 0, padding: 0, minWidth: 0, width: '100%', display: 'flex', flexDirection: 'column', gap: 4 }}
+    >
+      <div style={{ width: '100%', background: 'rgba(27,29,34,0.45)', border: '4px dashed rgba(27,29,34,0.6)', borderRadius: 8, height: 118, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+        <span className="ol" style={{ fontSize: 34, color: 'rgba(255,255,255,0.75)' }}>?</span>
+        <span className="ol ol-sm" style={{ fontSize: 12, color: canDrop ? 'var(--green)' : 'var(--text-soft)' }}>
+          {canDrop ? t('cv.canDrop') : t('cv.yearBadge', { n: year })}
+        </span>
+      </div>
+      <span style={{ font: '900 9px var(--font-body)', color: 'var(--outline)', textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        {cvName(id).toUpperCase()}
+      </span>
+    </button>
+  );
+}
+
+/** Found = you have had at least one card of it (or levelled it); the rest is still to find. */
+const isFound = (s: { cvs: Record<string, { level: number; cards: number }> }, id: string) => {
+  const cv = s.cvs[id];
+  return !!cv && (cv.cards > 0 || cv.level > 1);
+};
+
+function DeptSection({ dept, filter, found }: { dept: DeptId; filter: CvKind | 'all'; found: boolean }) {
+  const ids = useGame((s) => CVS.filter((c) => c.dept === dept && isFound(s, c.id) === found).map((c) => c.id).join(','));
+  const list = CVS.filter((c) => ids.split(',').includes(c.id) && (filter === 'all' || c.kind === filter)).sort(
+    (a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || (a.tier ?? 0) - (b.tier ?? 0),
   );
   if (!list.length) return null;
   return (
     <section style={{ padding: '6px 12px 4px' }}>
-      <OutlinedText size={18} style={{ display: 'block', marginBottom: 14 }}>
+      <OutlinedText size={16} style={{ display: 'block', marginBottom: 14, opacity: found ? 1 : 0.8 }}>
         {deptName(dept).toUpperCase()}
       </OutlinedText>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', columnGap: 10, rowGap: 18 }}>
-        {list.map((c) => (
-          <CvSlot key={c.id} id={c.id} />
-        ))}
+        {list.map((c) => (found ? <CvSlot key={c.id} id={c.id} /> : <NotFoundSlot key={c.id} id={c.id} />))}
       </div>
     </section>
+  );
+}
+
+function GroupTitle({ text, count }: { text: string; count: string }) {
+  return (
+    <div style={{ margin: '14px 12px 4px', padding: '6px 12px', background: 'var(--outline)', borderRadius: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <span className="ol" style={{ fontSize: 20 }}>{text}</span>
+      <span className="ol" style={{ fontSize: 16, color: 'var(--gold)' }}>{count}</span>
+    </div>
   );
 }
 
@@ -42,6 +81,7 @@ function DeptSection({ dept, filter }: { dept: DeptId; filter: CvKind | 'all' })
 export function CoworkersScreen() {
   const [filter, setFilter] = useState<CvKind | 'all'>('all');
   const upgradable = useGame((s) => upgradableCvCount(s));
+  const foundCount = useGame((s) => CVS.filter((c) => isFound(s, c.id)).length);
   const insights = useGame((s) => formatNumber(s.insights, s.settings.notation));
   const so = useGame((s) => formatNumber(s.stockOptions, s.settings.notation));
   const packs = useGame((s) => s.packs);
@@ -90,8 +130,14 @@ export function CoworkersScreen() {
       </div>
 
       <div className="scroll" style={{ paddingBottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 84px)' }}>
+        <GroupTitle text={t('cv.found')} count={`${foundCount} / ${CVS.length}`} />
+        {foundCount === 0 && <div style={{ margin: '8px 16px', font: '800 14px var(--font-body)', color: 'var(--outline)' }}>{t('cv.directoryEmpty')}</div>}
         {DEPT_IDS.map((d) => (
-          <DeptSection key={d} dept={d} filter={filter} />
+          <DeptSection key={d} dept={d} filter={filter} found />
+        ))}
+        <GroupTitle text={t('cv.notFound')} count={String(CVS.length - foundCount)} />
+        {DEPT_IDS.map((d) => (
+          <DeptSection key={`nf-${d}`} dept={d} filter={filter} found={false} />
         ))}
       </div>
 
