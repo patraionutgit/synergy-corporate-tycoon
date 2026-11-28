@@ -1,9 +1,9 @@
 import { InsightIcon } from '../../assets/icons';
-import { FOLDER_CVS, FOLDER_INSIGHTS, folderInsightScale, kpiStep } from '../../content/folders';
+import { FOLDER_CVS, FOLDER_INSIGHTS, folderInsightScale } from '../../content/folders';
 import { OKRS, okrTarget } from '../../content/okrs';
 import { t } from '../../content/strings/i18n';
 import { formatNumber } from '../../engine/format';
-import { okrProgress, okrRatio } from '../../engine/okrs';
+import { kpiFolder, okrProgress, okrRatio } from '../../engine/okrs';
 import { useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, Modal } from '../components/basics';
 import { Folder } from '../components/Folder';
@@ -21,10 +21,10 @@ export function KpiModal({ okrId }: { okrId: string }) {
     okr ? `${formatNumber(Math.min(okrProgress(s, okr), okrTarget(okr.goal)), s.settings.notation)} / ${formatNumber(okrTarget(okr.goal), s.settings.notation)}` : '',
   );
   const years = useGame((s) => s.years);
-  const goldLeft = useGame((s) => Math.max(0, kpiStep(s.years).gold - Object.values(s.folders).filter((k) => k === 'gold').length));
+  const kind = useGame((s) => kpiFolder(s, okrId));
   if (!okr) return null;
   const scale = folderInsightScale(years);
-  const range = (k: 'normal' | 'gold') => `${formatNumber(Math.round(FOLDER_INSIGHTS[k][0] * scale), notation)}–${formatNumber(Math.round(FOLDER_INSIGHTS[k][1] * scale), notation)}`;
+  const range = `${formatNumber(Math.round(FOLDER_INSIGHTS[kind][0] * scale), notation)}–${formatNumber(Math.round(FOLDER_INSIGHTS[kind][1] * scale), notation)}`;
 
   return (
     <Modal
@@ -47,25 +47,19 @@ export function KpiModal({ okrId }: { okrId: string }) {
         </span>
       </div>
 
-      <div style={{ font: '900 15px var(--font-body)' }}>{t('kpi.reward')}</div>
-      <div style={{ display: 'flex', gap: 10 }}>
-        {(['normal', 'gold'] as const).map((k) => (
-          <div
-            key={k}
-            className="card-white"
-            style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: 8, opacity: k === 'gold' && goldLeft === 0 ? 0.45 : 1 }}
-          >
-            <Folder kind={k} width={78} />
-            <span style={{ font: '900 13px var(--font-body)' }}>{t(k === 'gold' ? 'kpi.gold' : 'kpi.normal')}</span>
-            <span style={{ font: '800 12px var(--font-body)' }}>{t('kpi.cvs', { n: FOLDER_CVS[k] })}</span>
-            <span style={{ font: '800 12px var(--font-body)', display: 'flex', alignItems: 'center', gap: 3 }}>
-              <InsightIcon size={13} /> {range(k)}
-            </span>
-          </div>
-        ))}
-      </div>
-      <div style={{ font: '800 13px/1.35 var(--font-body)', color: 'var(--text-soft)', textAlign: 'center' }}>
-        {goldLeft > 0 ? t(goldLeft === 1 ? 'kpi.goldLeftOne' : 'kpi.goldLeft', { n: goldLeft }) : t('kpi.noGoldLeft')}
+      <div style={{ font: '900 15px var(--font-body)', textAlign: 'center' }}>{t('kpi.reward')}</div>
+      <div className="card-white" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 12 }}>
+        <div className={kind === 'gold' ? 'bounce' : ''} style={{ flexShrink: 0 }}>
+          <Folder kind={kind} width={96} />
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <span style={{ font: '900 18px var(--font-body)', color: kind === 'gold' ? 'var(--gold-shade)' : 'var(--outline)' }}>{t(kind === 'gold' ? 'kpi.gold' : 'kpi.normal')}</span>
+          <span style={{ font: '800 14px var(--font-body)' }}>{t('kpi.cvs', { n: FOLDER_CVS[kind] })}</span>
+          <span style={{ font: '800 14px var(--font-body)', display: 'flex', alignItems: 'center', gap: 4 }}>
+            <InsightIcon size={15} /> {t('kpi.insights', { range })}
+          </span>
+          {kind === 'gold' && years >= 2 && <span style={{ font: '800 12px/1.3 var(--font-body)', color: '#6B5A1E' }}>{t('kpi.goldManager')}</span>}
+        </div>
       </div>
       <ChunkyButton onClick={close} size={20} style={{ minHeight: 54 }}>
         {t('kpi.getToWork')}

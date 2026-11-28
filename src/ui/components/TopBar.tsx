@@ -1,6 +1,6 @@
 import { InsightIcon, StockIcon, VisIcon } from '../../assets/icons';
 import { okrRatio } from '../../engine/okrs';
-import { activeOkrs, okrCount } from '../../engine/okrs';
+import { activeOkrs, kpiFolder, okrCount } from '../../engine/okrs';
 import { formatNumber } from '../../engine/format';
 import { t } from '../../content/strings/i18n';
 import { getMods, useGame, useGameStore } from '../../store/gameStore';
@@ -128,7 +128,7 @@ function OkrTile({ index }: { index: number }) {
   const progress = useGame((s) =>
     okr ? `${formatNumber(Math.min(okrProgress(s, okr), okrTarget(okr.goal)), s.settings.notation)} / ${formatNumber(okrTarget(okr.goal), s.settings.notation)}` : '',
   );
-  const folder = useGame((s) => (okr ? (s.folders[okr.id] ?? 'normal') : 'normal'));
+  const folder = useGame((s) => (okr ? kpiFolder(s, okr.id) : 'normal'));
   const claim = useGameStore((s) => s.claim);
   const openModal = useGameStore((s) => s.openModal);
   if (!okr) return <div />;

@@ -2,7 +2,7 @@ import { ACTIVE_OKR_SLOTS, okrTarget, okrsRequired, yearKpis, type OkrConfig } f
 import { FOLDER_CVS, FOLDER_INSIGHTS, folderInsightScale, kpiStep, type FolderKind } from '../content/folders';
 import { DEPT_IDS } from '../content/departments';
 import { drawCvs, drawGoldCvs, type CvDraw } from './cvs';
-import { nextFloat, nextInt } from './rng';
+import { nextInt } from './rng';
 import type { GameEvent, GameState } from './types';
 
 /** This year's KPI list. */
@@ -16,16 +16,43 @@ export function okrCount(state: GameState): { claimed: number; required: number 
 }
 
 /**
- * Folder of a met KPI. Decided the moment an active KPI is met, so the tile can
- * show a normal or a gold folder. Exactly kpiStep().gold of the year's required
- * KPIs get a gold one, at random positions.
+ * Which of a year's KPIs pay a gold folder. Fixed in advance (a shuffle seeded by
+ * the year), so the KPI pop-up can say exactly which folder a KPI pays.
+ * kpiStep().gold of the first okrsRequired() KPIs are gold.
  */
+export function plannedGoldKpis(years: number): Set<string> {
+  const ids = yearKpis(years).slice(0, okrsRequired(years)).map((o) => o.id);
+  let seed = (years * 2654435761) >>> 0;
+  const rand = () => {
+    seed = (seed + 0x6d2b79f5) >>> 0;
+    let x = seed;
+    x = Math.imul(x ^ (x >>> 15), x | 1);
+    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+  }
+  return new Set(ids.slice(0, kpiStep(years).gold));
+}
+
+/** The folder a KPI pays: the one it already got, else the planned one (never more golds than the year allows). */
+export function kpiFolder(state: GameState, id: string): FolderKind {
+  const given = state.folders[id];
+  if (given) return given;
+  if (!plannedGoldKpis(state.years).has(id)) return 'normal';
+  const goldGiven = Object.values(state.folders).filter((k) => k === 'gold').length;
+  return goldGiven < kpiStep(state.years).gold ? 'gold' : 'normal';
+}
+
+/** Gold folders of this year not yet earned. */
+export function goldFoldersLeft(state: GameState): number {
+  return Math.max(0, kpiStep(state.years).gold - Object.values(state.folders).filter((k) => k === 'gold').length);
+}
+
 function assignFolder(state: GameState, id: string): FolderKind {
-  const required = okrsRequired(state.years);
-  const given = Object.values(state.folders);
-  const goldLeft = Math.max(0, kpiStep(state.years).gold - given.filter((k) => k === 'gold').length);
-  const slotsLeft = Math.max(1, required - given.length);
-  const kind: FolderKind = nextFloat(state.rng) < goldLeft / slotsLeft ? 'gold' : 'normal';
+  const kind = kpiFolder(state, id);
   state.folders[id] = kind;
   return kind;
 }

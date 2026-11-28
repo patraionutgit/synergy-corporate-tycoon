@@ -185,13 +185,12 @@ export const en = {
   kpi: {
     title: 'Your KPI',
     kicker: 'YEAR {n} · KEY PERFORMANCE INDICATOR',
-    reward: 'Meet it to get a folder:',
+    reward: 'Meet it to get this folder:',
     normal: 'Folder',
     gold: 'GOLD folder',
     cvs: '{n} CVs',
-    goldLeft: '{n} gold folders are still hidden among this year\u2019s KPIs.',
-    goldLeftOne: '1 gold folder is still hidden among this year\u2019s KPIs.',
-    noGoldLeft: 'You found this year\u2019s gold folders. The rest are normal ones.',
+    insights: '{range} Insights',
+    goldManager: 'Holds at least 1 Manager CV',
     getToWork: 'GET TO WORK',
   },
   okr: {

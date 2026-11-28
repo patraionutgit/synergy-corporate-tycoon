@@ -436,3 +436,21 @@ describe('advisors, luck and the shop', () => {
     for (const c of CVS) expect(t(`cvQuote.${c.id}`)).not.toBe(`cvQuote.${c.id}`);
   });
 });
+
+describe('planned KPI folders', () => {
+  it('fixes the gold KPIs in advance and pays exactly what the pop-up shows', async () => {
+    const { plannedGoldKpis, kpiFolder } = await import('../src/engine/okrs');
+    const { kpiStep } = await import('../src/content/folders');
+    const { okrsRequired, yearKpis } = await import('../src/content/okrs');
+    for (const y of [1, 10, 25, 50, 75, 100]) {
+      const gold = plannedGoldKpis(y);
+      expect(gold.size).toBe(kpiStep(y).gold);
+      const firstIds = yearKpis(y).slice(0, okrsRequired(y)).map((o) => o.id);
+      for (const id of gold) expect(firstIds).toContain(id);
+      expect([...plannedGoldKpis(y)]).toEqual([...gold]);
+    }
+    const s = newGame(1, 0);
+    const ids = yearKpis(1).map((o) => o.id);
+    expect(ids.filter((id) => kpiFolder(s, id) === 'gold').length).toBe(1);
+  });
+});
