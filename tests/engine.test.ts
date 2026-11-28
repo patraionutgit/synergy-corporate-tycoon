@@ -101,10 +101,10 @@ describe('tapping generators', () => {
 });
 
 describe('hiring and costs', () => {
-  it('base VIS costs grow x30 per tier; each unit bought raises the next price', () => {
+  it('only tier 1 costs VIS; each unit bought raises the next price', () => {
     const t = DEPARTMENTS.comms.tiers;
-    expect(t[1].costVis / t[0].costVis).toBe(30);
-    expect(t[3].costVis / t[2].costVis).toBe(30);
+    expect(t[0].costVis).toBeGreaterThan(0);
+    expect(t.slice(1).every((x) => x.costVis === 0)).toBe(true);
     const s = fresh();
     s.vis = D(10_000);
     const mods = computeMods(s);
@@ -136,17 +136,21 @@ describe('hiring and costs', () => {
     expect(bulkCost(s, 'kitchen', 0, n.add(1), mods).gt(s.vis)).toBe(true);
   });
 
-  it('tier k also costs units of tier k-1, growing per tier', () => {
+  it('tier 2+ costs only units of the tier below, no VIS', () => {
     const t = DEPARTMENTS.comms.tiers;
     expect(t.map((x) => x.costPrev)).toEqual([...BALANCE.prevTierCost]);
     const s = fresh();
     const mods = computeMods(s);
-    s.vis = D(1e9);
+    s.vis = D(0); // no VIS at all
     s.depts.comms.gens[0].owned = D(25); // 25 Juniors
-    expect(maxAffordable(s, 'comms', 1, mods).toNumber()).toBe(2); // Senior costs 10 Juniors
+    const g = BALANCE.costGrowth[1];
+    // Senior #1 costs 10 Juniors, Senior #2 costs 10 × g.
+    expect(maxAffordable(s, 'comms', 1, mods).toNumber()).toBe(2);
     expect(buy(s, 'comms', 1, 'max', mods).toNumber()).toBe(2);
-    expect(s.depts.comms.gens[0].owned.toNumber()).toBe(5);
+    expect(s.vis.toNumber()).toBe(0);
+    expect(s.depts.comms.gens[0].owned.toNumber()).toBeCloseTo(25 - 10 - 10 * g, 6);
     expect(s.depts.comms.gens[1].owned.toNumber()).toBe(2);
+    expect(unitCost('comms', 1, mods, s).prev.toNumber()).toBeCloseTo(10 * g * g, 6);
     expect(maxAffordable(s, 'comms', 2, mods).toNumber()).toBe(0); // Team Lead needs 20 Seniors
   });
 

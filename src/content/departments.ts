@@ -6,9 +6,9 @@ export type DeptId = (typeof DEPT_IDS)[number];
 export interface TierConfig {
   /** Icon key in assets/icons.tsx */
   icon: string;
-  /** VIS cost per unit (flat, does not grow with units owned). */
+  /** Tier 1 only: base VIS price of a unit (0 for higher tiers, which cost no VIS). */
   costVis: number;
-  /** Units of the tier below consumed per unit bought (0 for tier 1). */
+  /** Tier 2+: base number of units of the tier below a unit costs (0 for tier 1). */
   costPrev: number;
   /** Tier 1: work units per unit per cycle (each worth `visPerUnit` VIS). Tier k: units of tier k-1. */
   output: number;
@@ -25,14 +25,12 @@ export interface DeptConfig {
   tiers: TierConfig[];
 }
 
-const g = BALANCE.tierCostGrowth;
-const cost = (t1: number, tier: number) => t1 * Math.pow(g, tier);
 const prev = BALANCE.prevTierCost;
 
 function tiers(t1Cost: number, t1Output: number, icons: string[], tier5Rank: number): TierConfig[] {
   return icons.map((icon, i) => ({
     icon,
-    costVis: cost(t1Cost, i),
+    costVis: i === 0 ? t1Cost : 0,
     costPrev: prev[i],
     output: i === 0 ? t1Output : BALANCE.tierOutput[i],
     unlockRank: i === 4 ? tier5Rank : 0,

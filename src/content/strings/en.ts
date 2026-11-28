@@ -108,7 +108,6 @@ export const en = {
     hireMax: '{verb} MAX {name}',
     needed: '{cost} NEEDED',
     costVis: '{vis} VIS',
-    costCross: '{vis} VIS + {cross} {res}',
     perSec: '{n} / SEC',
     perSecUnit: '{n} {unit} / SEC',
     perCycleUnit: '{n} {unit} / {s} SEC',
@@ -127,7 +126,6 @@ export const en = {
     upgradeBuy: 'UPGRADE FOR {cost}',
     visPerSec: '{n} / SEC',
     tapAria: 'Hurry up {name}: skips 1 second of the current cycle',
-    costPrev: '{vis} VIS + {n} {unit}',
   },
   tabs: {
     office: 'Office',

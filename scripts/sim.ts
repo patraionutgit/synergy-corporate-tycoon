@@ -94,16 +94,20 @@ function visRate(s: GameState, d: DeptId, n1: Decimal, mods: ReturnType<typeof c
   return n1.mul((outputPerUnit(s, d, 0, mods) / cycleSec(d, 0, mods)) * visPerUnit(d, mods));
 }
 
+/** VIS-equivalent value of one unit of a tier (what it costs to make). */
+function unitValue(s: GameState, d: DeptId, t: number, mods: ReturnType<typeof computeMods>): number {
+  const c = unitCost(d, t, mods, s);
+  return t === 0 ? c.vis.toNumber() : c.prev.toNumber() * unitValue(s, d, t - 1, mods);
+}
+
 /** Return-on-investment purchase policy: buy the best value/cost option, save up for it if close. */
 function buyBest(s: GameState, mods: ReturnType<typeof computeMods>): void {
   // Cheap options (unit < 1% of VIS): spend up to 2% of VIS on each, like a human topping up.
-  for (let t = TIER_COUNT - 1; t >= 0; t--) {
-    for (const d of DEPT_IDS) {
-      if (!isTierUnlocked(s, d, t)) continue;
-      const c = unitCost(d, t, mods, s).vis;
-      if (c.mul(100).gte(s.vis)) continue;
-      buy(s, d, t, s.vis.mul(0.02).div(c).floor(), mods);
-    }
+  for (const d of DEPT_IDS) {
+    if (!isTierUnlocked(s, d, 0)) continue;
+    const c = unitCost(d, 0, mods, s).vis;
+    if (c.mul(100).gte(s.vis)) continue;
+    buy(s, d, 0, s.vis.mul(0.02).div(c).floor(), mods);
   }
   const skip = new Set<string>();
   for (let round = 0; round < 40; round++) {
@@ -116,9 +120,8 @@ function buyBest(s: GameState, mods: ReturnType<typeof computeMods>): void {
         const n1 = s.depts[d].gens[0].owned;
         let gain = visRate(s, d, n1.add(chainUnits(s, d, t, mods)), mods).sub(visRate(s, d, n1, mods)).toNumber();
         if (okrOwn.some((g) => g.type === 'own' && g.dept === d && g.tier === t + 1)) gain = Math.max(gain, 1e-9) * 50;
-        // Units of the tier below consumed are worth what they cost.
-        let costVis = c.vis.toNumber();
-        if (t > 0) costVis += c.prev.toNumber() * unitCost(d, t - 1, mods, s).vis.toNumber();
+        // Tier 1 costs VIS; higher tiers cost units of the tier below, each worth what it costs.
+        const costVis = t === 0 ? c.vis.toNumber() : c.prev.toNumber() * unitValue(s, d, t - 1, mods);
         const score = gain / costVis;
         const afford = maxAffordable(s, d, t, mods).gt(0);
         if (!best || score > best.score) best = { d, t, score, cost: c.vis, afford };
@@ -131,7 +134,11 @@ function buyBest(s: GameState, mods: ReturnType<typeof computeMods>): void {
       if (bulk) skip.add(best.d + best.t);
       continue;
     }
-    return; // not affordable yet: save up for it
+    if (best.t > 0) {
+      skip.add(best.d + best.t); // pay with lower-tier units: keep buying those first
+      continue;
+    }
+    return; // tier 1 not affordable yet: save VIS for it
   }
 }
 

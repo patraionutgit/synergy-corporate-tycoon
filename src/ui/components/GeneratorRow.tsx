@@ -5,7 +5,7 @@ import { GEN_ICONS, Icon, InsightIcon, UpgradeCardIcon } from '../../assets/icon
 import { t } from '../../content/strings/i18n';
 import { D, dmin } from '../../engine/decimal';
 import { formatInt, formatNumber } from '../../engine/format';
-import { bulkCost, cycleSec, isTierUnlocked, maxAffordable, tierRatePerSec, unitCost } from '../../engine/production';
+import { bulkCost, cycleSec, isTierUnlocked, maxAffordable, tierRatePerSec } from '../../engine/production';
 import { getMods, useGame, useGameStore } from '../../store/gameStore';
 import { genShort, rankShort } from '../helpers';
 import type { GameState } from '../../engine/types';
@@ -93,15 +93,12 @@ function hireLabel(s: GameState, dept: DeptId, tier: number, amount: 1 | 10 | 'm
     const n = amount === 'max' ? max : want;
     return { text: t('office.hire', { verb, n: formatInt(n, s.settings.notation), name }), ok: true };
   }
-  const c = unitCost(dept, tier, mods, s);
+  // Tier 1 is paid in VIS; higher tiers only in units of the tier below. Show what is missing.
   const total = bulkCost(s, dept, tier, want, mods);
-  const vis = formatNumber(total, s.settings.notation);
-  if (tier > 0 && c.prev.gt(0)) {
-    const units = formatNumber(c.prev.mul(want), s.settings.notation);
-    return { text: t('office.costPrev', { vis, n: units, unit: t(`gen.${dept}.${tier - 1}.plural`) }), ok: false };
-  }
-  const missingVis = total.sub(s.vis);
-  return { text: t('office.needed', { cost: t('office.costVis', { vis: formatNumber(dmin(missingVis, total), s.settings.notation) }) }), ok: false };
+  const have = tier === 0 ? s.vis : s.depts[dept].gens[tier - 1].owned;
+  const missing = formatNumber(dmin(total.sub(have).max(0).ceil(), total.ceil()), s.settings.notation);
+  const unit = tier === 0 ? t('currency.visShort') : t(`gen.${dept}.${tier - 1}.plural`);
+  return { text: t('office.needed', { cost: `${missing} ${unit}` }), ok: false };
 }
 
 export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: DeptId; tier: number }) {

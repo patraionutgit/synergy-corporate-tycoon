@@ -11,15 +11,14 @@ export const BALANCE = {
   /** Below this cycle time the bar is drawn permanently full and shows "/ SEC". */
   fastCycleSec: 0.5,
 
-  /** VIS cost multiplier from one tier to the next (applied in departments.ts). */
-  tierCostGrowth: 30,
   /**
-   * VIS price growth per unit bought (index = tier). Units made by the tier above are free
-   * and do not raise the price. Without this, automatic VIS on flat prices grows exponentially.
+   * Price growth per unit bought (index = tier). Tier 1 is paid in VIS, higher tiers only in units
+   * of the tier below. Units made by the tier above are free and do not raise the price.
+   * Without this, automatic income on flat prices grows exponentially.
    */
-  costGrowth: [1.07, 1.08, 1.09, 1.1, 1.12],
-  /** Units of the tier below consumed when buying one unit of tier k (index = tier). */
-  prevTierCost: [0, 10, 20, 40, 80],
+  costGrowth: [1.07, 1.02, 1.02, 1.025, 1.03],
+  /** Base units of the tier below that one unit of tier k costs (index = tier). Tier 2+ costs no VIS. */
+  prevTierCost: [0, 10, 15, 20, 30],
   /** Tier k (k ≥ 2) output: units of tier k-1 per unit per cycle (index = tier; tier 1 is per department). */
   tierOutput: [0, 1, 1, 0.5, 0.5],
 

@@ -97,25 +97,40 @@ export function tapGenerator(state: GameState, dept: DeptId, tier: number, mods:
 // ── Hiring ────────────────────────────────────────────────────────────
 
 export interface UnitCost {
-  /** VIS price of the next unit. */
+  /** VIS price of the next unit (tier 1 only; higher tiers cost no VIS). */
   vis: Decimal;
-  /** Units of the tier below consumed per unit (tier 2 and up). */
+  /** Units of the tier below consumed by the next unit (tier 2 and up). */
   prev: Decimal;
 }
 
 const bought = (state: GameState, dept: DeptId, tier: number) => state.depts[dept].gens[tier].bought ?? 0;
 
-/** Price of the next unit: base × growth^bought (× card discounts). */
-export function unitCost(dept: DeptId, tier: number, mods: Mods, state?: GameState): UnitCost {
+/**
+ * What a tier is paid with: tier 1 with VIS, every higher tier only with units
+ * of the tier below. The price of the next unit is base × growth^bought.
+ */
+function basePrice(dept: DeptId, tier: number, mods: Mods): number {
   const t = DEPARTMENTS[dept].tiers[tier];
-  const n = state ? bought(state, dept, tier) : 0;
-  return { vis: D(BALANCE.costGrowth[tier]).pow(n).mul(t.costVis * mods.cost[dept]), prev: D(t.costPrev) };
+  return (tier === 0 ? t.costVis : t.costPrev) * mods.cost[dept];
 }
 
-/** Total VIS price of the next `n` units (geometric series). */
+/** Price of the next unit (× card discounts). */
+export function unitCost(dept: DeptId, tier: number, mods: Mods, state?: GameState): UnitCost {
+  const n = state ? bought(state, dept, tier) : 0;
+  const price = D(BALANCE.costGrowth[tier]).pow(n).mul(basePrice(dept, tier, mods));
+  return tier === 0 ? { vis: price, prev: ZERO } : { vis: ZERO, prev: price };
+}
+
+/** Total price of the next `n` units (geometric series), in VIS for tier 1, in tier k-1 units otherwise. */
 export function bulkCost(state: GameState, dept: DeptId, tier: number, n: Decimal, mods: Mods): Decimal {
   const g = BALANCE.costGrowth[tier];
-  return unitCost(dept, tier, mods, state).vis.mul(D(g).pow(n).sub(1)).div(g - 1);
+  const c = unitCost(dept, tier, mods, state);
+  return (tier === 0 ? c.vis : c.prev).mul(D(g).pow(n).sub(1)).div(g - 1);
+}
+
+/** What the player can spend on this tier: VIS for tier 1, owned units of the tier below otherwise. */
+function budget(state: GameState, dept: DeptId, tier: number): Decimal {
+  return tier === 0 ? state.vis : state.depts[dept].gens[tier - 1].owned;
 }
 
 export function isTierUnlocked(state: GameState, dept: DeptId, tier: number): boolean {
@@ -126,12 +141,13 @@ export function isTierUnlocked(state: GameState, dept: DeptId, tier: number): bo
 export function maxAffordable(state: GameState, dept: DeptId, tier: number, mods: Mods): Decimal {
   if (!isTierUnlocked(state, dept, tier)) return ZERO;
   const c = unitCost(dept, tier, mods, state);
-  if (state.vis.lt(c.vis)) return ZERO;
-  // Largest n with first × (g^n − 1)/(g − 1) ≤ VIS.
+  const first = tier === 0 ? c.vis : c.prev;
+  const money = budget(state, dept, tier);
+  if (money.lt(first)) return ZERO;
+  // Largest n with first × (g^n − 1)/(g − 1) ≤ budget.
   const g = BALANCE.costGrowth[tier];
-  let n = D(state.vis.mul(g - 1).div(c.vis).add(1).log10() / Math.log10(g)).floor();
-  while (n.gt(0) && bulkCost(state, dept, tier, n, mods).gt(state.vis)) n = n.sub(1); // float guard
-  if (tier > 0 && c.prev.gt(0)) n = dmin(n, state.depts[dept].gens[tier - 1].owned.div(c.prev).floor());
+  let n = D(money.mul(g - 1).div(first).add(1).log10() / Math.log10(g)).floor();
+  while (n.gt(0) && bulkCost(state, dept, tier, n, mods).gt(money)) n = n.sub(1); // float guard
   return n.lt(0) ? ZERO : n;
 }
 
@@ -142,10 +158,10 @@ export function buy(state: GameState, dept: DeptId, tier: number, amount: BuyAmo
   const max = maxAffordable(state, dept, tier, mods);
   const n = amount === 'max' ? max : dmin(max, D(amount));
   if (n.lte(0)) return ZERO;
-  const c = unitCost(dept, tier, mods, state);
-  state.vis = state.vis.sub(bulkCost(state, dept, tier, n, mods)).max(0);
+  const total = bulkCost(state, dept, tier, n, mods);
   const gens = state.depts[dept].gens;
-  if (tier > 0) gens[tier - 1].owned = gens[tier - 1].owned.sub(c.prev.mul(n));
+  if (tier === 0) state.vis = state.vis.sub(total).max(0);
+  else gens[tier - 1].owned = gens[tier - 1].owned.sub(total).max(0);
   gens[tier].owned = gens[tier].owned.add(n);
   gens[tier].bought = (gens[tier].bought ?? 0) + n.toNumber();
   return n;

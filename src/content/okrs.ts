@@ -220,8 +220,8 @@ const TABLE: Row[][] = [
  * Balancing knobs per rank (index = rank): multiply amount targets (produce,
  * earnVis, visRate) and unit-count targets (own). Tune with .
  */
-export const AMOUNT_SCALE = [4, 1e4, 2e7, 1e10, 2e9, 1e8, 1e7, 1e7, 1e7, 1e7, 1e7, 1e7];
-export const COUNT_SCALE = [2, 3, 4, 6, 8, 6, 6, 6, 6, 6, 6, 6];
+export const AMOUNT_SCALE = [40, 1e5, 1e8, 3e9, 1e8, 1e8, 1e7, 1e7, 1e7, 1e7, 1e7, 1e7];
+export const COUNT_SCALE = [5, 3, 2.5, 2.5, 2.5, 2, 2, 2, 2, 2, 2, 2];
 
 function scaleGoal(goal: OkrGoal, rank: number): OkrGoal {
   const a = AMOUNT_SCALE[rank] ?? 1;
