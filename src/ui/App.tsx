@@ -2,6 +2,8 @@ import { useGame, useGameStore } from '../store/gameStore';
 import { Toasts } from './components/basics';
 import { TabBar } from './components/TabBar';
 import { Office } from './screens/Office';
+import { OkrsScreen } from './screens/Okrs';
+import { JobHopModal, ReviewModal } from './modals/ReviewModal';
 import { BoostModal, EventToast, UpgradeGenModal, WelcomeModal } from './modals/OfficeModals';
 
 function Placeholder({ name }: { name: string }) {
@@ -20,6 +22,10 @@ function Modals() {
       return <UpgradeGenModal dept={modal.dept} tier={modal.tier} />;
     case 'boost':
       return <BoostModal />;
+    case 'review':
+      return <ReviewModal />;
+    case 'jobhop':
+      return <JobHopModal />;
     case 'welcome':
       return <WelcomeModal report={modal.report} />;
     default:
@@ -32,7 +38,7 @@ function Game() {
   const reduced = useGame((s) => s.settings.reducedMotion);
   return (
     <div className={`app ${reduced ? 'reduce-motion' : ''}`}>
-      {screen === 'office' ? <Office /> : <Placeholder name={screen.toUpperCase()} />}
+      {screen === 'office' ? <Office /> : screen === 'okrs' ? <OkrsScreen /> : <Placeholder name={screen.toUpperCase()} />}
       <EventToast />
       <TabBar />
       <Modals />

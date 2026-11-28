@@ -149,6 +149,17 @@ function OkrTile({ index }: { index: number }) {
 }
 
 export function OkrStrip() {
+  const reviewReady = useGame((s) => s.reviewReady);
+  const openModal = useGameStore((s) => s.openModal);
+  if (reviewReady) {
+    return (
+      <div style={{ padding: '8px 10px', background: 'var(--strip)', borderBottom: '4px solid var(--topbar-dark)' }}>
+        <button type="button" className="chunky gold ol glow" style={{ width: '100%', fontSize: 18, minHeight: 56 }} onClick={() => openModal({ type: 'review' })}>
+          {t('okr.openReview')}
+        </button>
+      </div>
+    );
+  }
   return (
     <div
       style={{
