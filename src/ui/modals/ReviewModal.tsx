@@ -119,11 +119,9 @@ export function ReviewModal() {
         </div>
         <div style={{ font: '700 14px/1.4 var(--font-body)' }}>{post}</div>
       </div>
-      {!top && (
-        <ChunkyButton tone="green" onClick={accept} style={{ width: '100%', minHeight: 54 }} size={20}>
-          {t('review.accept')}
-        </ChunkyButton>
-      )}
+      <ChunkyButton tone="green" onClick={accept} style={{ width: '100%', minHeight: 54 }} size={20}>
+        {top ? t('review.newYear') : t('review.accept')}
+      </ChunkyButton>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
         <ChunkyButton tone="blue" onClick={() => void share()} size={15}>
           {shared ? '✔ ' : ''}

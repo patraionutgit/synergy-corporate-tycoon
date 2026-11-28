@@ -36,12 +36,6 @@ export function okrTitle(okr: OkrConfig, notation: Notation): string {
   return t(`okr.${okr.titleKey.replace(/^okr\./, '')}`, { n: formatNumber(n, notation), ...extra });
 }
 
-export function okrRewardText(okr: OkrConfig): string {
-  const parts = [t('okr.rewardInsights', { n: okr.reward.insights })];
-  if (okr.reward.packs) parts.push(t(okr.reward.packs > 1 ? 'okr.rewardPacksPlural' : 'okr.rewardPacks', { n: okr.reward.packs }));
-  if (okr.reward.stockOptions) parts.push(t('okr.rewardSO', { n: okr.reward.stockOptions }));
-  return parts.join(' + ');
-}
 
 const targetName = (target: DeptId | 'all') => (target === 'all' ? '' : resName(target));
 

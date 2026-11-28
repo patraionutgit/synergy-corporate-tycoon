@@ -4,7 +4,7 @@ import { D, ZERO } from './decimal';
 import { createRng } from './rng';
 import type { DeptState, GameState, RankStats } from './types';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 const perDept = <T>(fn: (d: DeptId) => T): Record<DeptId, T> =>
   Object.fromEntries(DEPT_IDS.map((d) => [d, fn(d)])) as Record<DeptId, T>;
@@ -45,6 +45,7 @@ export function newGame(seed: number, wallNow: number): GameState {
     years: 1,
     okrDone: [],
     okrClaimed: [],
+    folders: {},
     reviewReady: false,
     depts: perDept(newDept),
     cvs: {},
@@ -78,6 +79,7 @@ export function resetRun(state: GameState): void {
   state.depts = perDept(newDept);
   state.okrDone = [];
   state.okrClaimed = [];
+  state.folders = {};
   state.reviewReady = false;
   state.stats = newRankStats();
   state.buffs = [];

@@ -12,6 +12,7 @@ import { CurrencyPill, SegmentedBar } from './basics';
 import { PLAYER_PORTRAIT, Portrait } from './Portrait';
 import { useDebugHold } from '../debug';
 import { OkrIcon } from './OkrIcon';
+import { Folder } from './Folder';
 
 export function TopBar() {
   const notation = useGame((s) => s.settings.notation);
@@ -127,9 +128,33 @@ function OkrTile({ index }: { index: number }) {
   const progress = useGame((s) =>
     okr ? `${formatNumber(Math.min(okrProgress(s, okr), okrTarget(okr.goal)), s.settings.notation)} / ${formatNumber(okrTarget(okr.goal), s.settings.notation)}` : '',
   );
+  const folder = useGame((s) => (okr ? (s.folders[okr.id] ?? 'normal') : 'normal'));
   const claim = useGameStore((s) => s.claim);
   const setScreen = useGameStore((s) => s.setScreen);
   if (!okr) return <div />;
+  if (done) {
+    return (
+      <button
+        type="button"
+        onClick={() => claim(okr.id)}
+        aria-label={t(folder === 'gold' ? 'okr.folderGold' : 'okr.folderNormal')}
+        style={{
+          background: folder === 'gold' ? '#3A4A6E' : 'var(--slate)',
+          border: `3px solid ${folder === 'gold' ? 'var(--gold)' : 'var(--outline)'}`,
+          borderRadius: 8,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '4px 0',
+          minHeight: 56,
+        }}
+      >
+        <span className="bounce" style={{ display: 'block' }}>
+          <Folder kind={folder} width={64} />
+        </span>
+      </button>
+    );
+  }
   return (
     <button
       type="button"

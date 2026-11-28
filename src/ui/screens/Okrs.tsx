@@ -6,7 +6,8 @@ import { activeOkrs, okrCount, okrProgress, okrRatio, rankOkrs, upcomingOkrs } f
 import { isTopRank } from '../../engine/rank';
 import { useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, OutlinedText, SegmentedBar, SpeechBubble } from '../components/basics';
-import { okrRewardText, okrTitle, rankName } from '../helpers';
+import { okrTitle, rankName } from '../helpers';
+import { Folder } from '../components/Folder';
 import { OkrIcon } from '../components/OkrIcon';
 
 function ActiveOkr({ okr }: { okr: OkrConfig }) {
@@ -18,6 +19,7 @@ function ActiveOkr({ okr }: { okr: OkrConfig }) {
     return `${formatNumber(Math.min(okrProgress(s, okr), target), s.settings.notation)} / ${formatNumber(target, s.settings.notation)}`;
   });
   const claim = useGameStore((s) => s.claim);
+  const folder = useGame((s) => s.folders[okr.id] ?? 'normal');
   return (
     <div
       className="panel"
@@ -51,11 +53,13 @@ function ActiveOkr({ okr }: { okr: OkrConfig }) {
         </div>
       )}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <span style={{ font: '800 13px var(--font-body)', color: 'var(--text-soft)' }}>{t('okr.reward', { r: okrRewardText(okr) })}</span>
+        <span style={{ font: '800 13px var(--font-body)', color: folder === 'gold' && done ? 'var(--gold)' : 'var(--text-soft)' }}>
+          {done ? t(folder === 'gold' ? 'okr.folderGold' : 'okr.folderNormal') : t('okr.folderReward')}
+        </span>
         {done && (
-          <ChunkyButton className="glow" onClick={() => claim(okr.id)} style={{ padding: '4px 16px' }}>
-            {t('okr.claim')}
-          </ChunkyButton>
+          <button type="button" className="bounce" onClick={() => claim(okr.id)} aria-label={t('okr.openFolder')} style={{ background: 'none', border: 0, padding: 0 }}>
+            <Folder kind={folder} width={58} />
+          </button>
         )}
       </div>
     </div>
@@ -87,7 +91,7 @@ export function OkrsScreen() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 8 }}>
           <div>
             <div style={{ font: '800 12px var(--font-body)', letterSpacing: '0.12em', color: 'var(--text-soft)' }}>
-              {t('okr.screenKicker', { q: (rank % 4) + 1 })}
+              {t('okr.screenKicker', { q: years })}
             </div>
             <OutlinedText size={26}>{top ? t('okr.top') : t('okr.roadTo', { rank: rankName(rank + 1) })}</OutlinedText>
           </div>

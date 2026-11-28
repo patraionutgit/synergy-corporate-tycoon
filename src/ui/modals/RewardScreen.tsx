@@ -5,38 +5,8 @@ import { cvCardsNeeded, cvState, type CvDraw } from '../../engine/cvs';
 import { useGame } from '../../store/gameStore';
 import { ChunkyButton } from '../components/basics';
 import { CvCard } from '../components/CvCard';
-
-/** Big manila envelope with a wax seal (original art). `open` lifts the flap. */
-function BigEnvelope({ open, tint = '#E9C77B' }: { open: boolean; tint?: string }) {
-  return (
-    <svg viewBox="0 0 260 190" width="100%" aria-hidden="true" style={{ overflow: 'visible', maxWidth: 300 }}>
-      <rect x="10" y="40" width="240" height="140" rx="12" fill={tint} stroke="#1B1D22" strokeWidth="6" />
-      <path d="M10 178 L130 104 L250 178" fill="none" stroke="rgba(0,0,0,0.18)" strokeWidth="6" strokeLinejoin="round" />
-      <rect x="22" y="150" width="70" height="10" rx="5" fill="rgba(0,0,0,0.12)" />
-      <path
-        d={open ? 'M10 44 L130 -40 L250 44' : 'M10 44 L130 128 L250 44'}
-        fill="#F2D27A"
-        stroke="#1B1D22"
-        strokeWidth="6"
-        strokeLinejoin="round"
-        style={{ transition: 'd 0.3s ease' }}
-      />
-      {!open && (
-        <g>
-          <circle cx="130" cy="120" r="22" fill="#E0402E" stroke="#1B1D22" strokeWidth="5" />
-          <circle cx="130" cy="120" r="13" fill="none" stroke="#A82A1C" strokeWidth="3" />
-          <path d="M122 120 l6 6 l11 -12" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-        </g>
-      )}
-      {open && (
-        <g>
-          <rect x="40" y="0" width="180" height="70" rx="6" fill="#FFFFFF" stroke="#1B1D22" strokeWidth="5" />
-          <path d="M60 22 h90 M60 40 h130" stroke="#9AA3B2" strokeWidth="6" strokeLinecap="round" />
-        </g>
-      )}
-    </svg>
-  );
-}
+import { Folder } from '../components/Folder';
+import type { FolderKind } from '../../content/folders';
 
 /** Floating sparks in the background. */
 function Sparks() {
@@ -60,7 +30,7 @@ function Sparks() {
 /** Square resource tile of the summary (Insights, Stock Options). */
 function ResourceTile({ icon, value, bg, inner }: { icon: ReactNode; value: string; bg: string; inner: string }) {
   return (
-    <div className="reward-tile" style={{ background: '#5A606B' }}>
+    <div className="reward-tile" style={{ background: '#1B2A47' }}>
       <div style={{ background: bg, border: '4px solid ' + inner, borderRadius: 6, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
         {icon}
         <span className="ol" style={{ fontSize: 24 }}>
@@ -76,7 +46,7 @@ function CvTile({ id, count, cards }: { id: string; count: number; cards: number
   return (
     <div style={{ position: 'relative', paddingTop: 10 }}>
       <CvCard id={id} level={level} cards={cards} need={cvCardsNeeded(level)} height={86} />
-      <span className="ol" style={{ position: 'absolute', left: 0, right: 0, top: '38%', textAlign: 'center', fontSize: 26, pointerEvents: 'none' }}>
+      <span className="ol" style={{ position: 'absolute', left: 0, right: 0, top: '24%', textAlign: 'center', fontSize: 26, pointerEvents: 'none' }}>
         <span style={{ background: 'rgba(27,29,34,0.55)', borderRadius: 8, padding: '0 6px' }}>x{count}</span>
       </span>
     </div>
@@ -93,7 +63,7 @@ type Item = { kind: 'insights'; n: number } | { kind: 'stock'; n: number } | { k
 export function RewardScreen({
   kicker,
   subtitle,
-  tint,
+  folder = 'normal',
   draws,
   insights = 0,
   stockOptions = 0,
@@ -103,7 +73,7 @@ export function RewardScreen({
 }: {
   kicker: string;
   subtitle?: string;
-  tint?: string;
+  folder?: FolderKind;
   /** Null until the envelope is opened (the letter is claimed on open). */
   draws: CvDraw[] | null;
   insights?: number;
@@ -165,17 +135,17 @@ export function RewardScreen({
             className={phase === 'sealed' ? 'env-wiggle' : 'env-burst'}
             style={{ background: 'none', border: 0, padding: '30px 0 0', width: '100%', display: 'flex', justifyContent: 'center' }}
           >
-            <BigEnvelope open={phase === 'opening'} tint={tint} />
+            <Folder kind={folder} open={phase === 'opening'} width="86%" />
           </button>
         </div>
       ) : (
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 'calc(28px + var(--safe-top)) 16px 16px' }}>
-          <div className="ol" style={{ fontSize: 30, textAlign: 'center', marginBottom: 18 }}>
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 'calc(28px + var(--safe-top)) 16px 16px', display: 'flex', flexDirection: 'column' }}>
+          <div className="ol" style={{ fontSize: 30, textAlign: 'center', marginBottom: 18, marginTop: 'auto' }}>
             {t('letter.summary')}
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', columnGap: 12, rowGap: 16 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 12, rowGap: 16, marginBottom: 'auto' }}>
             {items.map((it, i) => (
-              <div key={i} className={i < shown ? 'reward-pop' : ''} style={{ position: 'relative', visibility: i < shown ? 'visible' : 'hidden' }}>
+              <div key={i} className={i < shown ? 'reward-pop' : ''} style={{ position: 'relative', width: 'calc((100% - 24px) / 3)', visibility: i < shown ? 'visible' : 'hidden' }}>
                 {i < shown && i === shown - 1 && <span className="puff" aria-hidden="true" />}
                 {it.kind === 'insights' && <ResourceTile icon={<InsightIcon size={48} />} value={`+${it.n}`} bg="#2F8BD6" inner="#4AA8F0" />}
                 {it.kind === 'stock' && <ResourceTile icon={<StockIcon size={54} />} value={`+${it.n}`} bg="#C99A22" inner="#F6C343" />}

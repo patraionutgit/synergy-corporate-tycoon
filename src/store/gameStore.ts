@@ -194,8 +194,6 @@ export const useGameStore = create<Store>((set, get) => {
         void hapticLight(g().settings.haptics);
         set({ modal: { type: 'letter', okrId, letter } });
         if (out.some((e) => e.type === 'reviewReady')) pendingReview = true;
-        // OKRs that were already completed before they became active get their letter next.
-        for (const o of activeOkrs(g())) if (g().okrDone.includes(o.id) && !pendingLetters.includes(o.id)) pendingLetters.push(o.id);
       }
       commit();
     },
@@ -306,9 +304,8 @@ function handleEvents(events: GameEvent[]): void {
         break;
       }
       case 'okrDone':
+        // The KPI tile turns into a folder; the player opens it when they want.
         playSfx('claim', s.settings.sound);
-        pendingLetters.push(e.id);
-        showNextLetter();
         break;
       case 'eventStart':
         playSfx('tap', s.settings.sound);

@@ -1,5 +1,5 @@
 import { BALANCE } from '../content/balance';
-import { CVS, CV_BY_ID, CV_DROP_WEIGHTS, CV_HEADHUNT_COST, CV_LEVEL_NEED, CV_MAX_LEVEL, CV_UNLOCK_YEAR, type CvConfig, type CvKind } from '../content/cvs';
+import { CVS, CV_BY_ID, CV_DROP_WEIGHTS, CV_HEADHUNT_COST, CV_LEVEL_NEED, CV_MAX_LEVEL, CV_UNLOCK_YEAR, CV_UPGRADE_INSIGHTS, type CvConfig, type CvKind } from '../content/cvs';
 import { pick, weighted } from './rng';
 import type { CvState, GameState } from './types';
 
@@ -85,16 +85,28 @@ export function cvCardsNeeded(level: number): number | null {
   return level >= CV_MAX_LEVEL ? null : CV_LEVEL_NEED[level - 1];
 }
 
-export function canUpgradeCv(state: GameState, id: string): boolean {
+/** Insights the next upgrade costs, or null at max level. */
+export function cvUpgradeInsights(level: number): number | null {
+  return level >= CV_MAX_LEVEL ? null : CV_UPGRADE_INSIGHTS[level - 1];
+}
+
+/** Enough cards for the next level (Insights not checked). */
+export function hasCvCards(state: GameState, id: string): boolean {
   const cv = cvState(state, id);
   const need = cvCardsNeeded(cv.level);
   return need !== null && cv.cards >= need;
 }
 
-/** Spends the cards and raises the CV level (doubles that output). */
+export function canUpgradeCv(state: GameState, id: string): boolean {
+  const cost = cvUpgradeInsights(cvState(state, id).level);
+  return hasCvCards(state, id) && cost !== null && state.insights >= cost;
+}
+
+/** Spends the cards and the Insights and raises the CV level (doubles that output). */
 export function upgradeCv(state: GameState, id: string): boolean {
   if (!canUpgradeCv(state, id)) return false;
   const cv = cvState(state, id);
+  state.insights -= cvUpgradeInsights(cv.level) ?? 0;
   state.cvs[id] = { level: cv.level + 1, cards: cv.cards - (cvCardsNeeded(cv.level) ?? 0) };
   state.stats.genUpgrades += 1;
   return true;

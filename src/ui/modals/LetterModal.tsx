@@ -11,10 +11,12 @@ export function LetterModal({ okrId, letter }: { okrId: string; letter?: OkrLett
   const closeModal = useGameStore((s) => s.closeModal);
   const notation = useGame((s) => s.settings.notation);
   const okr = OKRS.flat().find((o) => o.id === okrId);
+  const folder = useGame((s) => letter?.folder ?? s.folders[okrId] ?? 'normal');
   return (
     <RewardScreen
       key={okrId}
-      kicker={t('letter.title')}
+      folder={folder}
+      kicker={t(folder === 'gold' ? 'letter.titleGold' : 'letter.title')}
       subtitle={okr ? `${t('letter.done')} ${okrTitle(okr, notation)}` : undefined}
       draws={letter?.cvs ?? null}
       insights={letter?.insights}

@@ -100,6 +100,8 @@ export interface GameState {
   years: number;
   okrDone: string[];
   okrClaimed: string[];
+  /** Folder (normal / gold) of each met KPI this year. */
+  folders: Record<string, 'normal' | 'gold'>;
   /** Set when every OKR of the rank is claimed. */
   reviewReady: boolean;
 

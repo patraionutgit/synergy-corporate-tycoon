@@ -3,11 +3,11 @@ import { BALANCE } from '../../content/balance';
 import { DEPARTMENTS, type DeptId } from '../../content/departments';
 import { CardsIcon, GEN_ICONS, Icon, UpgradeCardIcon } from '../../assets/icons';
 import { cvId } from '../../content/cvs';
-import { canUpgradeCv, cvCardsNeeded, cvState } from '../../engine/cvs';
+import { canUpgradeCv, cvCardsNeeded, cvState, hasCvCards } from '../../engine/cvs';
 import { t } from '../../content/strings/i18n';
-import { D, dmin } from '../../engine/decimal';
+import { D } from '../../engine/decimal';
 import { formatInt, formatNumber } from '../../engine/format';
-import { bulkCost, cycleSec, isTierUnlocked, maxAffordable, tierRatePerSec } from '../../engine/production';
+import { cycleSec, isTierUnlocked, maxAffordable, tierRatePerSec } from '../../engine/production';
 import { getMods, useGame, useGameStore } from '../../store/gameStore';
 import { genShort, rankShort } from '../helpers';
 import type { GameState } from '../../engine/types';
@@ -95,12 +95,8 @@ function hireLabel(s: GameState, dept: DeptId, tier: number, amount: 1 | 10 | 'm
     const n = amount === 'max' ? max : want;
     return { text: t('office.hire', { verb, n: formatInt(n, s.settings.notation), name }), ok: true };
   }
-  // Tier 1 is paid in VIS; higher tiers only in units of the tier below. Show what is missing.
-  const total = bulkCost(s, dept, tier, want, mods);
-  const have = tier === 0 ? s.vis : s.depts[dept].gens[tier - 1].owned;
-  const missing = formatNumber(dmin(total.sub(have).max(0).ceil(), total.ceil()), s.settings.notation);
-  const unit = tier === 0 ? t('currency.visShort') : t(`gen.${dept}.${tier - 1}.plural`);
-  return { text: t('office.needed', { cost: `${missing} ${unit}` }), ok: false };
+  // Not affordable yet: same label on a grey button, it turns green once you can pay.
+  return { text: t('office.hire', { verb, n: formatInt(want, s.settings.notation), name }), ok: false };
 }
 
 export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: DeptId; tier: number }) {
@@ -117,6 +113,7 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
   const level = useGame((s) => cvState(s, cv).level);
   const cvCards = useGame((s) => cvState(s, cv).cards);
   const cvReady = useGame((s) => canUpgradeCv(s, cv));
+  const cvHasCards = useGame((s) => hasCvCards(s, cv));
   const cvNeed = cvCardsNeeded(level);
   const hireText = useGame((s) => hireLabel(s, dept, tier, buyAmount).text);
   const canHire = useGame((s) => hireLabel(s, dept, tier, buyAmount).ok);
@@ -245,7 +242,7 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
             aria-label={t('cv.upgradeAria', { name: genShort(dept, tier), n: level, have: cvCards, need: cvNeed ?? cvCards })}
           >
             <UpgradeCardIcon />
-            <span className="ol ol-sm" style={{ position: 'absolute', bottom: -9, left: '50%', transform: 'translateX(-50%)', fontSize: 11, background: 'var(--outline)', borderRadius: 5, padding: '0 4px', whiteSpace: 'nowrap', color: cvReady ? 'var(--green)' : '#fff' }}>
+            <span className="ol ol-sm" style={{ position: 'absolute', bottom: -9, left: '50%', transform: 'translateX(-50%)', fontSize: 11, background: 'var(--outline)', borderRadius: 5, padding: '0 4px', whiteSpace: 'nowrap', color: cvHasCards ? 'var(--green)' : '#fff' }}>
               {cvNeed === null ? t('cv.max') : `${cvCards}/${cvNeed}`}
             </span>
           </button>

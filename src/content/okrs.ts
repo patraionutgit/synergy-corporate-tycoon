@@ -1,4 +1,5 @@
 import type { DeptId } from './departments';
+import { kpiStep } from './folders';
 
 /**
  * Objective types. The tables below only use three of them:
@@ -17,19 +18,12 @@ export type OkrGoal =
   | { type: 'genUpgrades'; count: number }
   | { type: 'events'; count: number };
 
-export interface OkrReward {
-  insights: number;
-  packs?: number;
-  stockOptions?: number;
-}
-
 export interface OkrConfig {
   id: string;
   rank: number;
   /** i18n key of the title template; "{n}" is replaced with the formatted target. */
   titleKey: string;
   goal: OkrGoal;
-  reward: OkrReward;
 }
 
 /**
@@ -255,24 +249,21 @@ function toGoal(r: Row, rank: number): { goal: OkrGoal; titleKey: string } {
   }
 }
 
-function rewardFor(rank: number, index: number): OkrReward {
-  const reward: OkrReward = { insights: 10 + rank * 8 + index * 2 };
-  if (index % 3 === 2) reward.packs = 1;
-  if (index % 4 === 3) reward.stockOptions = 1 + Math.floor(rank / 3);
-  return reward;
-}
-
 export const OKRS: OkrConfig[][] = TABLE.map((rows, rank) =>
-  rows.map((row, i) => ({ id: `r${rank}_${i}`, rank, ...toGoal(row, rank), reward: rewardFor(rank, i) })),
+  rows.map((row, i) => ({ id: `r${rank}_${i}`, rank, ...toGoal(row, rank) })),
 );
 
 export const ACTIVE_OKR_SLOTS = 3;
 /** Each rank lists this many OKRs more than the promotion needs, so three stay open to choose from. */
 export const OKR_EXTRA = 2;
 
-/** OKRs to claim before the Annual Performance Review (promotion). */
-export function okrsRequired(rank: number): number {
-  return OKRS[Math.min(rank, OKRS.length - 1)].length - OKR_EXTRA;
+/**
+ * KPIs to meet before the Annual Performance Review: 6 a year, 8 from year 10,
+ * 12 from year 25... (KPI_STEPS), capped so OKR_EXTRA spare ones stay in the rank's list.
+ */
+export function okrsRequired(rank: number, years = 1): number {
+  const rows = OKRS[Math.min(rank, OKRS.length - 1)].length;
+  return Math.min(kpiStep(years).kpis, rows - OKR_EXTRA);
 }
 
 export function okrTarget(goal: OkrGoal): number {

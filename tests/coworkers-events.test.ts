@@ -78,9 +78,10 @@ describe('CV cards', () => {
   });
 
   it('levels need 2, 4, 10, 25 ... cards, which are spent', () => {
-    expect(CV_LEVEL_NEED).toEqual([2, 4, 10, 25, 50, 100, 250, 500, 1000]);
+    expect(CV_LEVEL_NEED).toEqual([2, 4, 10, 25, 50, 100, 250, 500, 1000, 2000]);
     const s = newGame(1, 0);
     addCvCard(s, 'comms:1', 5);
+    s.insights = 1000;
     expect(upgradeCv(s, 'comms:1')).toBe(true);
     expect(s.cvs['comms:1']).toEqual({ level: 2, cards: 3 });
     expect(upgradeCv(s, 'comms:1')).toBe(false); // the next level needs 4

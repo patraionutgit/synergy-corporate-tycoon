@@ -79,8 +79,10 @@ export const CV_UNLOCK_YEAR: Record<string, number> = {
   'meetings:4': 10,
 };
 
-/** Cards needed to go from level L to L+1 (index 0 = level 1 → 2). Level 10 is the max. */
-export const CV_LEVEL_NEED = [2, 4, 10, 25, 50, 100, 250, 500, 1000];
+/** Cards needed to go from level L to L+1 (index 0 = level 1 → 2). Level 11 is the max. */
+export const CV_LEVEL_NEED = [2, 4, 10, 25, 50, 100, 250, 500, 1000, 2000];
+/** Insights every upgrade also costs (index 0 = level 1 → 2), so CVs are not upgraded the moment cards arrive. */
+export const CV_UPGRADE_INSIGHTS = [50, 100, 200, 500, 800, 1000, 2000, 4000, 8000, 20000];
 export const CV_MAX_LEVEL = CV_LEVEL_NEED.length + 1;
 
 /**

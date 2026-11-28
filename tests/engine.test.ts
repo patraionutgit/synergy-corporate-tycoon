@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/content/balance';
 import { DEPARTMENTS } from '../src/content/departments';
 import { OKRS, okrsRequired } from '../src/content/okrs';
+import { FOLDER_CVS, FOLDER_INSIGHTS } from '../src/content/folders';
 import {
   D,
   advance,
@@ -179,6 +180,7 @@ describe('hiring and costs', () => {
 
   it('an employee CV level doubles that generator; a manager CV doubles the whole department', () => {
     const s = fresh();
+    s.insights = 1000;
     addCvCard(s, 'kitchen:0', 2);
     expect(upgradeCv(s, 'kitchen:0')).toBe(true);
     expect(cvMult(s, 'kitchen', 0)).toBe(2);
@@ -195,7 +197,7 @@ describe('hiring and costs', () => {
 
 function completeRank(s: GameState) {
   for (const o of OKRS[s.rank]) if (!s.okrDone.includes(o.id)) s.okrDone.push(o.id);
-  for (let i = 0; i < okrsRequired(s.rank); i++) {
+  for (let i = 0; i < okrsRequired(s.rank, s.years); i++) {
     const id = OKRS[s.rank].find((o) => !s.okrClaimed.includes(o.id))!.id;
     expect(claimOkr(s, id)).not.toBeNull();
   }
@@ -218,18 +220,11 @@ describe('OKRs and promotion', () => {
     expect(s.okrDone).toContain('r0_0'); // hire N interns
     const before = s.insights;
     const letter = claimOkr(s, 'r0_0')!;
-    expect(s.insights).toBe(before + OKRS[0][0].reward.insights);
-    expect(letter.cvs.length).toBe(BALANCE.letterCards);
+    const [lo, hi] = FOLDER_INSIGHTS[letter.folder];
+    expect(s.insights - before).toBeGreaterThanOrEqual(lo);
+    expect(s.insights - before).toBeLessThanOrEqual(hi);
+    expect(letter.cvs.length).toBe(FOLDER_CVS[letter.folder]);
     expect(s.cvs[letter.cvs[0].id].cards).toBeGreaterThanOrEqual(1);
-  });
-
-  it('OKRs that reward a pack put a whole pack in the letter', () => {
-    const s = fresh();
-    const withPack = OKRS[0].findIndex((o) => o.reward.packs);
-    for (let i = 0; i <= withPack; i++) s.okrDone.push(OKRS[0][i].id);
-    let letter = null;
-    for (let i = 0; i <= withPack; i++) letter = claimOkr(s, OKRS[0][i].id);
-    expect(letter!.cvs.length).toBe(BALANCE.letterCards + BALANCE.packSize);
   });
 
   it('promotion resets departments and Vision but keeps CVs, insights, stock options', () => {

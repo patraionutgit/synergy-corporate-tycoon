@@ -72,3 +72,12 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 - **Objectives**: only three types are used: collect N of a role, produce N of a department's work this year, upgrade N CVs. Each objective shows an icon of what to collect. Every rank lists 2 more objectives than the promotion needs, so three are always open to choose from; the counter (e.g. 5/6) counts towards the required number.
 - **Envelope reward screen**: letters and CV packs open full screen: a sealed envelope wiggles until you open it, then Insights, Stock Options and CVs pop out one by one into a "Reward summary" with each CV's progress towards its next level.
 - Rebalanced with `npm run sim` (the sim player is faster than a person): first promotion ~9 min, Team Lead ~1 h 20 min active, Manager ~10 h active (~15 h with 10-minute sessions every 2 h), Senior Manager ~2 days. Strategy (1T Reports) is the big wall at Team Lead.
+
+## KPIs, folders and Insights (fourth rework)
+- OKRs are called **KPIs** in the game (code still says `okr`).
+- **KPIs per year** by years in the corporation (`KPI_STEPS` in `content/folders.ts`): 6 (1 gold folder) until year 9, 8 (2 gold) from year 10, 12 (3) from 25, 14 (4) from 50, 16 (5) from 75. Capped by the rank's list minus the 2 spares; the CEO list (16) covers up to 14, so years 75+ need a longer list later.
+- **At CEO the review starts a new year** instead of a promotion (you stay CEO, years and folders keep growing).
+- **Folders**: a met KPI turns its tile into a folder (normal or gold), decided the moment it is met; nothing opens by itself, you tap it. Exactly the year's number of gold folders appear at random among its required KPIs. Normal: 3 CVs + 50–75 Insights; gold: 8 CVs + 100–150 Insights; Insights ×1.5 every 5 years after year 8. Folders no longer give Stock Options; CV packs (Stock Options) give CVs only.
+- **CV upgrades cost Insights**: 50, 100, 200, 500, 800, 1000, 2000, 4000, 8000, 20000. Ten prices mean ten upgrades, so the max level is now 11 (the last one needs 2000 cards).
+- The hire button always reads "HIRE x1 INTERN": grey while you cannot pay, green when you can (no more "18 VIS NEEDED").
+- The reward screen uses the blue theme and centres every row.

@@ -3,7 +3,7 @@ import { InsightIcon, StockIcon } from '../../assets/icons';
 import { BALANCE } from '../../content/balance';
 import { CVS, CV_BY_ID } from '../../content/cvs';
 import { t } from '../../content/strings/i18n';
-import { canUpgradeCv, cvCardsNeeded, cvDropRates, cvState, cvUnlockYear, droppableCvs, headhuntCost, isCvAvailable, type CvDraw } from '../../engine/cvs';
+import { canUpgradeCv, cvCardsNeeded, cvDropRates, cvState, cvUnlockYear, cvUpgradeInsights, droppableCvs, headhuntCost, isCvAvailable, type CvDraw } from '../../engine/cvs';
 import { useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, Modal } from '../components/basics';
 import { CV_STYLE, CvCard } from '../components/CvCard';
@@ -36,6 +36,7 @@ export function CvModal({ id }: { id: string }) {
   const headhunt = useGameStore((s) => s.headhuntCv);
   const close = useGameStore((s) => () => s.openModal(null));
   const hh = headhuntCost(id);
+  const upgradeCost = cvUpgradeInsights(level);
   const available = useGame((s) => isCvAvailable(s, id));
   return (
     <Modal
@@ -66,9 +67,15 @@ export function CvModal({ id }: { id: string }) {
         {need === null ? t('cv.maxed') : t('cv.cards', { have: cards, need })}
       </div>
       {need !== null && (
-        <ChunkyButton tone={can ? 'green' : 'grey'} disabled={!can} className={can ? 'glow' : ''} onClick={() => upgrade(id)} style={{ minHeight: 52 }}>
-          {t('cv.upgrade', { n: level + 1 })}
+        <ChunkyButton tone={can ? 'green' : 'grey'} disabled={!can} className={can ? 'glow' : ''} onClick={() => upgrade(id)} style={{ minHeight: 56, flexDirection: 'column', gap: 2 }}>
+          <span>{t('cv.upgrade', { n: level + 1 })}</span>
+          <span style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 4 }}>
+            <InsightIcon size={14} /> {t('cv.upgradeCost', { n: upgradeCost ?? 0 })}
+          </span>
         </ChunkyButton>
+      )}
+      {need !== null && cards >= need && insights < (upgradeCost ?? 0) && (
+        <div style={{ font: '800 13px var(--font-body)', textAlign: 'center', color: 'var(--insight)' }}>{t('cv.needInsights', { n: upgradeCost ?? 0, have: insights })}</div>
       )}
       {available ? (
         <ChunkyButton tone={insights >= hh ? 'blue' : 'grey'} disabled={insights < hh} onClick={() => headhunt(id)}>
@@ -158,7 +165,6 @@ export function PackModal({ draws }: { draws: CvDraw[] }) {
     <RewardScreen
       kicker={t('coworkers.packTitle')}
       subtitle={t('cv.packBody', { n: draws.length })}
-      tint="#C3B1F2"
       draws={draws}
       opened={opened}
       onOpen={() => setOpened(true)}

@@ -5,8 +5,9 @@ import type { GameState } from './types';
 
 export const isTopRank = (rank: number) => rank >= RANK_COUNT - 1;
 
+/** At the top rank the review still starts a new year (more years, richer folders), you just stay CEO. */
 export function canPromote(state: GameState): boolean {
-  return state.reviewReady && !isTopRank(state.rank);
+  return state.reviewReady;
 }
 
 /**
@@ -15,7 +16,7 @@ export function canPromote(state: GameState): boolean {
  */
 export function promote(state: GameState): boolean {
   if (!canPromote(state)) return false;
-  state.rank += 1;
+  state.rank = Math.min(state.rank + 1, RANK_COUNT - 1);
   const r = RANKS[state.rank];
   state.insights += r.promoInsights;
   state.packs += r.promoPacks;

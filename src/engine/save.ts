@@ -81,6 +81,8 @@ export const MIGRATIONS: Record<number, (raw: any) => any> = {
   },
   // v4 → v5: years in the corporation (one per reset so far); departments now open by production.
   4: (raw) => ({ ...raw, version: 5, years: 1 + (raw.life?.promotions ?? 0) + (raw.life?.jobHops ?? 0) }),
+  // v5 → v6: KPIs give normal / gold folders.
+  5: (raw) => ({ ...raw, version: 6, folders: {} }),
 };
 
 export function migrate(raw: any): any {
