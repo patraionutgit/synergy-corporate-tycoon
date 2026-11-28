@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { App } from '@capacitor/app';
+import { StatusBar, Style } from '@capacitor/status-bar';
 
 export const isNative = () => Capacitor.isNativePlatform();
 
@@ -84,4 +85,15 @@ export function onBackButton(cb: () => boolean): () => void {
   return () => {
     void handle.then((h) => h.remove());
   };
+}
+
+/** Dark top bar colour behind the status bar icons. */
+export async function setupStatusBar(): Promise<void> {
+  if (!isNative()) return;
+  try {
+    await StatusBar.setStyle({ style: Style.Dark });
+    await StatusBar.setBackgroundColor({ color: '#444A55' });
+  } catch {
+    /* not supported on this Android version */
+  }
 }

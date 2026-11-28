@@ -129,7 +129,7 @@ function OkrTile({ index }: { index: number }) {
         minHeight: 56,
       }}
     >
-      <span style={{ font: '800 12px/1.15 var(--font-body)', padding: '4px 6px', height: 34, overflow: 'hidden' }}>{title}</span>
+      <span style={{ font: '800 12px/1.15 var(--font-body)', margin: '4px 6px', height: 28, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{title}</span>
       <span
         className="ol"
         style={{

@@ -26,7 +26,7 @@ import {
 } from '../engine';
 import { formatNumber } from '../engine/format';
 import { t } from '../content/strings/i18n';
-import { hapticLight, onAppStateChange } from '../services/platform';
+import { hapticLight, onAppStateChange, setupStatusBar } from '../services/platform';
 import { loadGame, saveGame, wipeSave } from '../services/persistence';
 import { playSfx } from '../services/sound';
 import { adService } from '../services/monetization';
@@ -338,6 +338,7 @@ export function resumeFromBackground(): void {
 }
 
 export async function bootGame(): Promise<void> {
+  void setupStatusBar();
   const { state, fresh } = await loadGame();
   useGameStore.setState({ game: state, ready: true });
   mods = computeMods(state);

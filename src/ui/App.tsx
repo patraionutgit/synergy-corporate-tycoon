@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { useGame, useGameStore } from '../store/gameStore';
+import { onBackButton } from '../services/platform';
 import { Toasts } from './components/basics';
 import { TabBar } from './components/TabBar';
 import { Office } from './screens/Office';
@@ -54,7 +56,28 @@ function Screen() {
   }
 }
 
+function useBackButton() {
+  useEffect(
+    () =>
+      onBackButton(() => {
+        const st = useGameStore.getState();
+        // A pack being revealed must be collected explicitly.
+        if (st.modal && st.modal.type !== 'pack') {
+          st.openModal(null);
+          return true;
+        }
+        if (st.screen !== 'office') {
+          st.setScreen('office');
+          return true;
+        }
+        return false; // minimise the app
+      }),
+    [],
+  );
+}
+
 function Game() {
+  useBackButton();
   const reduced = useGame((s) => s.settings.reducedMotion);
   return (
     <div className={`app ${reduced ? 'reduce-motion' : ''}`}>
