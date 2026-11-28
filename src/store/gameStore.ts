@@ -19,6 +19,7 @@ import {
   tapGenerator,
   tick,
   type BuyAmount,
+  collectInsights,
   unlockTier,
   BUY_AMOUNTS,
   type GameEvent,
@@ -78,6 +79,7 @@ interface Store {
 
   hire(dept: DeptId, tier: number): void;
   unlockTier(dept: DeptId, tier: number): void;
+  collectInsights(dept: DeptId, tier: number): void;
   tap(dept: DeptId, tier: number): void;
   openLetter(okrId: string): void;
   closeModal(): void;
@@ -162,6 +164,13 @@ export const useGameStore = create<Store>((set, get) => {
       showNextLetter();
     },
 
+    collectInsights: (dept, tier) => {
+      if (collectInsights(g(), dept, tier) > 0) {
+        fx('claim');
+        void hapticLight(g().settings.haptics);
+      }
+      commit();
+    },
     unlockTier: (dept, tier) => {
       const ok = unlockTier(g(), dept, tier);
       fx(ok ? 'promote' : 'error');
@@ -324,14 +333,7 @@ function handleEvents(events: GameEvent[]): void {
         store.toast(t('events.automationEnded'));
         break;
       case 'levelUp':
-        playSfx('claim', s.settings.sound);
-        store.toast(
-          t('office.levelUp', {
-            n: formatNumber(Math.pow(10, e.count), s.settings.notation),
-            name: t(`gen.${e.dept}.${e.tier}.plural`),
-            insights: e.insights,
-          }),
-        );
+        // The Insights wait on the role's badge until tapped.
         break;
       default:
         break;

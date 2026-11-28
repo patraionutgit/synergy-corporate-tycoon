@@ -75,9 +75,9 @@ export function levelInsights(dept: DeptId, tier: number): number {
 
 /**
  * Remembers the highest power of ten each generator's count reached this year
- * (for the owned bar) and pays Insights for every new one: going from 9 to 10
- * Interns pays 1, 99 → 100 pays 1 more, 10 Coordinators pay 2...
- * Old saves without a record are noted silently.
+ * (for the owned bar) and earns Insights for every new one: going from 9 to 10
+ * Interns earns 1, 99 → 100 one more, 10 Coordinators 2... They wait on the
+ * role until you tap to collect them. Old saves without a record are noted silently.
  */
 export function notePeaks(state: GameState, out?: GameEvent[]): void {
   DEPT_IDS.forEach((dept) => {
@@ -93,7 +93,7 @@ export function notePeaks(state: GameState, out?: GameEvent[]): void {
       gen.peakExp = exp;
       if (levels <= 0) return;
       const insights = levels * levelInsights(dept, tier);
-      state.insights += insights;
+      gen.pendingInsights = (gen.pendingInsights ?? 0) + insights;
       out?.push({ type: 'levelUp', dept, tier, count: exp, insights });
     });
   });
@@ -111,6 +111,23 @@ export function ownedBarFill(gen: { owned: Decimal; peakExp?: number }): number 
   const lo = k === 0 ? 0 : Math.pow(10, k);
   const hi = Math.pow(10, k + 1);
   return Math.max(0, Math.min(1, o.sub(lo).div(hi - lo).toNumber()));
+}
+
+/** Collects the Insights waiting on a role. Returns how many. */
+export function collectInsights(state: GameState, dept: DeptId, tier: number): number {
+  const gen = state.depts[dept].gens[tier];
+  const n = gen.pendingInsights ?? 0;
+  if (n <= 0) return 0;
+  state.insights += n;
+  gen.pendingInsights = 0;
+  return n;
+}
+
+/** Collects every role's waiting Insights (end of the year, so nothing is lost). */
+export function collectAllInsights(state: GameState): number {
+  let total = 0;
+  for (const dept of DEPT_IDS) state.depts[dept].gens.forEach((_, tier) => (total += collectInsights(state, dept, tier)));
+  return total;
 }
 
 /** Advances every generator by dt seconds using discrete cycles. Tier 1 adds work to the stock. */

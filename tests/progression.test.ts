@@ -15,6 +15,7 @@ import {
   rankForYear,
   levelInsights,
   notePeaks,
+  collectInsights,
   drawGoldCvs,
   isAutomated,
   stepProduction,
@@ -268,14 +269,22 @@ describe('level Insights', () => {
     expect(s.insights).toBe(0);
     s.depts.kitchen.gens[0].owned = D(10);
     notePeaks(s);
+    expect(s.insights).toBe(0); // waits on the role
+    expect(s.depts.kitchen.gens[0].pendingInsights).toBe(1);
+    expect(collectInsights(s, 'kitchen', 0)).toBe(1);
     expect(s.insights).toBe(1);
     s.depts.kitchen.gens[1].owned = D(1500); // 1 → 1000 Coordinators: three new levels x 2
     notePeaks(s);
-    expect(s.insights).toBe(1 + 6);
+    expect(collectInsights(s, 'kitchen', 1)).toBe(6);
     s.depts.kitchen.gens[0].owned = D(5); // spending does not pay again
     s.depts.kitchen.gens[0].owned = D(50);
     notePeaks(s);
-    expect(s.insights).toBe(7);
+    expect(collectInsights(s, 'kitchen', 0)).toBe(0);
+    s.depts.kitchen.gens[2].owned = D(10);
+    notePeaks(s);
+    s.reviewReady = true;
+    promote(s); // uncollected Insights are paid when the year ends
+    expect(s.insights).toBe(7 + 3);
   });
 });
 

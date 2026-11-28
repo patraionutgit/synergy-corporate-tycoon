@@ -108,3 +108,4 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 - **CV drop years** for 70 CVs follow a formula (department start year: Kitchen 1, Communications 3, Controlling 6, Strategy 10, Meetings 15; managers +1, Vision managers +3; higher roles after their unlock year), keeping the year 1 / 2 / 4 Kitchen rules.
 - Result (`npm run sim`, real KPIs and folders): year 10 after ~1 day 20 h, year 50 after ~30 days, **year 100 after ~88 days**. Role 12 is a late goal that the reference player has not reached by year 100.
 - Save v8: 12 roles for old saves, title recalculated from the year, the current year's KPIs start over (KPI ids are per year now).
+- **Role-level Insights wait on the role**: the badge above a role's icon (it used to show the CV level) shows the Insights earned by reaching 10, 100, 1000... and a tap collects them. Anything left uncollected is paid when the year ends.

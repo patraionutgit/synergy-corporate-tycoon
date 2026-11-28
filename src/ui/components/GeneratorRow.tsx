@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { BALANCE } from '../../content/balance';
 import { DEPARTMENTS, type DeptId } from '../../content/departments';
-import { CardsIcon, DEPT_ICONS, GEN_ICONS, Icon, UpgradeCardIcon, VisIcon } from '../../assets/icons';
+import { DEPT_ICONS, InsightIcon, GEN_ICONS, Icon, UpgradeCardIcon, VisIcon } from '../../assets/icons';
 import { cvId } from '../../content/cvs';
 import { canUpgradeCv, cvCardsNeeded, cvState, hasCvCards } from '../../engine/cvs';
 import { t } from '../../content/strings/i18n';
@@ -155,6 +155,9 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
   const level = useGame((s) => cvState(s, cv).level);
   const cvCards = useGame((s) => cvState(s, cv).cards);
   const cvReady = useGame((s) => canUpgradeCv(s, cv));
+  const pending = useGame((s) => s.depts[dept].gens[tier].pendingInsights ?? 0);
+  const notation = useGame((s) => s.settings.notation);
+  const collect = useGameStore((s) => s.collectInsights);
   const cvHasCards = useGame((s) => hasCvCards(s, cv));
   const cvNeed = cvCardsNeeded(level);
   const hireText = useGame((s) => hireLabel(s, dept, tier, buyAmount).text);
@@ -209,26 +212,32 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
   return (
     <div style={{ position: 'relative', display: 'flex', alignItems: 'center', opacity: locked ? 0.75 : 1 }}>
       <div style={{ width: 96, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative', zIndex: 1 }}>
-        <span
+        <button
+          type="button"
+          onClick={() => collect(dept, tier)}
+          disabled={pending <= 0}
+          className={pending > 0 ? 'bounce' : undefined}
+          aria-label={t('office.collectInsights', { n: pending })}
           style={{
             background: '#fff',
             border: '3px solid var(--outline)',
             borderRadius: 8,
             padding: '0 6px',
+            minHeight: 26,
             display: 'flex',
             alignItems: 'center',
             gap: 3,
             marginBottom: -6,
             position: 'relative',
             zIndex: 2,
+            visibility: pending > 0 ? 'visible' : 'hidden',
           }}
-          aria-label={t('coworkers.level', { n: level })}
         >
-          <CardsIcon size={14} />
+          <InsightIcon size={16} />
           <span className="ol" style={{ fontSize: 16, color: 'var(--blue)' }}>
-            {level}
+            +{formatNumber(pending, notation)}
           </span>
-        </span>
+        </button>
         {idle && (
           <span className="ol ol-sm bounce" aria-hidden="true" style={{ position: 'absolute', top: 18, right: -4, zIndex: 3, background: 'var(--green)', border: '2px solid var(--outline)', borderRadius: 6, fontSize: 12, padding: '0 4px' }}>
             {t('office.tap')}

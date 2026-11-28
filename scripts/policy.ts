@@ -6,6 +6,7 @@ import { CVS } from '../src/content/cvs';
 import { DEPT_IDS, TIER_COUNT } from '../src/content/departments';
 import {
   activeOkrs,
+  collectAllInsights,
   cvCardsNeeded,
   cvState,
   cvUpgradeInsights,
@@ -55,6 +56,7 @@ function headhuntForKpi(s: GameState): void {
 export function manage(s: GameState, manual: boolean): void {
   let mods = computeMods(s);
   if (s.event) chooseEvent(s, s.event.id === 'replyAllStorm' ? 'mute' : s.event.id === 'uselessMeeting' ? 'attend' : 'sprint', mods);
+  collectAllInsights(s);
   while (canOpenPack(s)) openPack(s);
   headhuntForKpi(s);
   for (const c of CVS) while (upgradeCv(s, c.id));

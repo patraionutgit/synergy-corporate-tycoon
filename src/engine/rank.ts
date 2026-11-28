@@ -1,6 +1,7 @@
 import { BALANCE } from '../content/balance';
 import { RANKS, RANK_COUNT } from '../content/ranks';
 import { resetRun } from './state';
+import { collectAllInsights } from './production';
 import type { GameState } from './types';
 
 export const isTopRank = (rank: number) => rank >= RANK_COUNT - 1;
@@ -36,6 +37,7 @@ export function promote(state: GameState): boolean {
   }
   state.rank = Math.max(state.rank, next);
   state.life.promotions += 1;
+  collectAllInsights(state);
   state.life.highestRank = Math.max(state.life.highestRank, state.rank);
   resetRun(state);
   return true;

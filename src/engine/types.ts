@@ -14,6 +14,8 @@ export interface GenState {
   bought?: number;
   /** Highest power of ten of `owned` reached this year: the owned bar keeps that scale (1000–10,000...). */
   peakExp?: number;
+  /** Insights earned by reaching new powers of ten, waiting to be collected with a tap. */
+  pendingInsights?: number;
 }
 
 export interface DeptState {
