@@ -2,8 +2,7 @@ import { BALANCE } from '../content/balance';
 import { DEPT_IDS, TIER_COUNT, type DeptId } from '../content/departments';
 import { D, Decimal, ZERO } from './decimal';
 import { computeMods, type Mods } from './modifiers';
-import { assistantActive, assistantIntervalSec, assistantReserve, present } from './present';
-import { cycleSec, outputPerUnit } from './production';
+import { cycleSec, outputPerUnit, payWork } from './production';
 import { isDeptUnlocked, perDept } from './state';
 import type { GameState } from './types';
 
@@ -41,11 +40,10 @@ export function advanceContinuous(state: GameState, mods: Mods, t: number, rateM
       polys[k] = fed;
       upper = fed;
     }
-    const resourceGain = evalPoly(integrate(polys[0], u[0]), t);
+    const work = evalPoly(integrate(polys[0], u[0]), t);
     for (let k = 0; k < TIER_COUNT - 1; k++) ds.gens[k].owned = evalPoly(polys[k], t);
-    ds.resource = ds.resource.add(resourceGain);
-    state.stats.produced[dept] = state.stats.produced[dept].add(resourceGain);
-    produced[dept] = resourceGain;
+    payWork(state, dept, work, mods);
+    produced[dept] = work;
   }
   return produced;
 }
@@ -74,23 +72,13 @@ export function applyOffline(state: GameState, elapsedMs: number): OfflineReport
   const boostFrac = Math.min(1, boostLeft / credited);
   const rateMult = mods.offlineMult * (1 + (BALANCE.boostMult - 1) * boostFrac);
 
-  const produced = perDept(() => ZERO);
   const visBefore = state.vis;
-  const auto = assistantActive(state);
-  const interval = auto ? assistantIntervalSec(state.rank) : credited;
-  const chunks = Math.max(1, Math.min(BALANCE.offlineChunkMax, Math.ceil(credited / interval)));
-  const step = credited / chunks;
-  for (let i = 0; i < chunks; i++) {
-    const p = advanceContinuous(state, baseMods, step, rateMult);
-    for (const d of DEPT_IDS) produced[d] = produced[d].add(p[d]);
-    if (auto) for (const d of DEPT_IDS) present(state, d, baseMods, undefined, true, true, assistantReserve(state, d, baseMods));
-  }
+  const produced = advanceContinuous(state, baseMods, credited, rateMult);
 
   state.time += away * 1000;
   state.morale = 100;
   state.event = null;
   state.buffs = [];
   state.nextEventAt = state.time + BALANCE.eventMinGapSec * 1000;
-  for (const d of DEPT_IDS) state.depts[d].presentCooldown = 0;
   return { awaySec: away, creditedSec: credited, capped: away > capSec, produced, visGained: D(state.vis.sub(visBefore)) };
 }

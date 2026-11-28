@@ -9,6 +9,7 @@ import { EventScreen, SettingsScreen, ShopScreen } from './screens/Misc';
 import { CoworkersScreen } from './screens/Coworkers';
 import { CardDetailModal, HeadhuntModal, PackModal, RecruitModal } from './modals/CoworkerModals';
 import { JobHopModal, ReviewModal } from './modals/ReviewModal';
+import { LetterModal } from './modals/LetterModal';
 import { BoostModal, EventToast, UpgradeGenModal, WelcomeModal } from './modals/OfficeModals';
 
 function Modals() {
@@ -31,6 +32,8 @@ function Modals() {
       return <PackModal cards={modal.cards} />;
     case 'headhunt':
       return <HeadhuntModal />;
+    case 'letter':
+      return <LetterModal okrId={modal.okrId} letter={modal.letter} />;
     case 'welcome':
       return <WelcomeModal report={modal.report} />;
     default:

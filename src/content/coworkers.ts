@@ -20,7 +20,8 @@ export type CardEffect =
   | { stat: 'eventReward'; pct: number } // luck: bigger rewards from office events
   | { stat: 'autoCancelMeetings' }
   | { stat: 'cannotBench' }
-  | { stat: 'automate'; dept: DeptId; minutes: number; cooldownHours: number };
+  /** Python Intern: the department works overtime (×speedMult) for a while, then the card leaves for a competitor. */
+  | { stat: 'automate'; dept: DeptId; minutes: number; cooldownHours: number; speedMult: number };
 
 export interface Portrait {
   hair: 'short' | 'long' | 'bald' | 'bun' | 'spiky' | 'curly' | 'none';
@@ -139,7 +140,7 @@ export const COWORKERS: CoworkerConfig[] = [
   },
   {
     id: 'python', rarity: 'key', dept: 'controlling', buff: 'speed',
-    effects: [{ stat: 'automate', dept: 'controlling', minutes: 15, cooldownHours: 6 }, { stat: 'speed', target: 'controlling', pct: 20 }],
+    effects: [{ stat: 'automate', dept: 'controlling', minutes: 15, cooldownHours: 6, speedMult: 3 }, { stat: 'speed', target: 'controlling', pct: 20 }],
     portrait: { hair: 'bun', hairColor: '#2A2E35', skin: '#8D5A3B', suit: '#3557A0', tie: '#7BD650', glasses: true, mouth: 'smile' },
   },
   {

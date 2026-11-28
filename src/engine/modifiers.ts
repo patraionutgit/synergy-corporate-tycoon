@@ -9,13 +9,13 @@ export interface Mods {
   speed: Record<DeptId, number>;
   vis: Record<DeptId, number>;
   cost: Record<DeptId, number>;
-  presentCooldown: Record<DeptId, number>;
   offlineMult: number;
   offlineCapHours: number;
   moraleDrain: number;
   eventReward: number;
   autoCancelMeetings: boolean;
-  automated: Record<DeptId, boolean>;
+  /** Departments currently on overtime (Python Intern). */
+  overtime: Record<DeptId, boolean>;
 }
 
 export function cardScale(level: number): number {
@@ -81,8 +81,8 @@ function applyEffect(m: Mods, e: CardEffect, level: number, card: CardState, tim
       break;
     case 'automate':
       if (card.activeUntil !== undefined && time < card.activeUntil) {
-        m.automated[e.dept] = true;
-        m.speed[e.dept] *= 2;
+        m.overtime[e.dept] = true;
+        m.speed[e.dept] *= e.speedMult;
       }
       break;
     case 'cannotBench':
@@ -97,13 +97,12 @@ export function computeMods(state: GameState): Mods {
     speed: perDept(() => 1),
     vis: perDept(() => 1),
     cost: perDept(() => 1),
-    presentCooldown: perDept(() => 1),
     offlineMult: 1,
     offlineCapHours: BALANCE.offlineCapHours,
     moraleDrain: 1,
     eventReward: 1,
     autoCancelMeetings: false,
-    automated: perDept(() => false),
+    overtime: perDept(() => false),
   };
 
   for (const [id, card] of Object.entries(state.cards)) {

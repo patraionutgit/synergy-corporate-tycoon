@@ -8,15 +8,12 @@ export interface GenState {
   owned: Decimal;
   /** Cycle progress in [0, 1). */
   progress: number;
+  /** Units bought with VIS this rank (drives the price; chain-made units do not count). */
+  bought?: number;
 }
 
 export interface DeptState {
-  resource: Decimal;
   gens: GenState[];
-  /** Seconds until the department can present again. */
-  presentCooldown: number;
-  /** Seconds until the Executive Assistant presents this department. */
-  assistantTimer: number;
 }
 
 export interface ActiveBuff extends BuffSpec {
@@ -36,10 +33,13 @@ export interface CardState {
 }
 
 export interface RankStats {
+  /** Work units (coffee, emails...) produced by tier 1 this rank. */
   produced: Record<DeptId, Decimal>;
-  presents: Record<DeptId, number>;
+  /** Generator taps (each skips 1 s of a cycle) this rank. */
+  taps: Record<DeptId, number>;
   visEarned: Decimal;
-  bestPresent: Decimal;
+  /** Highest total VIS per second reached this rank. */
+  bestVisRate: Decimal;
   packsOpened: number;
   genUpgrades: number;
   events: number;
@@ -52,7 +52,7 @@ export interface LifetimeStats {
   highestRank: number;
   promotions: number;
   jobHops: number;
-  presents: number;
+  taps: number;
   rankStartTime: number;
 }
 
@@ -67,7 +67,6 @@ export interface Settings {
   haptics: boolean;
   notation: Notation;
   reducedMotion: boolean;
-  assistant: boolean;
 }
 
 export interface GameState {
@@ -115,7 +114,8 @@ export interface GameState {
 
 /** Notifications the engine emits for the UI (floating numbers, toasts...). */
 export type GameEvent =
-  | { type: 'present'; dept: DeptId; vis: Decimal; auto: boolean }
+  /** Tier 1 finished a cycle and paid out VIS (UI shows a floating number). */
+  | { type: 'payout'; dept: DeptId; vis: Decimal }
   | { type: 'okrDone'; id: string }
   | { type: 'reviewReady' }
   | { type: 'eventStart'; id: PendingEvent['id'] }

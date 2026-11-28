@@ -17,8 +17,8 @@ import {
   cycleSec,
   maxAffordable,
   outputPerUnit,
-  presentCooldownSec,
-  presentValue,
+  tapGenerator,
+  visPerUnit,
   unitCost,
   type Decimal,
   canOpenPack,
@@ -32,7 +32,6 @@ import {
   isTierUnlocked,
   newGame,
   openPack,
-  present,
   promote,
   tick,
   upgradeGen,
@@ -50,7 +49,7 @@ const STEP_MS = 500;
 const SESSION_MIN = Number(arg('session', '10'));
 const GAP_MIN = Number(arg('gap', '120'));
 
-/** One "player decision": claim, promote, present, upgrade, buy. */
+/** One "player decision": claim, promote, tap, upgrade, buy. */
 const VERBOSE = args.includes('--verbose');
 let simWall = 0;
 function decide(s: GameState, manual: boolean): void {
@@ -59,7 +58,8 @@ function decide(s: GameState, manual: boolean): void {
   let mods = computeMods(s);
   if (s.event) chooseEvent(s, s.event.id === 'replyAllStorm' ? 'mute' : s.event.id === 'uselessMeeting' ? 'attend' : 'sprint', mods);
   while (canOpenPack(s)) openPack(s);
-  if (manual) for (const d of DEPT_IDS) if (!heldDepts.has(d)) present(s, d, mods);
+  // A playing human taps the tier 1 of each department now and then.
+  if (manual) for (const d of DEPT_IDS) tapGenerator(s, d, 0, mods);
 
   // Spend Insights on the cheapest generator upgrade among owned tiers.
   for (let guard = 0; guard < 20; guard++) {
@@ -91,19 +91,16 @@ function chainUnits(s: GameState, d: DeptId, t: number, mods: ReturnType<typeof 
 }
 
 function visRate(s: GameState, d: DeptId, n1: Decimal, mods: ReturnType<typeof computeMods>): Decimal {
-  const cd = presentCooldownSec(d, mods);
-  const stock = n1.mul((outputPerUnit(s, d, 0, mods) / cycleSec(d, 0, mods)) * cd);
-  return presentValue(stock, d, mods).div(cd);
+  return n1.mul((outputPerUnit(s, d, 0, mods) / cycleSec(d, 0, mods)) * visPerUnit(d, mods));
 }
 
 /** Return-on-investment purchase policy: buy the best value/cost option, save up for it if close. */
 function buyBest(s: GameState, mods: ReturnType<typeof computeMods>): void {
-  heldDepts.clear();
   // Cheap options (unit < 1% of VIS): spend up to 2% of VIS on each, like a human topping up.
   for (let t = TIER_COUNT - 1; t >= 0; t--) {
     for (const d of DEPT_IDS) {
       if (!isTierUnlocked(s, d, t)) continue;
-      const c = unitCost(d, t, mods).vis;
+      const c = unitCost(d, t, mods, s).vis;
       if (c.mul(100).gte(s.vis)) continue;
       buy(s, d, t, s.vis.mul(0.02).div(c).floor(), mods);
     }
@@ -115,13 +112,13 @@ function buyBest(s: GameState, mods: ReturnType<typeof computeMods>): void {
     for (const d of DEPT_IDS) {
       for (let t = 0; t < TIER_COUNT; t++) {
         if (!isTierUnlocked(s, d, t) || skip.has(d + t)) continue;
-        const c = unitCost(d, t, mods);
-        if (c.cross && !isDeptUnlocked(s, c.cross.dept)) continue;
+        const c = unitCost(d, t, mods, s);
         const n1 = s.depts[d].gens[0].owned;
         let gain = visRate(s, d, n1.add(chainUnits(s, d, t, mods)), mods).sub(visRate(s, d, n1, mods)).toNumber();
         if (okrOwn.some((g) => g.type === 'own' && g.dept === d && g.tier === t + 1)) gain = Math.max(gain, 1e-9) * 50;
+        // Units of the tier below consumed are worth what they cost.
         let costVis = c.vis.toNumber();
-        if (c.cross) costVis *= 1.5; // the other resource is worth something too
+        if (t > 0) costVis += c.prev.toNumber() * unitCost(d, t - 1, mods, s).vis.toNumber();
         const score = gain / costVis;
         const afford = maxAffordable(s, d, t, mods).gt(0);
         if (!best || score > best.score) best = { d, t, score, cost: c.vis, afford };
@@ -134,14 +131,9 @@ function buyBest(s: GameState, mods: ReturnType<typeof computeMods>): void {
       if (bulk) skip.add(best.d + best.t);
       continue;
     }
-    // Not affordable: save for it, but hold presenting of the department whose resource it needs.
-    const c = unitCost(best.d, best.t, mods);
-    if (c.cross && s.depts[c.cross.dept].resource.lt(c.cross.amount)) heldDepts.add(c.cross.dept);
-    return;
+    return; // not affordable yet: save up for it
   }
 }
-
-const heldDepts = new Set<DeptId>();
 
 interface Result {
   rankTimes: number[];

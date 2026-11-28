@@ -11,23 +11,23 @@ export const BALANCE = {
   /** Below this cycle time the bar is drawn permanently full and shows "/ SEC". */
   fastCycleSec: 0.5,
 
-  /** Cost multiplier from one tier to the next (applied in departments.ts). */
+  /** VIS cost multiplier from one tier to the next (applied in departments.ts). */
   tierCostGrowth: 30,
+  /**
+   * VIS price growth per unit bought (index = tier). Units made by the tier above are free
+   * and do not raise the price. Without this, automatic VIS on flat prices grows exponentially.
+   */
+  costGrowth: [1.07, 1.08, 1.09, 1.1, 1.12],
+  /** Units of the tier below consumed when buying one unit of tier k (index = tier). */
+  prevTierCost: [0, 10, 20, 40, 80],
+  /** Tier k (k ≥ 2) output: units of tier k-1 per unit per cycle (index = tier; tier 1 is per department). */
+  tierOutput: [0, 1, 1, 0.5, 0.5],
 
-  /** Presenting work: VIS = floor(k_dept * stock^exponent * rankMult * buffs). */
-  presentExponent: 0.6,
-  presentCooldownSec: 3,
+  /** Tapping a generator skips this many seconds of its current cycle. */
+  tapSkipSec: 1,
 
-  /** rankMultiplier = rankMultBase ^ rankIndex */
+  /** rankMultiplier = rankMultBase ^ rankIndex (multiplies all VIS income). */
   rankMultBase: 2.5,
-
-  /** Executive Assistant: unlocked at this rank index, auto-presents every N s. */
-  assistantUnlockRank: 1,
-  assistantBaseIntervalSec: 10,
-  assistantIntervalPerRank: 0.85,
-  assistantMinIntervalSec: 3,
-  /** The assistant keeps enough stock to hire this many units that cost the resource. */
-  assistantReserveUnits: 5,
 
   /** Starting kit after every reset (promotion or job-hop). */
   startVis: 20,
@@ -53,7 +53,6 @@ export const BALANCE = {
   /** Offline / vacation. */
   offlineCapHours: 8,
   offlineMinSec: 60,
-  offlineChunkMax: 400,
 
   /** Coffee Break boost (rewarded ad later). */
   boostMult: 2,
@@ -70,6 +69,15 @@ export const BALANCE = {
   shopGiftStockOptions: 5,
   /** Live event stub: starts this many days after the first launch of a save. */
   liveEventStartDays: 5,
+
+  /** OKR letters: cards inside every letter, plus a full pack for OKRs that reward one. */
+  letterCards: 1,
+
+  /** Hidden debug cheat (debug builds only): hold the profile picture. */
+  debugHoldMs: 600,
+  debugVisStart: 1_000_000,
+  debugVisRampSec: 10,
+  debugVisMaxPerSec: 10_000_000,
 
   /** Coworker packs. */
   packSize: 3,

@@ -28,6 +28,9 @@ const sh = (cmd, cwd = root) => {
 };
 const gradlew = `"${join(root, 'android', isWin ? 'gradlew.bat' : 'gradlew')}"`;
 
+// Debug installs include the hidden debug tools; release bundles never do.
+if (mode !== 'release') env.VITE_DEBUG_TOOLS = '1';
+else delete env.VITE_DEBUG_TOOLS;
 sh('npm run build');
 sh('npx cap sync android');
 sh('node scripts/patch-capacitor-gradle.mjs');

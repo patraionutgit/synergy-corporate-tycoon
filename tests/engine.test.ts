@@ -5,20 +5,20 @@ import { OKRS } from '../src/content/okrs';
 import {
   D,
   advance,
-  assistantReserve,
+  bulkCost,
   buy,
   claimOkr,
   computeMods,
   cycleSec,
+  deptVisPerSec,
   jobHop,
   jobHopEndorsements,
   maxAffordable,
   newGame,
-  present,
-  presentValue,
   promote,
   rankMultiplier,
   stepProduction,
+  tapGenerator,
   tick,
   unitCost,
   upgradeGen,
@@ -26,22 +26,34 @@ import {
 } from '../src/engine';
 
 const fresh = (): GameState => newGame(42, 0);
+const kitchenVis = DEPARTMENTS.kitchen.visPerUnit;
+const commsVis = DEPARTMENTS.comms.visPerUnit;
 
 describe('production', () => {
-  it('tier 1 pays out once per cycle', () => {
+  it('tier 1 pays VIS automatically once per cycle', () => {
     const s = fresh();
     const mods = computeMods(s);
+    const start = s.vis.toNumber();
     stepProduction(s, mods, 1.1);
-    expect(s.depts.kitchen.resource.toNumber()).toBe(0);
+    expect(s.vis.toNumber()).toBe(start);
     stepProduction(s, mods, 0.1);
-    expect(s.depts.kitchen.resource.toNumber()).toBeCloseTo(DEPARTMENTS.kitchen.tiers[0].output, 6);
-    expect(s.depts.comms.resource.toNumber()).toBeCloseTo(DEPARTMENTS.comms.tiers[0].output, 6);
+    const expected = DEPARTMENTS.kitchen.tiers[0].output * kitchenVis + DEPARTMENTS.comms.tiers[0].output * commsVis;
+    expect(s.vis.toNumber()).toBeCloseTo(start + expected, 6);
+    expect(s.stats.produced.comms.toNumber()).toBeCloseTo(DEPARTMENTS.comms.tiers[0].output, 6);
+    expect(s.stats.visEarned.toNumber()).toBeCloseTo(expected, 6);
   });
 
   it('pays multiple cycles in a large step', () => {
     const s = fresh();
     stepProduction(s, computeMods(s), 12); // 10 cycles of 1.2 s
-    expect(s.depts.kitchen.resource.toNumber()).toBeCloseTo(10, 6);
+    expect(s.stats.produced.kitchen.toNumber()).toBeCloseTo(10, 6);
+  });
+
+  it('VIS income scales with the rank multiplier', () => {
+    const s = fresh();
+    const r0 = deptVisPerSec(s, 'comms', computeMods(s)).toNumber();
+    s.rank = 2;
+    expect(deptVisPerSec(s, 'comms', computeMods(s)).toNumber()).toBeCloseTo(r0 * rankMultiplier(2));
   });
 
   it('tier k produces units of tier k-1 (chain)', () => {
@@ -52,7 +64,6 @@ describe('production', () => {
     stepProduction(s, mods, BALANCE.cycleSec[1]);
     expect(s.depts.comms.gens[0].owned.toNumber()).toBe(1 + 2);
     stepProduction(s, mods, BALANCE.cycleSec[2] - BALANCE.cycleSec[1]);
-    // Team lead cycle finished: +1 Senior; Seniors cycled again: +2 Juniors
     expect(s.depts.comms.gens[1].owned.toNumber()).toBe(3);
     expect(s.depts.comms.gens[0].owned.toNumber()).toBe(5);
   });
@@ -61,7 +72,7 @@ describe('production', () => {
     const s = fresh();
     s.depts.strategy.gens[0].owned = D(10);
     stepProduction(s, computeMods(s), 10);
-    expect(s.depts.strategy.resource.toNumber()).toBe(0);
+    expect(s.stats.produced.strategy.toNumber()).toBe(0);
   });
 
   it('speed buffs shorten the cycle', () => {
@@ -72,38 +83,77 @@ describe('production', () => {
   });
 });
 
+describe('tapping generators', () => {
+  it('a tap skips 1 second of the current cycle', () => {
+    const s = fresh();
+    const mods = computeMods(s);
+    expect(tapGenerator(s, 'kitchen', 0, mods)).toBe(true);
+    expect(s.depts.kitchen.gens[0].progress).toBeCloseTo(1 / 1.2);
+    stepProduction(s, mods, 0.2); // 1.0 s + 0.2 s = one full 1.2 s cycle
+    expect(s.stats.produced.kitchen.toNumber()).toBeCloseTo(1, 6);
+    expect(s.stats.taps.kitchen).toBe(1);
+  });
+
+  it('cannot tap a generator you do not own', () => {
+    const s = fresh();
+    expect(tapGenerator(s, 'comms', 2, computeMods(s))).toBe(false);
+  });
+});
+
 describe('hiring and costs', () => {
-  it('costs are flat per unit and grow ~x30 per tier', () => {
+  it('base VIS costs grow x30 per tier; each unit bought raises the next price', () => {
     const t = DEPARTMENTS.comms.tiers;
     expect(t[1].costVis / t[0].costVis).toBe(30);
     expect(t[3].costVis / t[2].costVis).toBe(30);
     const s = fresh();
-    s.vis = D(1000);
+    s.vis = D(10_000);
     const mods = computeMods(s);
-    const c1 = unitCost('kitchen', 0, mods).vis.toNumber();
+    const c1 = unitCost('kitchen', 0, mods, s).vis.toNumber();
+    const g = BALANCE.costGrowth[0];
+    const expected = (c1 * (Math.pow(g, 10) - 1)) / (g - 1);
+    expect(bulkCost(s, 'kitchen', 0, D(10), mods).toNumber()).toBeCloseTo(expected, 6);
     buy(s, 'kitchen', 0, 10, mods);
-    expect(unitCost('kitchen', 0, mods).vis.toNumber()).toBe(c1);
-    expect(s.vis.toNumber()).toBe(1000 - 10 * c1);
+    expect(s.vis.toNumber()).toBeCloseTo(10_000 - expected, 6);
+    expect(unitCost('kitchen', 0, mods, s).vis.toNumber()).toBeCloseTo(c1 * Math.pow(g, 10), 6);
   });
 
-  it('cross-department costs consume the other resource', () => {
+  it('units made by the tier above do not raise the price', () => {
     const s = fresh();
     const mods = computeMods(s);
-    const c = unitCost('comms', 3, mods); // Manager: VIS + Coffee
-    expect(c.cross?.dept).toBe('kitchen');
-    s.vis = c.vis.mul(5);
-    expect(maxAffordable(s, 'comms', 3, mods).toNumber()).toBe(0); // no coffee
-    s.depts.kitchen.resource = c.cross!.amount.mul(2);
-    expect(maxAffordable(s, 'comms', 3, mods).toNumber()).toBe(2);
-    expect(buy(s, 'comms', 3, 'max', mods).toNumber()).toBe(2);
-    expect(s.depts.kitchen.resource.toNumber()).toBe(0);
-    expect(s.vis.toNumber()).toBeCloseTo(c.vis.mul(3).toNumber());
+    const before = unitCost('comms', 0, mods, s).vis.toNumber();
+    s.depts.comms.gens[1].owned = D(5);
+    stepProduction(s, mods, 30);
+    expect(s.depts.comms.gens[0].owned.toNumber()).toBeGreaterThan(1);
+    expect(unitCost('comms', 0, mods, s).vis.toNumber()).toBe(before);
   });
 
-  it('buy max and x10 respect affordability', () => {
+  it('max buy picks the largest affordable amount under growing prices', () => {
     const s = fresh();
-    s.vis = D(15 * 7 + 3);
+    s.vis = D(1e6);
     const mods = computeMods(s);
+    const n = maxAffordable(s, 'kitchen', 0, mods);
+    expect(bulkCost(s, 'kitchen', 0, n, mods).lte(s.vis)).toBe(true);
+    expect(bulkCost(s, 'kitchen', 0, n.add(1), mods).gt(s.vis)).toBe(true);
+  });
+
+  it('tier k also costs units of tier k-1, growing per tier', () => {
+    const t = DEPARTMENTS.comms.tiers;
+    expect(t.map((x) => x.costPrev)).toEqual([...BALANCE.prevTierCost]);
+    const s = fresh();
+    const mods = computeMods(s);
+    s.vis = D(1e9);
+    s.depts.comms.gens[0].owned = D(25); // 25 Juniors
+    expect(maxAffordable(s, 'comms', 1, mods).toNumber()).toBe(2); // Senior costs 10 Juniors
+    expect(buy(s, 'comms', 1, 'max', mods).toNumber()).toBe(2);
+    expect(s.depts.comms.gens[0].owned.toNumber()).toBe(5);
+    expect(s.depts.comms.gens[1].owned.toNumber()).toBe(2);
+    expect(maxAffordable(s, 'comms', 2, mods).toNumber()).toBe(0); // Team Lead needs 20 Seniors
+  });
+
+  it('x10 buys fewer when that is all you can afford', () => {
+    const s = fresh();
+    const mods = computeMods(s);
+    s.vis = bulkCost(s, 'kitchen', 0, D(7), mods).add(1);
     expect(buy(s, 'kitchen', 0, 10, mods).toNumber()).toBe(7);
     expect(buy(s, 'kitchen', 0, 1, mods).toNumber()).toBe(0);
   });
@@ -111,7 +161,7 @@ describe('hiring and costs', () => {
   it('rank-locked tier 5 cannot be bought', () => {
     const s = fresh();
     s.vis = D('1e30');
-    s.depts.meetings.resource = D('1e30');
+    s.depts.kitchen.gens[3].owned = D(1e6);
     expect(maxAffordable(s, 'kitchen', 4, computeMods(s)).toNumber()).toBe(0);
   });
 
@@ -120,65 +170,15 @@ describe('hiring and costs', () => {
     s.insights = 1000;
     expect(upgradeGen(s, 'kitchen', 0)).toBe(true);
     stepProduction(s, computeMods(s), 1.2);
-    expect(s.depts.kitchen.resource.toNumber()).toBeCloseTo(1.1, 6);
-  });
-});
-
-describe('presenting work', () => {
-  it('follows floor(k * stock^0.6 * rankMult * buffs)', () => {
-    const s = fresh();
-    const mods = computeMods(s);
-    const k = DEPARTMENTS.comms.presentK;
-    expect(presentValue(D(1000), 'comms', mods).toNumber()).toBe(Math.floor(k * Math.pow(1000, 0.6)));
-    s.rank = 2;
-    const m2 = computeMods(s);
-    expect(presentValue(D(1000), 'comms', m2).toNumber()).toBe(Math.floor(k * Math.pow(1000, 0.6) * rankMultiplier(2)));
-  });
-
-  it('consumes stock, grants VIS and starts a 3 s cooldown', () => {
-    const s = fresh();
-    s.depts.comms.resource = D(500);
-    const mods = computeMods(s);
-    const before = s.vis.toNumber();
-    const gain = present(s, 'comms', mods).toNumber();
-    expect(gain).toBeGreaterThan(0);
-    expect(s.vis.toNumber()).toBe(before + gain);
-    expect(s.depts.comms.resource.toNumber()).toBe(0);
-    s.depts.comms.resource = D(500);
-    expect(present(s, 'comms', mods).toNumber()).toBe(0); // cooldown
-    advance(s, 3000);
-    expect(present(s, 'comms', computeMods(s)).toNumber()).toBeGreaterThan(0);
-  });
-
-  it('assistant keeps a reserve for cross-department hires the player is about to buy', () => {
-    const s = fresh();
-    s.rank = 1;
-    s.depts.comms.gens[2].owned = D(1); // owns a Team Lead, so a Manager (needs Coffee) is next
-    s.depts.kitchen.resource = D(1e6);
-    const mods = computeMods(s);
-    const keep = assistantReserve(s, 'kitchen', mods);
-    expect(keep.toNumber()).toBe(DEPARTMENTS.comms.tiers[3].cross!.amount * BALANCE.assistantReserveUnits);
-    present(s, 'kitchen', mods, undefined, true, false, keep);
-    expect(s.depts.kitchen.resource.toNumber()).toBe(keep.toNumber());
-    // No reserve while nobody is close to needing the resource.
-    expect(assistantReserve(fresh(), 'kitchen', computeMods(fresh())).toNumber()).toBe(0);
-  });
-
-  it('executive assistant auto-presents after promotion', () => {
-    const s = fresh();
-    s.rank = 1;
-    advance(s, 20_000);
-    expect(s.stats.presents.comms).toBeGreaterThan(0);
+    expect(s.stats.produced.kitchen.toNumber()).toBeCloseTo(1.1, 6);
   });
 });
 
 function completeRank(s: GameState) {
-  for (const o of OKRS[s.rank]) {
-    if (!s.okrDone.includes(o.id)) s.okrDone.push(o.id);
-  }
+  for (const o of OKRS[s.rank]) if (!s.okrDone.includes(o.id)) s.okrDone.push(o.id);
   for (let i = 0; i < OKRS[s.rank].length; i++) {
     const id = OKRS[s.rank].find((o) => !s.okrClaimed.includes(o.id))!.id;
-    expect(claimOkr(s, id)).toBe(true);
+    expect(claimOkr(s, id)).not.toBeNull();
   }
 }
 
@@ -187,25 +187,37 @@ describe('OKRs and promotion', () => {
     const s = fresh();
     const last = OKRS[0][OKRS[0].length - 1];
     s.okrDone.push(last.id);
-    expect(claimOkr(s, last.id)).toBe(false);
+    expect(claimOkr(s, last.id)).toBeNull();
   });
 
-  it('OKRs complete from stats and grant rewards when claimed', () => {
+  it('OKRs complete from stats; the letter grants Insights and coworker CVs', () => {
     const s = fresh();
-    s.vis = D(10_000);
+    s.vis = D(100_000);
     const mods = computeMods(s);
-    buy(s, 'kitchen', 0, 10, mods);
+    buy(s, 'kitchen', 0, 'max', mods);
     tick(s, 100);
-    expect(s.okrDone).toContain('r0_0'); // hire 5 interns
+    expect(s.okrDone).toContain('r0_0'); // hire N interns
     const before = s.insights;
-    expect(claimOkr(s, 'r0_0')).toBe(true);
+    const letter = claimOkr(s, 'r0_0')!;
     expect(s.insights).toBe(before + OKRS[0][0].reward.insights);
+    expect(letter.cards.length).toBe(BALANCE.letterCards);
+    expect(s.cards[letter.cards[0].id].level).toBeGreaterThanOrEqual(1);
+  });
+
+  it('OKRs that reward a pack put a whole pack in the letter', () => {
+    const s = fresh();
+    const withPack = OKRS[0].findIndex((o) => o.reward.packs);
+    for (let i = 0; i <= withPack; i++) s.okrDone.push(OKRS[0][i].id);
+    let letter = null;
+    for (let i = 0; i <= withPack; i++) letter = claimOkr(s, OKRS[0][i].id);
+    expect(letter!.cards.length).toBe(BALANCE.letterCards + BALANCE.packSize);
   });
 
   it('promotion resets departments but keeps coworkers, insights, stock options', () => {
     const s = fresh();
     s.vis = D(1e6);
-    buy(s, 'comms', 1, 10, computeMods(s));
+    s.depts.comms.gens[0].owned = D(100);
+    buy(s, 'comms', 1, D(5), computeMods(s));
     s.cards.excel = { level: 3, dupes: 1, benched: false };
     s.endorsements = 2;
     completeRank(s);
@@ -226,8 +238,13 @@ describe('OKRs and promotion', () => {
   });
 
   it('cannot promote before all OKRs are claimed', () => {
+    expect(promote(fresh())).toBe(false);
+  });
+
+  it('tracks the best VIS per second of the rank', () => {
     const s = fresh();
-    expect(promote(s)).toBe(false);
+    advance(s, 500);
+    expect(s.stats.bestVisRate.toNumber()).toBeCloseTo(deptVisPerSec(s, 'kitchen', computeMods(s)).add(deptVisPerSec(s, 'comms', computeMods(s))).toNumber());
   });
 });
 
@@ -254,7 +271,6 @@ describe('job-hopping', () => {
     expect(s.rank).toBe(0);
     expect(s.endorsements).toBe(gain);
     expect(s.cards.nephew).toBeDefined();
-    const mods = computeMods(s);
-    expect(mods.prod.kitchen).toBeCloseTo(1 + 0.05 * gain);
+    expect(computeMods(s).prod.kitchen).toBeCloseTo(1 + 0.05 * gain);
   });
 });

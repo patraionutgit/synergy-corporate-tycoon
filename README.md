@@ -1,6 +1,6 @@
 # SYNERGY! The Corporate Ladder
 
-An idle game about climbing from Intern to CEO at *MegaCorp Global Solutions Group*. Departments produce work (coffee, emails, reports, slides, meeting hours); work is worthless until you **present it**, which turns it into **Visibility**. Visibility hires more staff and gets you promoted.
+An idle game about climbing from Intern to CEO at *MegaCorp Global Solutions Group*. Departments produce work (coffee, emails, reports, slides, meeting hours) and every piece of work earns **Visibility** automatically. Visibility hires more staff (each tier also costs units of the tier below) and completing OKRs gets you letters full of coworker CVs and, eventually, promoted.
 
 React 18 + TypeScript + Vite, Zustand on top of a pure TypeScript engine, break_infinity.js for big numbers, Capacitor 6 for Android.
 
@@ -12,6 +12,8 @@ npm run dev          # http://localhost:5173 — use the browser's phone view (3
 ```
 
 In dev builds the store is on `window.synergy` (e.g. `synergy.getState().game`) for debugging.
+
+**Debug cheat** (only in `npm run dev` and `npm run android` builds, never in release): hold the profile picture → +1M VIS, ramping to 10M VIS/s after 10 seconds.
 
 ## Test, typecheck, lint
 

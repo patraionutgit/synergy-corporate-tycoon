@@ -63,7 +63,7 @@ export function effectText(e: CardEffect, level: number): { text: string; negati
       return { text: t('effect.cannotBench'), negative: false };
     case 'automate':
       return {
-        text: t('effect.automate', { dept: deptName(e.dept), min: Math.round(e.minutes * cardScale(level)), h: e.cooldownHours }),
+        text: t('effect.automate', { dept: deptName(e.dept), x: e.speedMult, min: Math.round(e.minutes * cardScale(level)), h: e.cooldownHours }),
         negative: false,
       };
   }

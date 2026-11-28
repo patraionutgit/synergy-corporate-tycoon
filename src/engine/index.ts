@@ -5,7 +5,6 @@ export * from './rng';
 export * from './state';
 export * from './modifiers';
 export * from './production';
-export * from './present';
 export * from './okrs';
 export * from './rank';
 export * from './coworkers';

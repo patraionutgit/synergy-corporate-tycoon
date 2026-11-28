@@ -36,7 +36,19 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 
 ## Balancing (from `npm run sim`)
 - OKR targets are written per rank in `okrs.ts` and multiplied by `AMOUNT_SCALE` / `COUNT_SCALE` (per rank) so the whole curve can be tuned with two arrays.
-- Simulated results (seed 1234): first promotion after ~8 min of non-stop optimal tapping, which is 10–15 min for a real first-time player reading the tutorial. Manager after **~2.5 days** for "10 minutes of play every 2 hours", ~1 day for non-stop play.
+- (Superseded by the economy rework below.)
 - After Manager the ranks take several days each on purpose; job-hopping (Endorsements) is the intended accelerator from there.
-- The sim exposed a design issue: the Executive Assistant presented every department, so resources needed for cross-department hires never accumulated. The assistant now keeps a reserve (5 units' worth) of any resource needed by a tier the player is about to buy. Manual presenting still uses the whole stock.
+- (The Executive Assistant reserve that used to be described here no longer exists; presenting was removed in the economy rework below.)
 - Office events (one per 3–5 min of active play) gate the "Survive N office events" OKRs; that is intended, it rewards coming back.
+
+## Economy rework (requested after the MVP)
+- **No more presenting.** Tier 1 of every department pays Visibility automatically each cycle (`visPerUnit` per department in `departments.ts`). Coffee, Emails, Reports, Slides and Meeting Hours remain as counters: the big number in the department bar and the "Send N emails" style OKRs. The Executive Assistant and the PRESENT button are gone.
+- **Units cost the tier below.** Tier k costs VIS plus units of tier k-1: `prevTierCost = [0, 10, 20, 40, 80]` (Senior = 10 Juniors, Team Lead = 20 Seniors, Manager = 40 Team Leads, Director = 80 Managers). Cross-department costs were removed.
+- **Prices grow per unit bought** (`costGrowth`, +7 % for tier 1 up to +12 % for tier 5). Units created by the tier above are free and do not raise the price. Without this, automatic income on flat prices grows exponentially and no OKR target can hold the curve (the sim showed ×10,000 targets costing only minutes). This replaces the old diminishing returns of presenting (VIS = stock^0.6).
+- **Tapping** a generator's icon skips 1 s of its current cycle (`tapSkipSec`). "Present N times" OKRs became "Hurry the team along N times" (taps); "one presentation worth X" became "Reach X VIS per second".
+- **OKR letters.** Completing an active OKR pops up a letter; opening it claims the OKR and pulls out coworker CVs (1 card, or 1 + a full pack of 3 for OKRs that used to reward a pack) plus the Insights / Stock Options. Letters queue one at a time.
+- **Python Intern** can no longer automate presenting, so "Start overtime" now triples Controlling's speed for 15 min, then the card leaves for a competitor for 6 h.
+- **Backup** = export/import of progress as a `.json` file (Settings → Backup). On Android the file goes to the share sheet (Drive, Files, email…); import uses the system file picker and asks before replacing progress.
+- **Hidden debug cheat:** hold the profile picture for 0.6 s → +1M VIS, then VIS keeps flowing at a rate that ramps from 1M/s to 10M/s over 10 s. Only compiled into builds with `VITE_DEBUG_TOOLS=1` (`npm run dev` via `.env.development`, `npm run android`); `npm run android:release` strips it.
+- Save format v3: a v2 save's leftover department stock is converted once into VIS (10 % of the units), presents become taps.
+- Rebalanced with `npm run sim`: first promotion ~11 min of active play; Manager after ~2 days 4 h with 10-minute sessions every 2 hours (~2 days non-stop).

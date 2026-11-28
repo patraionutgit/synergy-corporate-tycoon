@@ -1,5 +1,7 @@
 import { ACTIVE_OKR_SLOTS, OKRS, okrTarget, type OkrConfig } from '../content/okrs';
+import { BALANCE } from '../content/balance';
 import { DEPT_IDS } from '../content/departments';
+import { addCard, drawCard, type PackCard } from './coworkers';
 import type { GameEvent, GameState } from './types';
 
 export function rankOkrs(rank: number): OkrConfig[] {
@@ -29,12 +31,12 @@ export function okrProgress(state: GameState, okr: OkrConfig): number {
       return s.produced[g.dept].toNumber();
     case 'own':
       return state.depts[g.dept].gens[g.tier - 1].owned.floor().toNumber();
-    case 'present':
-      return g.dept ? s.presents[g.dept] : DEPT_IDS.reduce((a, d) => a + s.presents[d], 0);
+    case 'taps':
+      return g.dept ? s.taps[g.dept] : DEPT_IDS.reduce((a, d) => a + s.taps[d], 0);
     case 'earnVis':
       return s.visEarned.toNumber();
-    case 'bigPresent':
-      return s.bestPresent.toNumber();
+    case 'visRate':
+      return s.bestVisRate.toNumber();
     case 'openPacks':
       return s.packsOpened;
     case 'genUpgrades':
@@ -60,18 +62,35 @@ export function checkOkrs(state: GameState, out?: GameEvent[]): void {
   }
 }
 
-export function claimOkr(state: GameState, id: string, out?: GameEvent[]): boolean {
+export interface OkrLetter {
+  okrId: string;
+  insights: number;
+  stockOptions: number;
+  cards: PackCard[];
+}
+
+/**
+ * Claims a completed active OKR by opening its letter: Insights, maybe Stock
+ * Options, and coworker CVs (one, or a full pack for OKRs that reward one).
+ */
+export function claimOkr(state: GameState, id: string, out?: GameEvent[]): OkrLetter | null {
   const okr = activeOkrs(state).find((o) => o.id === id);
-  if (!okr || !state.okrDone.includes(id)) return false;
+  if (!okr || !state.okrDone.includes(id)) return null;
   state.okrClaimed.push(id);
   state.insights += okr.reward.insights;
-  state.packs += okr.reward.packs ?? 0;
   state.stockOptions += okr.reward.stockOptions ?? 0;
+  const count = BALANCE.letterCards + (okr.reward.packs ?? 0) * BALANCE.packSize;
+  const cards: PackCard[] = [];
+  for (let i = 0; i < count; i++) {
+    const cardId = drawCard(state);
+    cards.push({ id: cardId, isNew: addCard(state, cardId) });
+  }
+  const letter: OkrLetter = { okrId: id, insights: okr.reward.insights, stockOptions: okr.reward.stockOptions ?? 0, cards };
   if (rankOkrs(state.rank).every((o) => state.okrClaimed.includes(o.id))) {
     state.reviewReady = true;
     out?.push({ type: 'reviewReady' });
   }
-  return true;
+  return letter;
 }
 
 export function claimableCount(state: GameState): number {

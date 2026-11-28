@@ -10,9 +10,12 @@ import {
   computeMods,
   headhunt,
   jobHop,
+  activeOkrs,
+  addVis,
+  D,
   openPack,
-  present,
   promote,
+  tapGenerator,
   tick,
   toggleBench,
   upgradeCard,
@@ -22,6 +25,7 @@ import {
   type GameState,
   type Mods,
   type OfflineReport,
+  type OkrLetter,
   type PackCard,
 } from '../engine';
 import { formatNumber } from '../engine/format';
@@ -42,7 +46,9 @@ export type Modal =
   | { type: 'headhunt' }
   | { type: 'card'; id: string }
   | { type: 'upgradeGen'; dept: DeptId; tier: number }
-  | { type: 'boost' };
+  | { type: 'boost' }
+  /** OKR letter: closed until opened (then `letter` holds the rewards). */
+  | { type: 'letter'; okrId: string; letter?: OkrLetter };
 
 export interface Floater {
   id: number;
@@ -72,7 +78,11 @@ interface Store {
   openModal(m: Modal | null): void;
 
   hire(dept: DeptId, tier: number): void;
-  presentWork(dept: DeptId): void;
+  tap(dept: DeptId, tier: number): void;
+  openLetter(okrId: string): void;
+  closeModal(): void;
+  restoreBackup(state: GameState): void;
+  debugAddVis(amount: number): void;
   upgradeGenerator(dept: DeptId, tier: number): boolean;
   claim(id: string): void;
   acceptPromotion(): void;
@@ -96,6 +106,28 @@ let mods: Mods | null = null;
 export const getMods = (): Mods => (mods ??= computeMods(useGameStore.getState().game));
 
 let floaterId = 0;
+/** Completed OKRs waiting to show their letter (one modal at a time). */
+const pendingLetters: string[] = [];
+let pendingReview = false;
+let lastFloater = 0;
+
+function showNextLetter(): void {
+  const st = useGameStore.getState();
+  if (st.modal) return;
+  if (pendingReview) {
+    pendingReview = false;
+    st.openModal({ type: 'review' });
+    return;
+  }
+  const active = new Set(activeOkrs(st.game).map((o) => o.id));
+  while (pendingLetters.length) {
+    const id = pendingLetters.shift()!;
+    if (active.has(id) && !st.game.okrClaimed.includes(id)) {
+      st.openModal({ type: 'letter', okrId: id });
+      return;
+    }
+  }
+}
 
 export const useGameStore = create<Store>((set, get) => {
   const g = () => get().game;
@@ -128,6 +160,10 @@ export const useGameStore = create<Store>((set, get) => {
       set({ buyAmount: next });
     },
     openModal: (modal) => set({ modal }),
+    closeModal: () => {
+      set({ modal: null });
+      showNextLetter();
+    },
 
     hire: (dept, tier) => {
       const n = buy(g(), dept, tier, get().buyAmount, getMods());
@@ -138,11 +174,11 @@ export const useGameStore = create<Store>((set, get) => {
       } else fx('error');
       commit();
     },
-    presentWork: (dept) => {
-      const out: GameEvent[] = [];
-      present(g(), dept, getMods(), out);
-      handleEvents(out);
-      if (g().tutorialStep === 2 && out.length) get().advanceTutorial(3);
+    tap: (dept, tier) => {
+      if (tapGenerator(g(), dept, tier, getMods())) {
+        fx('tap');
+        if (g().tutorialStep === 2) get().advanceTutorial(3);
+      }
       commit();
     },
     upgradeGenerator: (dept, tier) => {
@@ -153,12 +189,33 @@ export const useGameStore = create<Store>((set, get) => {
       return ok;
     },
     claim: (id) => {
+      // Claiming happens by opening the letter.
+      if (g().okrDone.includes(id)) set({ modal: { type: 'letter', okrId: id } });
+    },
+    openLetter: (okrId) => {
       const out: GameEvent[] = [];
-      if (claimOkr(g(), id, out)) {
-        fx('claim');
+      const letter = claimOkr(g(), okrId, out);
+      if (letter) {
+        fx('pack');
         void hapticLight(g().settings.haptics);
+        set({ modal: { type: 'letter', okrId, letter } });
+        if (out.some((e) => e.type === 'reviewReady')) pendingReview = true;
+        // OKRs that were already completed before they became active get their letter next.
+        for (const o of activeOkrs(g())) if (g().okrDone.includes(o.id) && !pendingLetters.includes(o.id)) pendingLetters.push(o.id);
       }
-      if (out.some((e) => e.type === 'reviewReady')) set({ modal: { type: 'review' } });
+      commit();
+    },
+    restoreBackup: (state) => {
+      state.lastWall = Date.now();
+      mods = null;
+      pendingLetters.length = 0;
+      set({ game: state, modal: null, screen: 'office', dept: 'comms', floaters: [] });
+      void saveGame(state);
+      get().toast(t('settings.backupRestored'));
+      commit();
+    },
+    debugAddVis: (amount) => {
+      addVis(g(), D(amount));
       commit();
     },
     acceptPromotion: () => {
@@ -250,17 +307,21 @@ function handleEvents(events: GameEvent[]): void {
   const s = store.game;
   for (const e of events) {
     switch (e.type) {
-      case 'present': {
-        if (e.vis.lte(0)) break;
-        if (!e.auto) playSfx('present', s.settings.sound);
+      case 'payout': {
+        // Floating "+VIS" over the current department, at most ~2 per second.
+        const now = performance.now();
+        if (e.vis.lte(0) || e.dept !== store.dept || store.screen !== 'office' || now - lastFloater < 450) break;
+        lastFloater = now;
         const id = ++floaterId;
-        const text = `+${formatNumber(e.vis, s.settings.notation)} ${t('currency.visShort')}`;
+        const text = `+${formatNumber(e.vis, s.settings.notation)}`;
         useGameStore.setState((st) => ({ floaters: [...st.floaters.slice(-5), { id, dept: e.dept, text }] }));
         setTimeout(() => useGameStore.setState((st) => ({ floaters: st.floaters.filter((f) => f.id !== id) })), 1300);
         break;
       }
       case 'okrDone':
         playSfx('claim', s.settings.sound);
+        pendingLetters.push(e.id);
+        showNextLetter();
         break;
       case 'eventStart':
         playSfx('tap', s.settings.sound);

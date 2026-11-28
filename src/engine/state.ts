@@ -4,7 +4,7 @@ import { D, ZERO } from './decimal';
 import { createRng } from './rng';
 import type { DeptState, GameState, RankStats } from './types';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 const perDept = <T>(fn: (d: DeptId) => T): Record<DeptId, T> =>
   Object.fromEntries(DEPT_IDS.map((d) => [d, fn(d)])) as Record<DeptId, T>;
@@ -12,19 +12,16 @@ const perDept = <T>(fn: (d: DeptId) => T): Record<DeptId, T> =>
 export function newDept(id: DeptId): DeptState {
   const start = BALANCE.startOwned[id] ?? 0;
   return {
-    resource: ZERO,
     gens: Array.from({ length: TIER_COUNT }, (_, i) => ({ owned: D(i === 0 ? start : 0), progress: 0 })),
-    presentCooldown: 0,
-    assistantTimer: BALANCE.assistantBaseIntervalSec,
   };
 }
 
 export function newRankStats(): RankStats {
   return {
     produced: perDept(() => ZERO),
-    presents: perDept(() => 0),
+    taps: perDept(() => 0),
     visEarned: ZERO,
-    bestPresent: ZERO,
+    bestVisRate: ZERO,
     packsOpened: 0,
     genUpgrades: 0,
     events: 0,
@@ -61,10 +58,10 @@ export function newGame(seed: number, wallNow: number): GameState {
       highestRank: 0,
       promotions: 0,
       jobHops: 0,
-      presents: 0,
+      taps: 0,
       rankStartTime: 0,
     },
-    settings: { sound: true, haptics: true, notation: 'letters', reducedMotion: false, assistant: true },
+    settings: { sound: true, haptics: true, notation: 'letters', reducedMotion: false },
     tutorialStep: 0,
     shopGiftAt: 0,
     createdWall: wallNow,

@@ -43,6 +43,33 @@ export const MIGRATIONS: Record<number, (raw: any) => any> = {
       stats: { ...raw.stats, presents: { kitchen: 0, comms: presents, controlling: 0, strategy: 0, meetings: 0 } },
     };
   },
+  // v2 → v3: presenting was removed (tier 1 pays VIS directly). Leftover stock is paid out once,
+  // presents become taps, the assistant setting goes away.
+  2: (raw) => {
+    const depts: any = {};
+    let visBonus = 0;
+    for (const [id, d] of Object.entries<any>(raw.depts ?? {})) {
+      const stock = Number(d?.resource?.$d ?? 0);
+      if (Number.isFinite(stock)) visBonus += stock;
+      depts[id] = { gens: d.gens };
+    }
+    const { presents, bestPresent, ...stats } = raw.stats ?? {};
+    void presents;
+    void bestPresent;
+    const { presents: lifePresents, ...life } = raw.life ?? {};
+    const { assistant, ...settings } = raw.settings ?? {};
+    void assistant;
+    const vis = Number(raw.vis?.$d ?? 0) + visBonus * 0.1;
+    return {
+      ...raw,
+      version: 3,
+      vis: { $d: String(vis) },
+      depts,
+      stats: { ...stats, taps: { kitchen: 0, comms: 0, controlling: 0, strategy: 0, meetings: 0 }, bestVisRate: { $d: '0' } },
+      life: { ...life, taps: typeof lifePresents === 'number' ? lifePresents : 0 },
+      settings,
+    };
+  },
 };
 
 export function migrate(raw: any): any {

@@ -1,11 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { DEPARTMENTS, DEPT_IDS, TIER_COUNT, type DeptId } from '../../content/departments';
-import { DEPT_ICONS, GEN_ICONS, Icon, LockIcon } from '../../assets/icons';
+import { DEPT_ICONS, Icon, LockIcon, VisIcon } from '../../assets/icons';
 import { t, tList } from '../../content/strings/i18n';
 import { formatDuration, formatNumber } from '../../engine/format';
-import { assistantActive, assistantIntervalSec, presentGain } from '../../engine/present';
 import { isDeptUnlocked } from '../../engine/state';
-import { maxAffordable } from '../../engine/production';
+import { deptVisPerSec, maxAffordable } from '../../engine/production';
 import { getMods, useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, OutlinedText, SpeechBubble } from '../components/basics';
 import { GeneratorRow } from '../components/GeneratorRow';
@@ -58,7 +57,9 @@ function DeptTab({ dept }: { dept: DeptId }) {
 
 function DeptBar() {
   const dept = useGameStore((s) => s.dept);
-  const amount = useGame((s) => (isDeptUnlocked(s, dept) ? formatNumber(s.depts[dept].resource, s.settings.notation) : t('office.locked')));
+  const unlocked = useGame((s) => isDeptUnlocked(s, dept));
+  const amount = useGame((s) => (isDeptUnlocked(s, dept) ? formatNumber(s.stats.produced[dept], s.settings.notation) : t('office.locked')));
+  const rate = useGame((s) => formatNumber(deptVisPerSec(s, dept, getMods()), s.settings.notation));
   return (
     <div style={{ display: 'flex', background: 'var(--panel-hi)', borderBottom: '4px solid var(--panel-border)' }}>
       <div
@@ -75,8 +76,15 @@ function DeptBar() {
         aria-label={`${resName(dept)}: ${amount}`}
       >
         <Icon spec={DEPT_ICONS[dept]} size={34} />
-        <span className="ol" style={{ fontSize: 24, whiteSpace: 'nowrap', overflow: 'hidden' }}>
-          {amount}
+        <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, lineHeight: 1 }}>
+          <span className="ol" style={{ fontSize: 24, whiteSpace: 'nowrap', overflow: 'hidden' }}>
+            {amount}
+          </span>
+          {unlocked && (
+            <span className="ol ol-sm" style={{ fontSize: 13, color: 'var(--gold)', display: 'flex', alignItems: 'center', gap: 3, marginTop: 3 }}>
+              <VisIcon size={14} /> {t('office.visPerSec', { n: rate })}
+            </span>
+          )}
         </span>
       </div>
       <div style={{ display: 'flex', overflowX: 'auto' }}>
@@ -136,62 +144,6 @@ function Controls() {
   );
 }
 
-function PresentButton({ dept }: { dept: DeptId }) {
-  const hasGain = useGame((s) => s.depts[dept].resource.gt(0));
-  const gainText = useGame((s) => formatNumber(presentGain(s, dept, getMods()), s.settings.notation));
-  const stockText = useGame((s) => formatNumber(s.depts[dept].resource, s.settings.notation));
-  const unit = t(`dept.${dept}.unitShort`);
-  const cooldown = useGame((s) => s.depts[dept].presentCooldown > 0);
-  const auto = useGame((s) => (assistantActive(s) ? assistantIntervalSec(s.rank) : 0));
-  const automated = useGame(() => getMods().automated[dept]);
-  const floaters = useGameStore((s) => s.floaters);
-  const presentWork = useGameStore((s) => s.presentWork);
-  const tutorial = useGame((s) => s.tutorialStep === 2);
-  const can = hasGain && !cooldown;
-
-  return (
-    <div style={{ position: 'relative', padding: '4px 10px 0' }}>
-      {floaters
-        .filter((f) => f.dept === dept)
-        .map((f) => (
-          <span key={f.id} className="floater ol" style={{ left: '50%', top: -6 }}>
-            {f.text}
-          </span>
-        ))}
-      <ChunkyButton
-        tone={can ? 'gold' : 'grey'}
-        onClick={() => presentWork(dept)}
-        disabled={!can}
-        ariaLabel={hasGain ? t('office.presentAria', { amount: stockText, unit: t(`dept.${dept}.unit`), vis: gainText }) : undefined}
-        className={can && tutorial ? 'glow' : ''}
-        style={{ width: '100%', minHeight: 54, justifyContent: 'space-between', padding: '4px 10px' }}
-      >
-        <span style={{ display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left' }}>
-          <Icon spec={GEN_ICONS.projector} size={30} />
-          <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <span style={{ fontSize: 18 }}>{cooldown ? t('office.presentCooldown') : hasGain ? t('office.present') : t('office.presentNothing')}</span>
-            {hasGain && (
-              <span className="ol-sm" style={{ fontSize: 12, color: 'var(--outline)', textShadow: 'none', fontFamily: 'var(--font-body)', fontWeight: 900 }}>
-                {t('office.presentUses', { amount: stockText, unit })} →
-              </span>
-            )}
-          </span>
-        </span>
-        {hasGain && (
-          <span style={{ fontSize: 18, color: '#fff' }}>
-            +{gainText} {t('currency.visShort')}
-          </span>
-        )}
-      </ChunkyButton>
-      {(auto > 0 || automated) && (
-        <div style={{ font: '800 12px var(--font-body)', color: 'var(--text-soft)', textAlign: 'center', marginTop: 4 }}>
-          {automated ? t('office.automated', { name: t('card.python.name') }) : t('office.assistant', { s: +auto.toFixed(1) })}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function LockedPanel({ dept }: { dept: DeptId }) {
   const setScreen = useGameStore((s) => s.setScreen);
   const rank = DEPARTMENTS[dept].unlockRank;
@@ -214,7 +166,7 @@ function Tutorial() {
   const step = useGame((s) => s.tutorialStep);
   const advance = useGameStore((s) => s.advanceTutorial);
   const lines = tList('hr.tutorial');
-  // Steps 2 and 3 wait for an action (present, hire); the rest are tap-to-continue.
+  // Steps 2 and 3 wait for an action (tap a generator, hire); the rest are tap-to-continue.
   const waiting = step === 2 || step === 3;
   if (step >= lines.length) return null;
   return (
@@ -247,7 +199,6 @@ export function Office() {
         <Tutorial />
         {unlocked ? (
           <>
-            <PresentButton dept={dept} />
             <section style={{ padding: '14px 10px 0', display: 'flex', flexDirection: 'column', gap: 14 }}>
               {Array.from({ length: TIER_COUNT }, (_, i) => (
                 <GeneratorRow key={`${dept}-${i}`} dept={dept} tier={i} />

@@ -1,11 +1,8 @@
 import { BALANCE } from '../content/balance';
-import { DEPT_IDS } from '../content/departments';
 import { stepEvents } from './events';
 import { computeMods, type Mods } from './modifiers';
 import { checkOkrs } from './okrs';
-import { assistantActive, assistantIntervalSec, assistantReserve, canPresent, present, presentCooldownSec } from './present';
-import { stepProduction } from './production';
-import { isDeptUnlocked } from './state';
+import { stepProduction, totalVisPerSec } from './production';
 import type { GameEvent, GameState } from './types';
 
 /**
@@ -17,23 +14,10 @@ export function tick(state: GameState, dtMs: number = BALANCE.tickMs, out?: Game
   const dt = dtMs / 1000;
   state.time += dtMs;
 
-  stepProduction(state, mods, dt);
+  stepProduction(state, mods, dt, out);
 
-  const auto = assistantActive(state);
-  const interval = assistantIntervalSec(state.rank);
-  for (const dept of DEPT_IDS) {
-    const ds = state.depts[dept];
-    if (ds.presentCooldown > 0) ds.presentCooldown = Math.max(0, ds.presentCooldown - dt);
-    if (!isDeptUnlocked(state, dept)) continue;
-    const automated = mods.automated[dept];
-    if (!auto && !automated) continue;
-    ds.assistantTimer -= dt;
-    if (ds.assistantTimer <= 0 && canPresent(state, dept)) {
-      // Python Intern automation presents everything; the assistant keeps a reserve.
-      present(state, dept, mods, out, true, false, automated ? undefined : assistantReserve(state, dept, mods));
-      ds.assistantTimer = automated ? presentCooldownSec(dept, mods) : interval;
-    }
-  }
+  const rate = totalVisPerSec(state, mods);
+  if (rate.gt(state.stats.bestVisRate)) state.stats.bestVisRate = rate;
 
   state.morale = Math.max(0, state.morale - (BALANCE.moraleDrainPerMin / 60) * dt * mods.moraleDrain);
 
@@ -57,4 +41,3 @@ export function advance(state: GameState, totalMs: number, stepMs: number = BALA
     left -= s;
   }
 }
-

@@ -5,9 +5,9 @@ import { GEN_ICONS, Icon, InsightIcon, UpgradeCardIcon } from '../../assets/icon
 import { t } from '../../content/strings/i18n';
 import { D, dmin } from '../../engine/decimal';
 import { formatInt, formatNumber } from '../../engine/format';
-import { cycleSec, isTierUnlocked, maxAffordable, tierRatePerSec, unitCost } from '../../engine/production';
+import { bulkCost, cycleSec, isTierUnlocked, maxAffordable, tierRatePerSec, unitCost } from '../../engine/production';
 import { getMods, useGame, useGameStore } from '../../store/gameStore';
-import { genShort, rankShort, resName } from '../helpers';
+import { genShort, rankShort } from '../helpers';
 import type { GameState } from '../../engine/types';
 
 /** Progress bar driven by rAF straight from the engine state (no React re-render per frame). */
@@ -65,6 +65,22 @@ function rateLabel(s: GameState, dept: DeptId, tier: number): string {
   return t('office.perCycleUnit', { n: formatNumber(perCycle, s.settings.notation), unit, s: +cyc.toFixed(1) });
 }
 
+/** Floating "+VIS" numbers over the tier 1 row of the visible department. */
+function Floaters({ dept }: { dept: DeptId }) {
+  const floaters = useGameStore((s) => s.floaters);
+  return (
+    <>
+      {floaters
+        .filter((f) => f.dept === dept)
+        .map((f) => (
+          <span key={f.id} className="floater ol" style={{ left: '60%', top: -4 }}>
+            {f.text}
+          </span>
+        ))}
+    </>
+  );
+}
+
 function hireLabel(s: GameState, dept: DeptId, tier: number, amount: 1 | 10 | 'max'): { text: string; ok: boolean } {
   const cfg = DEPARTMENTS[dept].tiers[tier];
   if (!isTierUnlocked(s, dept, tier)) return { text: t('office.tierLocked', { rank: rankShort(cfg.unlockRank) }), ok: false };
@@ -77,14 +93,15 @@ function hireLabel(s: GameState, dept: DeptId, tier: number, amount: 1 | 10 | 'm
     const n = amount === 'max' ? max : want;
     return { text: t('office.hire', { verb, n: formatInt(n, s.settings.notation), name }), ok: true };
   }
-  const c = unitCost(dept, tier, mods);
-  const missingVis = c.vis.mul(want).sub(s.vis);
-  const vis = formatNumber(c.vis.mul(want), s.settings.notation);
-  if (c.cross) {
-    const cross = formatNumber(c.cross.amount.mul(want), s.settings.notation);
-    return { text: t('office.costCross', { vis, cross, res: resName(c.cross.dept).toUpperCase() }), ok: false };
+  const c = unitCost(dept, tier, mods, s);
+  const total = bulkCost(s, dept, tier, want, mods);
+  const vis = formatNumber(total, s.settings.notation);
+  if (tier > 0 && c.prev.gt(0)) {
+    const units = formatNumber(c.prev.mul(want), s.settings.notation);
+    return { text: t('office.costPrev', { vis, n: units, unit: t(`gen.${dept}.${tier - 1}.plural`) }), ok: false };
   }
-  return { text: t('office.needed', { cost: t('office.costVis', { vis: formatNumber(dmin(missingVis, c.vis.mul(want)), s.settings.notation) }) }), ok: false };
+  const missingVis = total.sub(s.vis);
+  return { text: t('office.needed', { cost: t('office.costVis', { vis: formatNumber(dmin(missingVis, total), s.settings.notation) }) }), ok: false };
 }
 
 export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: DeptId; tier: number }) {
@@ -102,6 +119,18 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
   const canHire = useGame((s) => hireLabel(s, dept, tier, buyAmount).ok);
   const locked = useGame((s) => !isTierUnlocked(s, dept, tier));
   const hire = useGameStore((s) => s.hire);
+  const tap = useGameStore((s) => s.tap);
+  const canTap = useGame((s) => s.depts[dept].gens[tier].owned.gt(0));
+  const iconRef = useRef<HTMLButtonElement>(null);
+  const onTap = () => {
+    tap(dept, tier);
+    const el = iconRef.current;
+    if (el && canTap) {
+      el.classList.remove('pop');
+      void el.offsetWidth;
+      el.classList.add('pop');
+    }
+  };
   const openModal = useGameStore((s) => s.openModal);
   const btnRef = useRef<HTMLButtonElement>(null);
 
@@ -138,8 +167,14 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
             {level}
           </span>
         </span>
-        <div
+        <button
+          ref={iconRef}
+          type="button"
+          onClick={onTap}
+          aria-label={t('office.tapAria', { name: genShort(dept, tier) })}
           style={{
+            padding: 0,
+            cursor: canTap ? 'pointer' : 'default',
             width: 78,
             height: 78,
             borderRadius: 999,
@@ -152,7 +187,7 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
           }}
         >
           <Icon spec={icon} size={50} stroke={3.5} />
-        </div>
+        </button>
         <span
           className="ol"
           style={{
@@ -183,8 +218,10 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
           display: 'flex',
           flexDirection: 'column',
           gap: 6,
+          position: 'relative',
         }}
       >
+        {tier === 0 && <Floaters dept={dept} />}
         <CycleBar dept={dept} tier={tier} />
         <div style={{ display: 'flex', gap: 6 }}>
           <button

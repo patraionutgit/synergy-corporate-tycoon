@@ -33,7 +33,6 @@ export function ReviewModal() {
   const fb = t(`feedback.${RANKS[rank].feedbackKey}`);
   const newDepts = DEPT_IDS.filter((d) => DEPARTMENTS[d].unlockRank === next);
   const newTiers = DEPT_IDS.flatMap((d) => DEPARTMENTS[d].tiers.map((tier, i) => ({ d, i, tier }))).filter((x) => x.tier.unlockRank === next && x.tier.unlockRank > 0);
-  const assistantNew = next === BALANCE.assistantUnlockRank;
   const post = top ? t('review.postTop', { company: t('app.company') }) : t('review.post', { time: formatDuration(minutes).toLowerCase(), rank: rankName(next) });
 
   const share = async () => {
@@ -100,7 +99,6 @@ export function ReviewModal() {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
             {newDepts.map((d) => chip(t('review.newDept', { dept: deptName(d) }), '#CCFBF1', '#0F5E57'))}
             {newTiers.map((x) => chip(t('review.newTier', { name: genName(x.d, x.i) }), '#CCFBF1', '#0F5E57'))}
-            {assistantNew && chip(t('office.assistant', { s: BALANCE.assistantBaseIntervalSec }), '#CCFBF1', '#0F5E57')}
             {r.promoPacks > 0 && chip(t(r.promoPacks > 1 ? 'okr.rewardPacksPlural' : 'okr.rewardPacks', { n: r.promoPacks }), '#EDE9FE', '#5B21B6')}
             {r.promoInsights > 0 && chip(t('okr.rewardInsights', { n: r.promoInsights }), '#FFEDD5', '#9A3412')}
             {r.promoStockOptions > 0 && chip(t('okr.rewardSO', { n: r.promoStockOptions }), '#FEF3C7', '#92400E')}

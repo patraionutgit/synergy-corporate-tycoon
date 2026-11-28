@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { EndorseIcon, GEN_ICONS, Icon, StockIcon, TabIcon } from '../../assets/icons';
 import { BALANCE } from '../../content/balance';
 import { t } from '../../content/strings/i18n';
 import { formatDuration, formatNumber } from '../../engine/format';
 import { canJobHop } from '../../engine/rank';
 import { purchaseService, type Product } from '../../services/monetization';
+import { exportBackup, parseBackup } from '../../services/backup';
+import type { GameState } from '../../engine/types';
 import { useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, Modal, OutlinedText, SpeechBubble } from '../components/basics';
 import { liveEventStartsIn, shopGiftIn } from '../components/TabBar';
@@ -162,11 +164,10 @@ export function SettingsScreen() {
   const haptics = useGame((s) => s.settings.haptics);
   const notation = useGame((s) => s.settings.notation);
   const reduced = useGame((s) => s.settings.reducedMotion);
-  const assistant = useGame((s) => s.settings.assistant);
   const morale = useGame((s) => Math.round(s.morale));
   const rank = useGame((s) => s.rank);
   const endorsements = useGame((s) => s.endorsements);
-  const life = useGame((s) => `${s.life.promotions}|${s.life.jobHops}|${s.life.presents}|${formatNumber(s.life.visEarned, s.settings.notation)}`);
+  const life = useGame((s) => `${s.life.promotions}|${s.life.jobHops}|${s.life.taps}|${formatNumber(s.life.visEarned, s.settings.notation)}`);
   const canHop = useGame((s) => canJobHop(s));
   const update = useGameStore((s) => s.updateSettings);
   const resetSave = useGameStore((s) => s.resetSave);
@@ -174,6 +175,28 @@ export function SettingsScreen() {
   const [confirm, setConfirm] = useState(false);
   const [credits, setCredits] = useState(false);
   const [privacy, setPrivacy] = useState(false);
+  const [restoreCandidate, setRestoreCandidate] = useState<GameState | null>(null);
+  const toast = useGameStore((s) => s.toast);
+  const restoreBackup = useGameStore((s) => s.restoreBackup);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const doExport = async () => {
+    try {
+      const res = await exportBackup(useGameStore.getState().game);
+      if (res !== 'cancelled') toast(t('settings.backupSaved'));
+    } catch {
+      toast(t('settings.backupFailed'));
+    }
+  };
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      setRestoreCandidate(parseBackup(await file.text()));
+    } catch {
+      toast(t('settings.backupInvalid'));
+    }
+    if (fileInput.current) fileInput.current.value = '';
+  };
   const [promotions, hops, presents, vis] = life.split('|');
 
   return (
@@ -204,7 +227,6 @@ export function SettingsScreen() {
         <Toggle label={t('settings.sound')} on={sound} onChange={(v) => update({ sound: v })} />
         <Toggle label={t('settings.haptics')} on={haptics} onChange={(v) => update({ haptics: v })} />
         <Toggle label={t('settings.reducedMotion')} on={reduced} onChange={(v) => update({ reducedMotion: v })} />
-        <Toggle label={t('settings.assistant')} on={assistant} onChange={(v) => update({ assistant: v })} />
         <div className="card-white" style={{ padding: '8px 10px' }}>
           <div style={{ font: '900 15px var(--font-body)', marginBottom: 6 }}>{t('settings.notation')}</div>
           <div style={{ display: 'flex', gap: 6 }}>
@@ -231,6 +253,19 @@ export function SettingsScreen() {
             {t('settings.statVis')}: {vis}
           </div>
         </div>
+        <div className="card-white" style={{ padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ font: '900 15px var(--font-body)' }}>{t('settings.backup')}</div>
+          <div style={{ font: '700 13px/1.35 var(--font-body)', color: '#555B66' }}>{t('settings.backupBody')}</div>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <ChunkyButton tone="green" size={14} onClick={() => void doExport()} style={{ flex: 1 }}>
+              {t('settings.backupExport')}
+            </ChunkyButton>
+            <ChunkyButton tone="blue" size={14} onClick={() => fileInput.current?.click()} style={{ flex: 1 }}>
+              {t('settings.backupImport')}
+            </ChunkyButton>
+          </div>
+          <input ref={fileInput} type="file" accept=".json,application/json,text/plain" style={{ display: 'none' }} onChange={(e) => void onFile(e.target.files?.[0])} />
+        </div>
         <ChunkyButton tone="blue" onClick={() => setCredits(true)}>
           {t('settings.credits')}
         </ChunkyButton>
@@ -255,6 +290,25 @@ export function SettingsScreen() {
             {t('settings.resetYes')}
           </ChunkyButton>
           <ChunkyButton tone="dark" onClick={() => setConfirm(false)}>
+            {t('common.cancel')}
+          </ChunkyButton>
+        </Modal>
+      )}
+      {restoreCandidate && (
+        <Modal title={t('settings.backupImport')} onClose={() => setRestoreCandidate(null)} headBg="var(--blue)">
+          <div style={{ font: '800 15px/1.4 var(--font-body)' }}>
+            {t('settings.backupConfirm', { rank: rankName(restoreCandidate.rank), vis: formatNumber(restoreCandidate.vis, notation) })}
+          </div>
+          <ChunkyButton
+            tone="green"
+            onClick={() => {
+              restoreBackup(restoreCandidate);
+              setRestoreCandidate(null);
+            }}
+          >
+            {t('settings.backupRestore')}
+          </ChunkyButton>
+          <ChunkyButton tone="dark" onClick={() => setRestoreCandidate(null)}>
             {t('common.cancel')}
           </ChunkyButton>
         </Modal>

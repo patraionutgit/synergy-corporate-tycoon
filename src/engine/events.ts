@@ -1,7 +1,7 @@
 import { BALANCE } from '../content/balance';
 import { OFFICE_EVENTS, type OfficeEventConfig } from '../content/events';
 import type { Mods } from './modifiers';
-import { addVis, estimateVisPerSec } from './present';
+import { addVis, totalVisPerSec } from './production';
 import { nextInt, weighted } from './rng';
 import type { GameEvent, GameState } from './types';
 
@@ -42,7 +42,7 @@ function resolveChoice(state: GameState, id: OfficeEventConfig['id'], choiceId: 
     state.buffs.push({ ...choice.buff, source: `${id}:${choiceId}`, until: state.time + choice.buff.durationSec * 1000 });
   }
   if (choice.visSeconds) {
-    const lump = estimateVisPerSec(state, mods).mul(choice.visSeconds * mods.eventReward).floor();
+    const lump = totalVisPerSec(state, mods).mul(choice.visSeconds * mods.eventReward).floor();
     addVis(state, lump.lt(25) ? lump.add(25) : lump);
   }
   if (choice.insights) state.insights += Math.round(choice.insights * mods.eventReward);

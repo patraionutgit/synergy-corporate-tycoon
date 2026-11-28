@@ -104,20 +104,19 @@ describe('card effects', () => {
     expect(m.vis.comms).toBeCloseTo(4);
   });
 
-  it('python intern automates a department, then leaves for a while', () => {
+  it('python intern puts a department on overtime, then leaves for a while', () => {
     const s = newGame(1, 0);
     s.rank = 1;
-    s.settings.assistant = false;
     s.cards.python = { level: 1, dupes: 0, benched: false };
-    s.depts.controlling.gens[0].owned.add(0);
-    s.depts.controlling.gens[0].owned = s.depts.controlling.gens[0].owned.add(5);
+    const before = computeMods(s).speed.controlling;
     expect(activateAutomation(s, 'python')).toBe(true);
     expect(automationStatus(s, 'python')).toBe('active');
-    advance(s, 30_000, 100);
-    expect(s.stats.presents.controlling).toBeGreaterThan(3);
-    advance(s, 15 * 60_000, 1000);
+    const m = computeMods(s);
+    expect(m.overtime.controlling).toBe(true);
+    expect(m.speed.controlling).toBeCloseTo(before * 3);
+    advance(s, 16 * 60_000, 1000);
     expect(automationStatus(s, 'python')).toBe('away');
-    expect(computeMods(s).automated.controlling).toBe(false);
+    expect(computeMods(s).overtime.controlling).toBe(false);
   });
 
   it('discounts are capped', () => {
