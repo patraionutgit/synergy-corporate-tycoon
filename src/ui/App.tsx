@@ -3,18 +3,11 @@ import { Toasts } from './components/basics';
 import { TabBar } from './components/TabBar';
 import { Office } from './screens/Office';
 import { OkrsScreen } from './screens/Okrs';
+import { EventScreen, SettingsScreen, ShopScreen } from './screens/Misc';
 import { CoworkersScreen } from './screens/Coworkers';
 import { CardDetailModal, HeadhuntModal, PackModal, RecruitModal } from './modals/CoworkerModals';
 import { JobHopModal, ReviewModal } from './modals/ReviewModal';
 import { BoostModal, EventToast, UpgradeGenModal, WelcomeModal } from './modals/OfficeModals';
-
-function Placeholder({ name }: { name: string }) {
-  return (
-    <div className="screen carpet" style={{ alignItems: 'center', justifyContent: 'center' }}>
-      <span className="ol" style={{ fontSize: 28 }}>{name}</span>
-    </div>
-  );
-}
 
 function Modals() {
   const modal = useGameStore((s) => s.modal);
@@ -43,12 +36,29 @@ function Modals() {
   }
 }
 
-function Game() {
+function Screen() {
   const screen = useGameStore((s) => s.screen);
+  switch (screen) {
+    case 'office':
+      return <Office />;
+    case 'okrs':
+      return <OkrsScreen />;
+    case 'coworkers':
+      return <CoworkersScreen />;
+    case 'shop':
+      return <ShopScreen />;
+    case 'event':
+      return <EventScreen />;
+    case 'settings':
+      return <SettingsScreen />;
+  }
+}
+
+function Game() {
   const reduced = useGame((s) => s.settings.reducedMotion);
   return (
     <div className={`app ${reduced ? 'reduce-motion' : ''}`}>
-      {screen === 'office' ? <Office /> : screen === 'okrs' ? <OkrsScreen /> : screen === 'coworkers' ? <CoworkersScreen /> : <Placeholder name={screen.toUpperCase()} />}
+      <Screen />
       <EventToast />
       <TabBar />
       <Modals />

@@ -6,12 +6,12 @@ import '@fontsource/nunito/800.css';
 import '@fontsource/nunito/900.css';
 import './ui/theme.css';
 import { App } from './ui/App';
-import { bootGame, useGameStore } from './store/gameStore';
+import { bootGame, resumeFromBackground, useGameStore } from './store/gameStore';
 
 void bootGame();
 
 // Dev-only handle for debugging in the browser console.
-if (import.meta.env.DEV) (window as unknown as { synergy: typeof useGameStore }).synergy = useGameStore;
+if (import.meta.env.DEV) Object.assign(window, { synergy: useGameStore, synergyResume: resumeFromBackground });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

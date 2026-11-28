@@ -281,6 +281,7 @@ let acc = 0;
 let lastFrame = 0;
 let lastSave = 0;
 let lastCommit = 0;
+let lastMorale = 100;
 
 function frame(now: number): void {
   if (!running) return;
@@ -302,6 +303,10 @@ function frame(now: number): void {
     }
     if (steps) {
       s.lastWall = Date.now();
+      if (lastMorale >= BALANCE.moraleLowThreshold && s.morale < BALANCE.moraleLowThreshold) {
+        store.toast(t('hr.morale', { n: Math.round(s.morale) }));
+      }
+      lastMorale = s.morale;
       handleEvents(out);
       // Re-render at most ~10 times per second (one per sim step is enough).
       if (now - lastCommit >= 90) {
@@ -317,7 +322,7 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 
-function resumeFromBackground(): void {
+export function resumeFromBackground(): void {
   const store = useGameStore.getState();
   const s = store.game;
   const elapsed = Date.now() - s.lastWall;
