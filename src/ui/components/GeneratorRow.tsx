@@ -1,13 +1,13 @@
-import { memo, useEffect, useRef } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { BALANCE } from '../../content/balance';
 import { DEPARTMENTS, type DeptId } from '../../content/departments';
-import { CardsIcon, GEN_ICONS, Icon, UpgradeCardIcon } from '../../assets/icons';
+import { CardsIcon, DEPT_ICONS, GEN_ICONS, Icon, UpgradeCardIcon, VisIcon } from '../../assets/icons';
 import { cvId } from '../../content/cvs';
 import { canUpgradeCv, cvCardsNeeded, cvState, hasCvCards } from '../../engine/cvs';
 import { t } from '../../content/strings/i18n';
 import { D } from '../../engine/decimal';
 import { formatInt, formatNumber } from '../../engine/format';
-import { buyCount, canUnlockTier, isTierOpened, isTierRankOpen, tierUnlockCost, isAutomated, ownedBarFill, cycleSec, isTierUnlocked, tierRatePerSec, type BuyAmount } from '../../engine/production';
+import { bulkPrevCost, bulkVisCost, buyCount, canUnlockTier, isTierOpened, isTierRankOpen, tierUnlockCost, isAutomated, ownedBarFill, cycleSec, isTierUnlocked, tierRatePerSec, type BuyAmount } from '../../engine/production';
 import { getMods, useGame, useGameStore } from '../../store/gameStore';
 import { genName, genShort, rankShort } from '../helpers';
 import type { GameState } from '../../engine/types';
@@ -107,6 +107,45 @@ function hireLabel(s: GameState, dept: DeptId, tier: number, amount: BuyAmount):
   return { text: t('office.hire', { verb, n: formatInt(want, s.settings.notation), name }), ok: false };
 }
 
+/**
+ * What a purchase needs, shown in a bubble over the button when you tap it
+ * without enough: each resource with the amount, red if you are short.
+ */
+function CostBubble({ dept, tier, unlocking }: { dept: DeptId; tier: number; unlocking: boolean }) {
+  const buyAmount = useGameStore((s) => s.buyAmount);
+  const rows = useGame((s) => {
+    const n = s.settings.notation;
+    if (unlocking) {
+      const cost = tierUnlockCost(tier);
+      return JSON.stringify([{ k: 'res', need: formatNumber(cost, n), ok: s.depts[dept].resource.gte(cost) }]);
+    }
+    const want = D(typeof buyAmount === 'number' ? buyAmount : 1);
+    const vis = bulkVisCost(want);
+    const list = [];
+    if (tier > 0) {
+      const prev = bulkPrevCost(s, dept, tier, want, getMods());
+      list.push({ k: 'prev', need: formatNumber(prev.ceil(), n), ok: s.depts[dept].gens[tier - 1].owned.gte(prev) });
+    }
+    list.push({ k: 'vis', need: formatNumber(vis, n), ok: s.vis.gte(vis) });
+    return JSON.stringify(list);
+  });
+  const list = JSON.parse(rows) as { k: 'res' | 'prev' | 'vis'; need: string; ok: boolean }[];
+  const icon = (k: string) =>
+    k === 'vis' ? <VisIcon size={20} /> : k === 'res' ? <Icon spec={DEPT_ICONS[dept]} size={20} stroke={3} /> : <Icon spec={GEN_ICONS[DEPARTMENTS[dept].tiers[tier - 1].icon]} size={20} stroke={3} />;
+  return (
+    <div className="cost-bubble" role="status">
+      {list.map((r) => (
+        <span key={r.k} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+          {icon(r.k)}
+          <span className="ol ol-sm" style={{ fontSize: 16, color: r.ok ? 'var(--green)' : 'var(--red)' }}>
+            {r.need}
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: DeptId; tier: number }) {
   const icon = GEN_ICONS[DEPARTMENTS[dept].tiers[tier].icon];
   const buyAmount = useGameStore((s) => s.buyAmount);
@@ -130,6 +169,16 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
     t('office.saveToUnlock', { n: formatNumber(tierUnlockCost(tier), s.settings.notation), unit: t(`dept.${dept}.unit`) }),
   );
   const unlock = useGameStore((s) => s.unlockTier);
+  const [showCost, setShowCost] = useState(false);
+  const costTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flashCost = () => {
+    setShowCost(true);
+    if (costTimer.current) clearTimeout(costTimer.current);
+    costTimer.current = setTimeout(() => setShowCost(false), 2500);
+  };
+  useEffect(() => () => {
+    if (costTimer.current) clearTimeout(costTimer.current);
+  }, []);
   const hire = useGameStore((s) => s.hire);
   const tap = useGameStore((s) => s.tap);
   const canTap = useGame((s) => s.depts[dept].gens[tier].owned.gt(0));
@@ -251,13 +300,18 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
         ) : (
           <CycleBar dept={dept} tier={tier} />
         )}
-        <div style={{ display: 'flex', gap: 6 }}>
+        <div style={{ display: 'flex', gap: 6, position: 'relative' }}>
+          {showCost && <CostBubble dept={dept} tier={tier} unlocking={toUnlock} />}
           <button
             ref={btnRef}
             type="button"
             className={`chunky ol ${(toUnlock ? canUnlock : canHire) ? 'green' : 'grey'}`}
             style={{ flexGrow: 1, fontSize: hireText.length > 18 ? 15 : 17, minWidth: 0 }}
-            onClick={toUnlock ? () => unlock(dept, tier) : onHire}
+            onClick={() => {
+              if (toUnlock ? !canUnlock : !canHire) flashCost();
+              if (toUnlock) unlock(dept, tier);
+              else onHire();
+            }}
             aria-disabled={!canHire || undefined}
           >
             {toUnlock ? t('office.unlockTier', { name: genShort(dept, tier) }) : hireText}

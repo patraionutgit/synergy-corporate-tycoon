@@ -68,15 +68,35 @@ export function addWork(state: GameState, dept: DeptId, units: Decimal): void {
   state.stats.produced[dept] = state.stats.produced[dept].add(units);
 }
 
-/** Remembers the highest power of ten each generator's count reached (for the owned bar). */
-export function notePeaks(state: GameState): void {
-  for (const dept of DEPT_IDS) {
-    for (const gen of state.depts[dept].gens) {
-      if (gen.owned.lt(1)) continue;
+/** Insights a role pays for each new power of ten it reaches: (department index + 1) × (tier + 1). */
+export function levelInsights(dept: DeptId, tier: number): number {
+  return (DEPT_IDS.indexOf(dept) + 1) * (tier + 1) * BALANCE.levelInsightsPerDept;
+}
+
+/**
+ * Remembers the highest power of ten each generator's count reached this year
+ * (for the owned bar) and pays Insights for every new one: going from 9 to 10
+ * Interns pays 1, 99 → 100 pays 1 more, 10 Coordinators pay 2...
+ * Old saves without a record are noted silently.
+ */
+export function notePeaks(state: GameState, out?: GameEvent[]): void {
+  DEPT_IDS.forEach((dept) => {
+    state.depts[dept].gens.forEach((gen, tier) => {
+      if (gen.owned.lt(1)) return;
       const exp = Math.floor(gen.owned.log10());
-      if (exp > (gen.peakExp ?? -1)) gen.peakExp = exp;
-    }
-  }
+      if (gen.peakExp === undefined) {
+        gen.peakExp = exp;
+        return;
+      }
+      if (exp <= gen.peakExp) return;
+      const levels = exp - Math.max(0, gen.peakExp);
+      gen.peakExp = exp;
+      if (levels <= 0) return;
+      const insights = levels * levelInsights(dept, tier);
+      state.insights += insights;
+      out?.push({ type: 'levelUp', dept, tier, count: exp, insights });
+    });
+  });
 }
 
 /**
@@ -123,7 +143,7 @@ export function stepProduction(state: GameState, mods: Mods, dt: number, out?: G
       }
     }
   }
-  notePeaks(state);
+  notePeaks(state, out);
 }
 
 /**
@@ -262,7 +282,7 @@ export function buyCount(state: GameState, dept: DeptId, tier: number, amount: B
 }
 
 /** Buys up to `amount` units; returns how many were bought (0 if unaffordable). */
-export function buy(state: GameState, dept: DeptId, tier: number, amount: BuyAmount | Decimal, mods: Mods): Decimal {
+export function buy(state: GameState, dept: DeptId, tier: number, amount: BuyAmount | Decimal, mods: Mods, out?: GameEvent[]): Decimal {
   const n = buyCount(state, dept, tier, amount, mods);
   if (n.lte(0)) return ZERO;
   const gens = state.depts[dept].gens;
@@ -270,7 +290,7 @@ export function buy(state: GameState, dept: DeptId, tier: number, amount: BuyAmo
   if (tier > 0) gens[tier - 1].owned = gens[tier - 1].owned.sub(bulkPrevCost(state, dept, tier, n, mods)).max(0);
   gens[tier].owned = gens[tier].owned.add(n);
   gens[tier].bought = (gens[tier].bought ?? 0) + n.toNumber();
-  notePeaks(state);
+  notePeaks(state, out);
   return n;
 }
 

@@ -29,6 +29,12 @@ export const BALANCE = {
   /** Tier k (k ≥ 2) output: units of tier k-1 per unit per cycle (index = tier; tier 1 is per department). */
   tierOutput: [0, 1, 1, 0.5, 0.5],
 
+  /**
+   * Insights for every new power of ten a role reaches (10, 100, 1000...):
+   * (department index + 1) × (tier + 1). Interns 1, Coordinators 2, Programs 3...;
+   * Juniors 2, Seniors 4...; Analysts 3, Senior Analysts 6...
+   */
+  levelInsightsPerDept: 1,
   /** Tapping a generator skips this many seconds of its current cycle. */
   tapSkipSec: 1,
 

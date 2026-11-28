@@ -12,6 +12,8 @@ import {
   claimOkr,
   computeMods,
   deserialize,
+  levelInsights,
+  notePeaks,
   drawGoldCvs,
   isAutomated,
   stepProduction,
@@ -245,5 +247,29 @@ describe('gold folders', () => {
     }
     const y1 = newGame(1, 0); // year 1: nothing special can drop yet
     expect(drawGoldCvs(y1, FOLDER_CVS.gold).every((d) => ['kitchen:0', 'kitchen:1'].includes(d.id))).toBe(true);
+  });
+});
+
+describe('level Insights', () => {
+  it('each new power of ten pays (department + 1) x (tier + 1) Insights', () => {
+    expect(levelInsights('kitchen', 0)).toBe(1);
+    expect(levelInsights('kitchen', 1)).toBe(2);
+    expect(levelInsights('comms', 0)).toBe(2);
+    expect(levelInsights('comms', 1)).toBe(4);
+    expect(levelInsights('controlling', 2)).toBe(9);
+    const s = newGame(1, 0);
+    s.depts.kitchen.gens[0].owned = D(9);
+    notePeaks(s);
+    expect(s.insights).toBe(0);
+    s.depts.kitchen.gens[0].owned = D(10);
+    notePeaks(s);
+    expect(s.insights).toBe(1);
+    s.depts.kitchen.gens[1].owned = D(1500); // 1 → 1000 Coordinators: three new levels x 2
+    notePeaks(s);
+    expect(s.insights).toBe(1 + 6);
+    s.depts.kitchen.gens[0].owned = D(5); // spending does not pay again
+    s.depts.kitchen.gens[0].owned = D(50);
+    notePeaks(s);
+    expect(s.insights).toBe(7);
   });
 });

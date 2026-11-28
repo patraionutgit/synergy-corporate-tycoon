@@ -140,6 +140,8 @@ export type GameEvent =
   /** Tier 1 finished a cycle and added work to the stock (UI shows a floating number). */
   | { type: 'payout'; dept: DeptId; units: Decimal }
   | { type: 'okrDone'; id: string }
+  /** A role reached a new power of ten (`count` = exponent) and paid Insights. */
+  | { type: 'levelUp'; dept: DeptId; tier: number; count: number; insights: number }
   | { type: 'reviewReady' }
   | { type: 'eventStart'; id: PendingEvent['id'] }
   | { type: 'eventEnd'; id: PendingEvent['id'] }

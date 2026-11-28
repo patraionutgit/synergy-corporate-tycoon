@@ -130,6 +130,7 @@ export const en = {
     managerCv: 'MANAGER',
     tapAria: 'Tap {name}: starts a cycle, or skips 1 second of a running one',
     tap: 'TAP!',
+    levelUp: '{n} {name}! +{insights} Insights',
     unlockTier: 'UNLOCK {name}',
     saveToUnlock: 'Save {n} {unit} to unlock',
     unlockPrevFirst: 'Unlock {name} first',

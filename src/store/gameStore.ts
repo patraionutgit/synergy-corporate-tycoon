@@ -169,7 +169,9 @@ export const useGameStore = create<Store>((set, get) => {
       commit();
     },
     hire: (dept, tier) => {
-      const n = buy(g(), dept, tier, get().buyAmount, getMods());
+      const events: GameEvent[] = [];
+      const n = buy(g(), dept, tier, get().buyAmount, getMods(), events);
+      handleEvents(events);
       if (n.gt(0)) {
         fx('buy');
         void hapticLight(g().settings.haptics);
@@ -320,6 +322,16 @@ function handleEvents(events: GameEvent[]): void {
         break;
       case 'automationEnded':
         store.toast(t('events.automationEnded'));
+        break;
+      case 'levelUp':
+        playSfx('claim', s.settings.sound);
+        store.toast(
+          t('office.levelUp', {
+            n: formatNumber(Math.pow(10, e.count), s.settings.notation),
+            name: t(`gen.${e.dept}.${e.tier}.plural`),
+            insights: e.insights,
+          }),
+        );
         break;
       default:
         break;

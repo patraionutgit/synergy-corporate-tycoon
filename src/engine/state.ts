@@ -15,7 +15,7 @@ export function newDept(id: DeptId): DeptState {
     resource: ZERO,
     vision: 0,
     tiersOpen: 1,
-    gens: Array.from({ length: TIER_COUNT }, (_, i) => ({ owned: D(i === 0 ? start : 0), progress: 0 })),
+    gens: Array.from({ length: TIER_COUNT }, (_, i) => ({ owned: D(i === 0 ? start : 0), progress: 0, peakExp: 0 })),
   };
 }
 
