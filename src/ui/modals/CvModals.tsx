@@ -36,14 +36,15 @@ function cvEffect(id: string, level: number): string {
   return t(sec <= 1 ? 'cv.effectEmployeeSec' : 'cv.effectEmployee', { n, name, out, s: +sec.toFixed(1) });
 }
 
-export function CvModal({ id }: { id: string }) {
+export function CvModal({ id, onClose }: { id: string; onClose?: () => void }) {
   const cfg = CV_BY_ID[id];
   const { level, cards, need } = useCv(id);
   const can = useGame((s) => canUpgradeCv(s, id));
   const insights = useGame((s) => s.insights);
   const upgrade = useGameStore((s) => s.upgradeCv);
   const headhunt = useGameStore((s) => s.headhuntCv);
-  const close = useGameStore((s) => () => s.openModal(null));
+  const closeModal = useGameStore((s) => () => s.openModal(null));
+  const close = onClose ?? closeModal;
   const hh = headhuntCost(id);
   const [burst, setBurst] = useState(0);
   const upgradeCost = cvUpgradeInsights(level);

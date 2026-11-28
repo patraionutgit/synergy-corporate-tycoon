@@ -6,6 +6,7 @@ import { useGame } from '../../store/gameStore';
 import { ChunkyButton } from '../components/basics';
 import { CvCard } from '../components/CvCard';
 import { Folder } from '../components/Folder';
+import { CvModal } from './CvModals';
 import type { FolderLook } from '../components/Folder';
 import type { AdvisorId } from '../../content/advisors';
 import { AdvisorCard } from '../screens/Shop';
@@ -44,11 +45,12 @@ function ResourceTile({ icon, value, bg, inner }: { icon: ReactNode; value: stri
   );
 }
 
-function CvTile({ id, count, cards }: { id: string; count: number; cards: number }) {
+function CvTile({ id, count, onOpen }: { id: string; count: number; onOpen: (id: string) => void }) {
   const level = useGame((s) => cvState(s, id).level);
+  const cards = useGame((s) => cvState(s, id).cards);
   return (
     <div style={{ position: 'relative', paddingTop: 10 }}>
-      <CvCard id={id} level={level} cards={cards} need={cvCardsNeeded(level)} height={86} />
+      <CvCard id={id} level={level} cards={cards} need={cvCardsNeeded(level)} height={86} onClick={() => onOpen(id)} />
       <span className="ol" style={{ position: 'absolute', left: 0, right: 0, top: '24%', textAlign: 'center', fontSize: 26, pointerEvents: 'none' }}>
         <span style={{ background: 'rgba(27,29,34,0.55)', borderRadius: 8, padding: '0 6px' }}>x{count}</span>
       </span>
@@ -144,6 +146,8 @@ export function RewardScreen({
     if (phase === 'summary' && instant && shown < items.length) setShown(items.length);
   }, [phase, instant, shown, items.length]);
   const done = phase === 'summary' && shown >= items.length;
+  // Tapping a CV in the summary opens its CV window on top (upgrade right there), closing it returns here.
+  const [viewing, setViewing] = useState<string | null>(null);
 
   return (
     <div className="reward-screen" role="dialog" aria-modal="true" aria-label={kicker} onClick={phase === 'sealed' ? () => open(false) : phase === 'summary' && !done ? () => setShown(items.length) : undefined}>
@@ -169,8 +173,11 @@ export function RewardScreen({
         </div>
       ) : (
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 'calc(28px + var(--safe-top)) 16px 16px', display: 'flex', flexDirection: 'column' }}>
-          <div className="ol" style={{ fontSize: 30, textAlign: 'center', marginBottom: 18, marginTop: 'auto' }}>
+          <div className="ol" style={{ fontSize: 30, textAlign: 'center', marginBottom: 4, marginTop: 'auto' }}>
             {t('letter.summary')}
+          </div>
+          <div style={{ font: '800 13px var(--font-body)', color: 'var(--text-soft)', textAlign: 'center', marginBottom: 14, visibility: done ? 'visible' : 'hidden' }}>
+            {t('letter.tapCv')}
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 12, rowGap: 16, marginBottom: 'auto' }}>
             {items.map((it, i) => (
@@ -178,11 +185,16 @@ export function RewardScreen({
                 {i < shown && i === shown - 1 && <span className="puff" aria-hidden="true" />}
                 {it.kind === 'insights' && <ResourceTile icon={<InsightIcon size={48} />} value={`+${it.n}`} bg="#2F8BD6" inner="#4AA8F0" />}
                 {it.kind === 'stock' && <ResourceTile icon={<StockIcon size={54} />} value={`+${it.n}`} bg="#C99A22" inner="#F6C343" />}
-                {it.kind === 'cv' && <CvTile id={it.id} count={it.count} cards={it.cards} />}
+                {it.kind === 'cv' && <CvTile id={it.id} count={it.count} onOpen={(id) => (done ? setViewing(id) : setShown(items.length))} />}
                 {it.kind === 'advisor' && <AdvisorTile id={it.id} />}
               </div>
             ))}
           </div>
+        </div>
+      )}
+      {viewing && (
+        <div style={{ position: 'absolute', inset: 0, zIndex: 70 }} onClick={(e) => e.stopPropagation()}>
+          <CvModal id={viewing} onClose={() => setViewing(null)} />
         </div>
       )}
       <div style={{ padding: '12px 24px calc(20px + var(--safe-bottom))', position: 'relative' }} onClick={(e) => e.stopPropagation()}>

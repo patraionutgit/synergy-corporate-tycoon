@@ -5,7 +5,6 @@ import { t } from '../../content/strings/i18n';
 import { upgradableCvCount } from '../../engine/cvs';
 import { canUpgradeVision } from '../../engine/vision';
 import { formatDuration } from '../../engine/format';
-import { claimableCount } from '../../engine/okrs';
 import { maxAffordable } from '../../engine/production';
 import { isDeptUnlocked } from '../../engine/state';
 import { shopFolderStatus } from '../../engine/advisors';
@@ -57,28 +56,6 @@ function Tab({
   );
 }
 
-const bubble = (text: string, color = '#4FA83A') => (
-  <span
-    className="ol"
-    style={{
-      position: 'absolute',
-      top: -16,
-      left: '50%',
-      transform: 'translateX(-50%)',
-      background: '#fff',
-      color,
-      border: '2px solid var(--outline)',
-      borderRadius: 6,
-      fontSize: 13,
-      padding: '0 5px',
-      textShadow: 'none',
-      whiteSpace: 'nowrap',
-    }}
-  >
-    {text}
-  </span>
-);
-
 const numBadge = (n: number, bg: string) => (
   <span className="ol ol-sm" style={{ position: 'absolute', top: -14, right: 6, background: bg, border: '2px solid var(--outline)', borderRadius: 6, fontSize: 13, padding: '0 4px' }}>
     {n}
@@ -104,7 +81,6 @@ export function TabBar() {
   });
   const cardsBadge = useGame((s) => s.packs + upgradableCvCount(s));
   const visionBadge = useGame((s) => DEPT_IDS.filter((d) => canUpgradeVision(s, d)).length);
-  const claim = useGame((s) => claimableCount(s) > 0 || s.reviewReady);
   const createdWall = useGame((s) => s.createdWall);
   const shopReady = useGame((s) => shopFolderStatus(s, now).ready);
   const shopNext = useGame((s) => shopFolderStatus(s, now).nextIn);
@@ -121,7 +97,7 @@ export function TabBar() {
         height: 'calc(var(--tabbar-h) + var(--safe-bottom))',
         paddingBottom: 'var(--safe-bottom)',
         display: 'grid',
-        gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
+        gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
         background: 'var(--slate)',
         borderTop: '4px solid var(--outline)',
         zIndex: 30,
@@ -152,10 +128,6 @@ export function TabBar() {
           </span>
         )}
         {cardsBadge > 0 && numBadge(cardsBadge, 'var(--blue)')}
-      </Tab>
-      <Tab screen="okrs" label={t('tabs.okrs')} current={current}>
-        <TabIcon name="okrs" />
-        {claim && bubble(t('tabs.claim'))}
       </Tab>
       <Tab screen="event" label={t('tabs.event')} current={current} bg="var(--pink)">
         <TabIcon name="event" />

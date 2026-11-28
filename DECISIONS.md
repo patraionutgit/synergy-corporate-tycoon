@@ -122,3 +122,4 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 - **Every CV has a résumé-style joke** (`cvQuote` in the strings), shown in the CV window.
 - KPIs regenerated with all of this; the generator now asks for half of what the reference player reached (×0.6 for unit counts) and stretches each year ×1.3, so luck in late years cannot block a year. Sim: year 50 after ~35 days, year 100 after ~104 days.
 - **Free folder notice**: a bouncing "FREE FOLDER!" callout sits above the shop tab while a folder is ready. **Level-up animation** on CV and Advisor upgrades: the card jumps and flashes, golden rays spin behind it, sparks fly out and "LEVEL N!" pops up (`LevelUpBurst`).
+- **Reward summary**: tapping a CV opens its CV window on top (upgrade right there); closing it returns to the summary. **The KPI tab was removed** from the bottom bar; the KPI screen opens from the KPI bar at the top.

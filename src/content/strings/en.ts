@@ -503,6 +503,7 @@ export const en = {
     open: 'OPEN THE LETTER',
     openNow: 'OPEN IT',
     summary: 'REWARD SUMMARY',
+    tapCv: 'Tap a CV to see it',
     continue: 'CONTINUE',
   },
   welcome: {
