@@ -213,7 +213,7 @@ export function tapGenerator(state: GameState, dept: DeptId, tier: number, mods:
 // ── Hiring ────────────────────────────────────────────────────────────
 
 export interface UnitCost {
-  /** VIS price of the next unit: always BALANCE.hireVis (1 VIS), whatever the tier. */
+  /** VIS price of the next unit (see hireVisCost: Intern 1, Coordinator 2...; Emails start at 2). */
   vis: Decimal;
   /** Units of the tier below consumed by the next unit (tier 2 and up). */
   prev: Decimal;
@@ -230,11 +230,20 @@ function prevBase(dept: DeptId, tier: number, mods: Mods): number {
   return DEPARTMENTS[dept].tiers[tier].costPrev * mods.cost[dept];
 }
 
+/**
+ * VIS a unit of a role costs: the role's place plus the department's.
+ * Kitchen: Intern 1, Coordinator 2, ... Emails start at 2 (Junior 2, Senior 3...),
+ * Controlling at 3, Strategy at 4, Meetings at 5. It never grows with buying.
+ */
+export function hireVisCost(dept: DeptId, tier: number): number {
+  return BALANCE.hireVis * (DEPT_IDS.indexOf(dept) + tier + 1);
+}
+
 /** Price of the next unit (× card discounts on the lower-tier part). */
 export function unitCost(dept: DeptId, tier: number, mods: Mods, state?: GameState): UnitCost {
   const n = state ? bought(state, dept, tier) : 0;
   const prev = tier === 0 ? ZERO : D(BALANCE.costGrowth[tier]).pow(n).mul(prevBase(dept, tier, mods));
-  return { vis: D(BALANCE.hireVis), prev };
+  return { vis: D(hireVisCost(dept, tier)), prev };
 }
 
 /** Units of the tier below that the next `n` units cost (geometric series; 0 for tier 1). */
@@ -245,14 +254,14 @@ export function bulkPrevCost(state: GameState, dept: DeptId, tier: number, n: De
   return g === 1 ? first.mul(n) : first.mul(D(g).pow(n).sub(1)).div(g - 1);
 }
 
-/** VIS that the next `n` units cost. */
-export function bulkVisCost(n: Decimal): Decimal {
-  return n.mul(BALANCE.hireVis);
+/** VIS that the next `n` units of a role cost. */
+export function bulkVisCost(n: Decimal, dept: DeptId, tier: number): Decimal {
+  return n.mul(hireVisCost(dept, tier));
 }
 
 /** The main price of `n` units: VIS for tier 1, units of the tier below for higher tiers. */
 export function bulkCost(state: GameState, dept: DeptId, tier: number, n: Decimal, mods: Mods): Decimal {
-  return tier === 0 ? bulkVisCost(n) : bulkPrevCost(state, dept, tier, n, mods);
+  return tier === 0 ? bulkVisCost(n, dept, tier) : bulkPrevCost(state, dept, tier, n, mods);
 }
 
 /** Tier allowed by your years in the corporation (higher tiers come with the years). */
@@ -310,7 +319,7 @@ export function unlockTier(state: GameState, dept: DeptId, tier: number): boolea
 /** How many units can be bought right now (whole units), optionally with only a share of the budget. */
 export function maxAffordable(state: GameState, dept: DeptId, tier: number, mods: Mods, share = 1): Decimal {
   if (!isTierUnlocked(state, dept, tier)) return ZERO;
-  const byVis = state.vis.mul(share).div(BALANCE.hireVis).floor();
+  const byVis = state.vis.mul(share).div(hireVisCost(dept, tier)).floor();
   if (tier === 0) return byVis.max(0);
   const first = unitCost(dept, tier, mods, state).prev;
   const money = state.depts[dept].gens[tier - 1].owned.mul(share);
@@ -344,7 +353,7 @@ export function buy(state: GameState, dept: DeptId, tier: number, amount: BuyAmo
   const n = buyCount(state, dept, tier, amount, mods);
   if (n.lte(0)) return ZERO;
   const gens = state.depts[dept].gens;
-  state.vis = state.vis.sub(bulkVisCost(n)).max(0);
+  state.vis = state.vis.sub(bulkVisCost(n, dept, tier)).max(0);
   if (tier > 0) gens[tier - 1].owned = gens[tier - 1].owned.sub(bulkPrevCost(state, dept, tier, n, mods)).max(0);
   gens[tier].owned = gens[tier].owned.add(n);
   gens[tier].bought = (gens[tier].bought ?? 0) + n.toNumber();

@@ -578,7 +578,7 @@ describe('reminders', () => {
 });
 
 describe('tap combo', () => {
-  it('taps less than a second apart build a combo up to x5; slow roles get faster, 1 s roles pay more', async () => {
+  it('taps less than a second apart build a combo up to x3; slow roles get faster, 1 s roles pay more', async () => {
     const { tapGenerator, comboMult, cycleSec, outputPerUnit } = await import('../src/engine/production');
     const { computeMods } = await import('../src/engine/modifiers');
     const s = newGame(1, 0);
@@ -589,8 +589,8 @@ describe('tap combo', () => {
       tapGenerator(s, 'kitchen', 1, mods);
       s.time += 300;
     }
-    expect(comboMult(s, 'kitchen', 1)).toBe(5);
-    expect(cycleSec('kitchen', 1, mods, s)).toBeCloseTo(slow / 5);
+    expect(comboMult(s, 'kitchen', 1)).toBe(3);
+    expect(cycleSec('kitchen', 1, mods, s)).toBeCloseTo(slow / 3);
     s.time += 1100;
     expect(comboMult(s, 'kitchen', 1)).toBe(1);
     // A role at the 1 s cycle gets the combo as output instead.

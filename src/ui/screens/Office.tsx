@@ -34,8 +34,8 @@ function DeptTab({ dept }: { dept: DeptId }) {
       onClick={() => setDept(dept)}
       style={{
         position: 'relative',
-        flex: on ? '1 1 auto' : '0 0 52px',
-        minWidth: 52,
+        flex: on ? '1 1 auto' : '0 0 56px',
+        minWidth: 56,
         border: 0,
         borderRight: '3px solid var(--panel-border)',
         borderBottom: `5px solid ${on ? 'var(--gold)' : 'var(--panel)'}`,
@@ -50,10 +50,20 @@ function DeptTab({ dept }: { dept: DeptId }) {
         transition: 'flex 0.2s ease',
       }}
     >
-      <Icon spec={DEPT_ICONS[dept]} size={on ? 32 : 28} />
-      {on && (
-        <span className="ol" style={{ fontSize: 22, whiteSpace: 'nowrap', overflow: 'hidden' }}>
-          {unlocked ? amount : t('office.locked')}
+      {on ? (
+        <>
+          <Icon spec={DEPT_ICONS[dept]} size={32} />
+          <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', minWidth: 0, lineHeight: 1 }}>
+            <span className="ol ol-sm" style={{ fontSize: 11, color: 'var(--gold)', whiteSpace: 'nowrap' }}>{t(`dept.${dept}.tab`)}</span>
+            <span className="ol" style={{ fontSize: 22, whiteSpace: 'nowrap', overflow: 'hidden' }}>
+              {unlocked ? amount : t('office.locked')}
+            </span>
+          </span>
+        </>
+      ) : (
+        <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
+          <Icon spec={DEPT_ICONS[dept]} size={24} />
+          <span className="ol ol-sm" style={{ fontSize: 8.5, whiteSpace: 'nowrap', letterSpacing: '-0.02em' }}>{t(`dept.${dept}.tab`)}</span>
         </span>
       )}
       {badge && (

@@ -122,7 +122,7 @@ function CostBubble({ dept, tier, unlocking }: { dept: DeptId; tier: number; unl
       return JSON.stringify([{ k: 'res', need: formatNumber(cost, n), ok: s.depts[dept].resource.gte(cost) }]);
     }
     const want = D(typeof buyAmount === 'number' ? buyAmount : 1);
-    const vis = bulkVisCost(want);
+    const vis = bulkVisCost(want, dept, tier);
     const list = [];
     if (tier > 0) {
       const prev = bulkPrevCost(s, dept, tier, want, getMods());

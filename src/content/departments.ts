@@ -6,7 +6,7 @@ export type DeptId = (typeof DEPT_IDS)[number];
 export interface TierConfig {
   /** Icon key in assets/icons.tsx */
   icon: string;
-  /** Tier 2+: base number of units of the tier below a unit costs (0 for tier 1). Every unit also costs BALANCE.hireVis. */
+  /** Tier 2+: base number of units of the tier below a unit costs (0 for tier 1). Every unit also costs VIS (hireVisCost: role place + department place). */
   costPrev: number;
   /** Tier 1: work units (coffee, emails...) per unit per cycle. Tier k: units of tier k-1. */
   output: number;

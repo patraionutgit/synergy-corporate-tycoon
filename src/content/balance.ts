@@ -18,6 +18,7 @@ export const BALANCE = {
    */
   costGrowth: [1, 1.02, 1.02, 1.025, 1.03, 1.03, 1.035, 1.035, 1.04, 1.04, 1.045, 1.05],
   /** VIS every unit costs, whatever the tier (higher tiers also cost units of the tier below). */
+  /** VIS per step of hireVisCost: Intern 1, Coordinator 2...; each department starts one higher. */
   hireVis: 1,
   /** Base units of the tier below that one unit of tier k costs (index = tier). Tier 2+ costs no VIS. */
   prevTierCost: [0, 10, 15, 20, 25, 30, 40, 50, 60, 75, 90, 100],
@@ -55,7 +56,7 @@ export const BALANCE = {
   levelBoost: 1.1,
   /** Tap combo: every tap on the same role adds this, up to comboMax; a pause longer than comboWindowMs ends it. */
   comboStep: 0.2,
-  comboMax: 5,
+  comboMax: 3,
   comboWindowMs: 1000,
 
   /** VIS per second you always get (before Vision upgrades and the rank multiplier). */

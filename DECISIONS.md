@@ -164,3 +164,8 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 - Yearly quest: every year has one, rotating by year (year % 3): open folders (1 below year 20, 2 below 40, ... 5 from 80), upgrade CVs (2 below year 30, 3 below 50, 4 below 80, then 5), collect Insights (150 × folder Insight scale). It replaces the year's first generated CV-upgrade KPI (same id), or the third KPI in years without one, so KPI counts and ids stay the same. Extra generated CV-upgrade KPIs stay. Folders opened and Insights collected are counted per year (KPI, shop and attendance folders; role levels, folders, attendance).
 - After a promotion, the CVs that start dropping in the new year pop out one by one on a full-screen reveal.
 - KPIs were not regenerated for these changes.
+
+## 1.0.3: VIS cost per role, department tab names, combo x3 (2026-11-30)
+- Hiring costs VIS by role and department (hireVisCost = role place + department place): Kitchen Intern 1, Coordinator 2, ...; Emails Junior 2, Senior 3, ...; Controlling starts at 3, Strategy at 4, Meetings at 5. It never grows with buying. This makes Vision matter more and slows hiring; KPIs were not regenerated.
+- Department tabs show their name (COFFEE, EMAILS, CONTROLLING, STRATEGY, MEETINGS): under the icon, or above the amount on the open tab.
+- Tap combo capped at x3.

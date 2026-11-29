@@ -113,16 +113,20 @@ describe('tapping generators', () => {
 });
 
 describe('hiring and costs', () => {
-  it('every unit costs 1 VIS, whatever the tier, and that price never grows', () => {
+  it('VIS per unit: Intern 1, Coordinator 2...; Emails start at 2; the price never grows', () => {
     const s = fresh();
     s.vis = D(100);
     const mods = computeMods(s);
-    expect(unitCost('kitchen', 0, mods, s).vis.toNumber()).toBe(BALANCE.hireVis);
-    expect(bulkCost(s, 'kitchen', 0, D(10), mods).toNumber()).toBe(10 * BALANCE.hireVis);
+    expect(unitCost('kitchen', 0, mods, s).vis.toNumber()).toBe(1);
+    expect(bulkCost(s, 'kitchen', 0, D(10), mods).toNumber()).toBe(10);
     buy(s, 'kitchen', 0, 10, mods);
-    expect(s.vis.toNumber()).toBe(100 - 10 * BALANCE.hireVis);
-    expect(unitCost('kitchen', 0, mods, s).vis.toNumber()).toBe(BALANCE.hireVis);
-    expect(unitCost('kitchen', 3, mods, s).vis.toNumber()).toBe(BALANCE.hireVis);
+    expect(s.vis.toNumber()).toBe(90);
+    expect(unitCost('kitchen', 0, mods, s).vis.toNumber()).toBe(1);
+    expect(unitCost('kitchen', 1, mods, s).vis.toNumber()).toBe(2);
+    expect(unitCost('kitchen', 3, mods, s).vis.toNumber()).toBe(4);
+    expect(unitCost('comms', 0, mods, s).vis.toNumber()).toBe(2);
+    expect(unitCost('comms', 1, mods, s).vis.toNumber()).toBe(3);
+    expect(unitCost('meetings', 0, mods, s).vis.toNumber()).toBe(5);
   });
 
   it('units made by the tier above do not raise the price', () => {
@@ -144,18 +148,18 @@ describe('hiring and costs', () => {
     expect(bulkCost(s, 'kitchen', 0, n.add(1), mods).gt(s.vis)).toBe(true);
   });
 
-  it('tier 2+ costs 1 VIS plus units of the tier below', () => {
+  it('tier 2+ costs VIS plus units of the tier below', () => {
     const t = DEPARTMENTS.comms.tiers;
     expect(t.map((x) => x.costPrev)).toEqual([...BALANCE.prevTierCost]);
     const s = withComms();
     const mods = computeMods(s);
-    s.vis = D(5);
+    s.vis = D(10);
     s.depts.comms.gens[0].owned = D(25); // 25 Juniors
     const g = BALANCE.costGrowth[1];
-    // Senior #1 costs 1 VIS + 10 Juniors, Senior #2 costs 1 VIS + 10 × g.
+    // Senior #1 costs 3 VIS + 10 Juniors, Senior #2 costs 3 VIS + 10 × g.
     expect(maxAffordable(s, 'comms', 1, mods).toNumber()).toBe(2);
     expect(buy(s, 'comms', 1, 'max', mods).toNumber()).toBe(2);
-    expect(s.vis.toNumber()).toBe(5 - 2 * BALANCE.hireVis);
+    expect(s.vis.toNumber()).toBe(10 - 2 * 3);
     expect(s.depts.comms.gens[0].owned.toNumber()).toBeCloseTo(25 - 10 - 10 * g, 6);
     expect(unitCost('comms', 1, mods, s).prev.toNumber()).toBeCloseTo(10 * g * g, 6);
     s.vis = D(0);
