@@ -446,6 +446,8 @@ export function resumeFromBackground(): void {
 export async function bootGame(): Promise<void> {
   void setupStatusBar();
   const { state, fresh } = await loadGame();
+  // Saves from before the 12 h Coffee Break cap may hold more.
+  state.boostUntil = Math.min(state.boostUntil, state.time + BALANCE.boostMaxSec * 1000);
   useGameStore.setState({ game: state, ready: true });
   mods = computeMods(state);
   if (!fresh) resumeFromBackground();
