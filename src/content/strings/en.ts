@@ -644,6 +644,7 @@ export const en = {
     kicker: 'YEAR {n} IN THE CORPORATION',
     title: 'NEW CVs TO FIND',
     body: 'From this year on, these CVs can show up in your folders.',
+    notFound: 'NOT FOUND',
   },
   attendance: {
     title: 'PERFECT ATTENDANCE',

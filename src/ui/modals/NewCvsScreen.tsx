@@ -37,7 +37,15 @@ export function NewCvsScreen({ ids, year }: { ids: string[]; year: number }) {
           {ids.map((id, i) => (
             <div key={id} className={i < shown ? 'reward-pop' : ''} style={{ position: 'relative', width: 'calc((100% - 24px) / 3)', visibility: i < shown ? 'visible' : 'hidden' }}>
               {i === shown - 1 && <span className="puff" aria-hidden="true" />}
-              <CvCard id={id} level={1} cards={0} need={null} showProgress={false} height={110} />
+              {/* Not found yet: greyed out with "NOT FOUND" across the picture. */}
+              <div style={{ filter: 'grayscale(1) brightness(0.75)', opacity: 0.85 }}>
+                <CvCard id={id} level={1} cards={0} need={null} showProgress={false} height={110} />
+              </div>
+              <span className="ol" style={{ position: 'absolute', left: 0, right: 0, top: '38%', textAlign: 'center', pointerEvents: 'none', zIndex: 3 }}>
+                <span style={{ display: 'inline-block', fontSize: 15, background: 'rgba(27,29,34,0.8)', border: '2px solid #fff', borderRadius: 6, padding: '1px 6px', transform: 'rotate(-8deg)' }}>
+                  {t('newCvs.notFound')}
+                </span>
+              </span>
               <span className="ol ol-sm new-tag" style={{ position: 'absolute', left: -6, top: -10, zIndex: 4 }}>
                 {t('letter.new')}
               </span>
