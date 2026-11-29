@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, expect, it } from 'vitest';
-import { OKRS, OKR_EXTRA, okrsRequired } from '../src/content/okrs';
+import { OKRS, OKR_EXTRA, okrsRequired, yearQuest } from '../src/content/okrs';
 import { FOLDER_CVS, FOLDER_INSIGHTS, folderInsightScale } from '../src/content/folders';
 import { automateAll } from './helpers';
 import { ADVISOR_CARD_COST, ADVISOR_LEVEL_NEED, yearlyStockOptions } from '../src/content/advisors';
@@ -102,8 +102,19 @@ describe('objectives', () => {
     expect(activeOkrs(s)).toHaveLength(0);
   });
 
-  it('only uses the three objective types: collect, produce, upgrade CVs', () => {
-    for (const o of OKRS.flat()) expect(['own', 'produce', 'genUpgrades']).toContain(o.goal.type);
+  it('uses own / produce KPIs plus one yearly quest: Insights, folders or CV upgrades', () => {
+    for (const o of OKRS.flat()) expect(['own', 'produce', 'genUpgrades', 'earnInsights', 'openFolders']).toContain(o.goal.type);
+    for (let y = 1; y <= 100; y++) {
+      const q = yearQuest(y);
+      const found = OKRS[y - 1].filter((o) => JSON.stringify(o.goal) === JSON.stringify(q.goal));
+      expect(found.length).toBeGreaterThanOrEqual(1);
+      const g = q.goal;
+      if (g.type === 'openFolders') expect(g.count).toBe(y < 20 ? 1 : y < 40 ? 2 : y < 60 ? 3 : y < 80 ? 4 : 5);
+      if (g.type === 'genUpgrades') expect(g.count).toBe(y < 30 ? 2 : y < 50 ? 3 : y < 80 ? 4 : 5);
+    }
+    expect(yearQuest(1).goal.type).toBe('openFolders');
+    expect(yearQuest(2).goal.type).toBe('genUpgrades');
+    expect(yearQuest(3).goal.type).toBe('earnInsights');
   });
 });
 
@@ -563,5 +574,57 @@ describe('reminders', () => {
     expect(at(3)).toBe(now + 11 * 3600_000);
     expect(new Date(at(4)!).getHours()).toBe(9);
     expect(at(4)! > now).toBe(true);
+  });
+});
+
+describe('tap combo', () => {
+  it('taps less than a second apart build a combo up to x5; slow roles get faster, 1 s roles pay more', async () => {
+    const { tapGenerator, comboMult, cycleSec, outputPerUnit } = await import('../src/engine/production');
+    const { computeMods } = await import('../src/engine/modifiers');
+    const s = newGame(1, 0);
+    const mods = computeMods(s);
+    s.depts.kitchen.gens[1].owned = D(5);
+    const slow = cycleSec('kitchen', 1, mods, s);
+    for (let i = 0; i < 25; i++) {
+      tapGenerator(s, 'kitchen', 1, mods);
+      s.time += 300;
+    }
+    expect(comboMult(s, 'kitchen', 1)).toBe(5);
+    expect(cycleSec('kitchen', 1, mods, s)).toBeCloseTo(slow / 5);
+    s.time += 1100;
+    expect(comboMult(s, 'kitchen', 1)).toBe(1);
+    // A role at the 1 s cycle gets the combo as output instead.
+    s.cvs['kitchen:0'] = { level: 3, cards: 0 };
+    const base = outputPerUnit(s, 'kitchen', 0, mods);
+    tapGenerator(s, 'kitchen', 0, mods);
+    tapGenerator(s, 'kitchen', 0, mods);
+    expect(cycleSec('kitchen', 0, mods, s)).toBe(1);
+    expect(outputPerUnit(s, 'kitchen', 0, mods)).toBeCloseTo(base * 1.4);
+  });
+});
+
+describe('CV drops', () => {
+  it('marks first-time CVs as new and favours employee CVs with fewer than 3 cards', async () => {
+    const { addCvCard, drawCvs } = await import('../src/engine/cvs');
+    const s = newGame(1, 0);
+    expect(addCvCard(s, 'kitchen:0').isNew).toBe(true);
+    expect(addCvCard(s, 'kitchen:0').isNew).toBe(false);
+    s.cvs['kitchen:0'] = { level: 3, cards: 5 };
+    const counts: Record<string, number> = {};
+    for (const d of drawCvs(s, 4000)) counts[d.id] = (counts[d.id] ?? 0) + 1;
+    // kitchen:1 (the coordinator) starts with no cards, so it drops more often than the well-stocked intern.
+    expect(counts['kitchen:1']).toBeGreaterThan(counts['kitchen:0']);
+  });
+});
+
+describe('yearly quests', () => {
+  it('count folders opened and Insights collected this year', async () => {
+    const { okrProgress } = await import('../src/engine/okrs');
+    const { openShopFolder } = await import('../src/engine/advisors');
+    const s = newGame(1, 0);
+    s.shop.ready = 1;
+    openShopFolder(s, Date.now());
+    expect(okrProgress(s, { id: 'x', year: 1, titleKey: '', goal: { type: 'openFolders', count: 1 } })).toBe(1);
+    expect(s.stats.insightsEarned).toBeGreaterThan(0);
   });
 });

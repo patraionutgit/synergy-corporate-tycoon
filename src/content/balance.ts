@@ -53,6 +53,10 @@ export const BALANCE = {
   startOwned: { kitchen: 1, comms: 1, controlling: 1, strategy: 1, meetings: 1 } as Record<string, number>,
   /** Each time a role's owned bar fills (a new power of ten), that role produces this much more. */
   levelBoost: 1.1,
+  /** Tap combo: every tap on the same role adds this, up to comboMax; a pause longer than comboWindowMs ends it. */
+  comboStep: 0.2,
+  comboMax: 5,
+  comboWindowMs: 1000,
 
   /** VIS per second you always get (before Vision upgrades and the rank multiplier). */
   visBasePerSec: 1,

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DEPARTMENTS, DEPT_IDS, type DeptId } from '../../content/departments';
 import { DEPT_ICONS, Icon, InsightIcon, LockIcon } from '../../assets/icons';
 import { MANAGER, cvId } from '../../content/cvs';
@@ -6,7 +6,7 @@ import { canUpgradeCv, cvState, isCvAvailable } from '../../engine/cvs';
 import { t, tList } from '../../content/strings/i18n';
 import { formatDuration, formatNumber } from '../../engine/format';
 import { deptUnlockProgress, isDeptUnlocked } from '../../engine/state';
-import { visibleTierCount } from '../../engine/production';
+import { BUY_AMOUNTS, visibleTierCount, type BuyAmount } from '../../engine/production';
 import { useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, OutlinedText, SpeechBubble } from '../components/basics';
 import { GeneratorRow } from '../components/GeneratorRow';
@@ -98,9 +98,50 @@ function ManagerCvButton({ dept }: { dept: DeptId }) {
   );
 }
 
-function Controls() {
+const buyLabel = (a: BuyAmount) => (a === 'max' ? 'MAX' : typeof a === 'string' ? a : `x${a}`);
+
+/** Buy amount button: tapping it slides out the choices to its left (1, 10, 100, 1%, 10%, MAX). */
+function BuyAmountPicker() {
   const buyAmount = useGameStore((s) => s.buyAmount);
-  const cycle = useGameStore((s) => s.cycleBuyAmount);
+  const setBuyAmount = useGameStore((s) => s.setBuyAmount);
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ position: 'relative' }}>
+      {open && <div aria-hidden="true" onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 19 }} />}
+      {open && (
+        <div className="buy-menu" role="menu" aria-label={t('office.buyAmount', { n: String(buyAmount) })}>
+          {BUY_AMOUNTS.map((a) => (
+            <button
+              key={String(a)}
+              type="button"
+              role="menuitemradio"
+              aria-checked={a === buyAmount}
+              className={`chunky ol ${a === buyAmount ? 'green' : 'grey'}`}
+              style={{ fontSize: 15, minWidth: 46, padding: '4px 6px' }}
+              onClick={() => {
+                setBuyAmount(a);
+                setOpen(false);
+              }}
+            >
+              {buyLabel(a)}
+            </button>
+          ))}
+        </div>
+      )}
+      <ChunkyButton
+        tone="green"
+        size={18}
+        onClick={() => setOpen((o) => !o)}
+        ariaLabel={t('office.buyAmount', { n: String(buyAmount) })}
+        style={{ borderRadius: '8px 18px 18px 8px', padding: '4px 16px', minWidth: 64, position: 'relative', zIndex: 21, ['--cs' as string]: 'var(--green-shade)' }}
+      >
+        {buyLabel(buyAmount)} <span style={{ fontSize: 11, marginLeft: 2 }}>{open ? '▶' : '◀'}</span>
+      </ChunkyButton>
+    </div>
+  );
+}
+
+function Controls() {
   const openModal = useGameStore((s) => s.openModal);
   const boostLeft = useGame((s) => (s.time < s.boostUntil ? formatDuration(s.boostUntil - s.time) : ''));
   const dept = useGameStore((s) => s.dept);
@@ -126,15 +167,7 @@ function Controls() {
         {boostLeft ? t('office.coffeeBreakActive', { time: boostLeft }) : t('office.coffeeBreak')}
       </button>
       <ManagerCvButton dept={dept} />
-      <ChunkyButton
-        tone="green"
-        size={18}
-        onClick={cycle}
-        ariaLabel={t('office.buyAmount', { n: String(buyAmount) })}
-        style={{ borderRadius: '8px 18px 18px 8px', padding: '4px 16px', minWidth: 64, ['--cs' as string]: 'var(--green-shade)' }}
-      >
-        {buyAmount === 'max' ? 'MAX' : typeof buyAmount === 'string' ? buyAmount : `x${buyAmount}`}
-      </ChunkyButton>
+      <BuyAmountPicker />
       <ChunkyButton
         tone={boostLeft ? 'gold' : 'dark'}
         size={18}

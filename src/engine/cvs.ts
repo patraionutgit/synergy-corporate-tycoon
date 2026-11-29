@@ -1,12 +1,14 @@
 import { BALANCE } from '../content/balance';
 import { CVS, CV_BY_ID, CV_DROP_WEIGHTS, CV_HEADHUNT_COST, CV_LEVEL_NEED, CV_MAX_LEVEL, CV_UNLOCK_YEAR, CV_UPGRADE_INSIGHTS, MANAGER_UPGRADE_INSIGHTS, type CvConfig, type CvKind } from '../content/cvs';
-import { pick, weighted } from './rng';
+import { nextFloat, pick, weighted } from './rng';
 import type { CvState, GameState } from './types';
 
 export interface CvDraw {
   id: string;
   /** Card count of this CV after the draw. */
   cards: number;
+  /** First time this CV was ever found. */
+  isNew?: boolean;
 }
 
 export function cvState(state: GameState, id: string): CvState {
@@ -37,9 +39,20 @@ export function cvDropRates(state: GameState): Record<CvKind, number> {
 
 export function addCvCard(state: GameState, id: string, count = 1): CvDraw {
   const cur = cvState(state, id);
+  const isNew = !isCvFound(state, id);
   state.cvs[id] = { level: cur.level, cards: cur.cards + count };
-  return { id, cards: cur.cards + count };
+  return { id, cards: cur.cards + count, isNew };
 }
+
+/** Every card of a CV ever collected (spent on levels plus the ones waiting). */
+export function cvCardsCollected(state: GameState, id: string): number {
+  const cv = cvState(state, id);
+  return CV_LEVEL_NEED.slice(0, cv.level - 1).reduce((a, n) => a + n, 0) + cv.cards;
+}
+
+/** Employee CVs with fewer cards than this are more likely to drop (within the employee odds). */
+export const CV_EARLY_CARDS = 3;
+export const CV_EARLY_WEIGHT = 3;
 
 /** Draws one CV using the odds shown in the game (see cvDropRates). */
 export function drawCv(state: GameState): CvDraw {
@@ -47,8 +60,23 @@ export function drawCv(state: GameState): CvDraw {
     (Object.keys(CV_DROP_WEIGHTS) as CvKind[]).filter((k) => droppableCvs(state, k).length > 0).map((k) => [k, CV_DROP_WEIGHTS[k]]),
   ) as Record<CvKind, number>;
   const kind = weighted(state.rng, weights);
-  const cfg = pick(state.rng, droppableCvs(state, kind));
+  const pool = droppableCvs(state, kind);
+  // The first 3 cards of each employee CV come faster; the shown odds per kind stay the same.
+  const cfg =
+    kind === 'employee'
+      ? pool[weightedIndex(state, pool.map((c) => (cvCardsCollected(state, c.id) < CV_EARLY_CARDS ? CV_EARLY_WEIGHT : 1)))]
+      : pick(state.rng, pool);
   return addCvCard(state, cfg.id);
+}
+
+function weightedIndex(state: GameState, weights: number[]): number {
+  const total = weights.reduce((a, w) => a + w, 0);
+  let r = nextFloat(state.rng) * total;
+  for (let i = 0; i < weights.length; i++) {
+    r -= weights[i];
+    if (r < 0) return i;
+  }
+  return weights.length - 1;
 }
 
 /** Draws one manager or Vision manager CV (their own relative odds), or null if none can drop yet. */

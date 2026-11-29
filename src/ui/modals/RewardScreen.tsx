@@ -48,7 +48,7 @@ function ResourceTile({ icon, value, bg, inner }: { icon: ReactNode; value: stri
 /** Frame, name line and progress bar around a CV portrait, so the whole card is as tall as a resource tile. */
 const CV_TILE_CHROME = 66;
 
-function CvTile({ id, count, onOpen }: { id: string; count: number; onOpen: (id: string) => void }) {
+function CvTile({ id, count, isNew, onOpen }: { id: string; count: number; isNew?: boolean; onOpen: (id: string) => void }) {
   const level = useGame((s) => cvState(s, id).level);
   const cards = useGame((s) => cvState(s, id).cards);
   // Same size as the Insights tile: that one is width / 0.82 tall.
@@ -69,6 +69,11 @@ function CvTile({ id, count, onOpen }: { id: string; count: number; onOpen: (id:
       <span className="ol ol-sm" style={{ position: 'absolute', right: -6, top: -10, zIndex: 4, fontSize: 16, background: 'var(--outline)', border: '2px solid #fff', borderRadius: 999, padding: '1px 7px', pointerEvents: 'none' }}>
         x{count}
       </span>
+      {isNew && (
+        <span className="ol ol-sm new-tag" style={{ position: 'absolute', left: -6, top: -10, zIndex: 4 }}>
+          {t('letter.new')}
+        </span>
+      )}
     </div>
   );
 }
@@ -77,7 +82,7 @@ type Item =
   | { kind: 'insights'; n: number }
   | { kind: 'stock'; n: number }
   | { kind: 'advisor'; id: AdvisorId }
-  | { kind: 'cv'; id: string; count: number; cards: number };
+  | { kind: 'cv'; id: string; count: number; cards: number; isNew: boolean };
 
 function AdvisorTile({ id }: { id: AdvisorId }) {
   const level = useGame((s) => advisorState(s, id).level);
@@ -126,10 +131,10 @@ export function RewardScreen({
     if (insights > 0) list.push({ kind: 'insights', n: insights });
     if (stockOptions > 0) list.push({ kind: 'stock', n: stockOptions });
     for (const id of advisors) list.push({ kind: 'advisor', id });
-    const byId = new Map<string, { count: number; cards: number }>();
+    const byId = new Map<string, { count: number; cards: number; isNew: boolean }>();
     for (const d of draws ?? []) {
       const cur = byId.get(d.id);
-      byId.set(d.id, { count: (cur?.count ?? 0) + 1, cards: Math.max(cur?.cards ?? 0, d.cards) });
+      byId.set(d.id, { count: (cur?.count ?? 0) + 1, cards: Math.max(cur?.cards ?? 0, d.cards), isNew: !!(cur?.isNew || d.isNew) });
     }
     for (const [id, v] of byId) list.push({ kind: 'cv', id, ...v });
     return list;
@@ -207,7 +212,7 @@ export function RewardScreen({
                 {i < shown && i === shown - 1 && <span className="puff" aria-hidden="true" />}
                 {it.kind === 'insights' && <ResourceTile icon={<InsightIcon size={48} />} value={`+${it.n}`} bg="#2F8BD6" inner="#4AA8F0" />}
                 {it.kind === 'stock' && <ResourceTile icon={<StockIcon size={54} />} value={`+${it.n}`} bg="#C99A22" inner="#F6C343" />}
-                {it.kind === 'cv' && <CvTile id={it.id} count={it.count} onOpen={(id) => (done ? setViewing(id) : setShown(items.length))} />}
+                {it.kind === 'cv' && <CvTile id={it.id} count={it.count} isNew={it.isNew} onOpen={(id) => (done ? setViewing(id) : setShown(items.length))} />}
                 {it.kind === 'advisor' && <AdvisorTile id={it.id} />}
               </div>
             ))}

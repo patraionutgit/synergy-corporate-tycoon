@@ -27,6 +27,8 @@ export function newRankStats(): RankStats {
     bestVisRate: ZERO,
     packsOpened: 0,
     genUpgrades: 0,
+    insightsEarned: 0,
+    foldersOpened: 0,
     events: 0,
   };
 }

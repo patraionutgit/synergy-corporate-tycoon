@@ -166,6 +166,7 @@ export const en = {
     tapAria: 'Tap {name}: starts a cycle, or skips 1 second of a running one',
     tap: 'TAP!',
     levelUp: '{n} {name}! +{insights} Insights',
+    combo: 'x{n}',
     collectInsights: 'Collect {n} Insights',
     unlockTier: 'UNLOCK {name}',
     saveToUnlock: 'Save {n} {unit} to unlock',
@@ -233,6 +234,9 @@ export const en = {
     deckNobodyReads: 'Produce an {n}-slide deck nobody reads',
     coffeesBefore9: 'Drink {n} coffees before 9 AM',
     genUpgrades: 'Upgrade {n} CVs',
+    earnInsights: 'Collect {n} Insights',
+    openFolders: 'Open {n} folders',
+    openFoldersOne: 'Open 1 folder',
     genUpgradesOne: 'Upgrade 1 CV',
     own: '{verb} {n} {name}',
     employBusinessPartners: 'Employ {n} Business Partners',
@@ -621,6 +625,7 @@ export const en = {
     openNow: 'OPEN IT',
     summary: 'REWARD SUMMARY',
     tapCv: 'Tap a CV to see it',
+    new: 'NEW!',
     continue: 'CONTINUE',
   },
   welcome: {
@@ -634,6 +639,11 @@ export const en = {
     morale: 'Morale restored to 100%',
     collect: 'BACK TO WORK',
     double: 'DOUBLE IT (AD)',
+  },
+  newCvs: {
+    kicker: 'YEAR {n} IN THE CORPORATION',
+    title: 'NEW CVs TO FIND',
+    body: 'From this year on, these CVs can show up in your folders.',
   },
   attendance: {
     title: 'PERFECT ATTENDANCE',

@@ -18,6 +18,9 @@ export interface GenState {
   pendingInsights?: number;
   /** Times the owned bar filled up this year: each one makes this role produce ×1.1 (payouts rounded up). */
   boosts?: number;
+  /** Tap combo on this role (x1.2 ... x5) and the sim time of the last tap. */
+  combo?: number;
+  comboAt?: number;
 }
 
 export interface DeptState {
@@ -64,6 +67,10 @@ export interface RankStats {
   packsOpened: number;
   /** CV upgrades this rank (the field name predates CVs). */
   genUpgrades: number;
+  /** Insights collected this year (role levels, folders, attendance). */
+  insightsEarned: number;
+  /** Folders opened this year (KPI, shop and attendance folders). */
+  foldersOpened: number;
   events: number;
 }
 

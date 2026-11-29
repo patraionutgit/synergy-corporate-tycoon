@@ -37,7 +37,7 @@ function Tab({
       type="button"
       aria-label={label}
       aria-current={on ? 'page' : undefined}
-      onClick={() => setScreen(screen)}
+      onClick={() => setScreen(on ? 'office' : screen)}
       style={{
         position: 'relative',
         display: 'flex',

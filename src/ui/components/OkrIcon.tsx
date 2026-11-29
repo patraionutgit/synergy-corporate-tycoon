@@ -1,4 +1,5 @@
-import { CardsIcon, DEPT_ICONS, GEN_ICONS, Icon, VisIcon } from '../../assets/icons';
+import { CardsIcon, DEPT_ICONS, GEN_ICONS, Icon, InsightIcon, VisIcon } from '../../assets/icons';
+import { Folder } from './Folder';
 import { DEPARTMENTS } from '../../content/departments';
 import type { OkrGoal } from '../../content/okrs';
 
@@ -14,6 +15,10 @@ export function OkrIcon({ goal, size = 26 }: { goal: OkrGoal; size?: number }) {
     case 'earnVis':
     case 'visRate':
       return <VisIcon size={size} />;
+    case 'earnInsights':
+      return <InsightIcon size={size} />;
+    case 'openFolders':
+      return <Folder kind="normal" width={size * 1.3} />;
     default:
       return <CardsIcon size={size * 0.8} />;
   }

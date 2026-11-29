@@ -1,3 +1,4 @@
+import { CVS } from '../content/cvs';
 import { create } from 'zustand';
 import { BALANCE } from '../content/balance';
 import type { DeptId } from '../content/departments';
@@ -29,6 +30,7 @@ import {
   unlockTier,
   BUY_AMOUNTS,
   canWatchBoostAd,
+  cvUnlockYear,
   attendanceStatus,
   claimAttendance,
   localDay,
@@ -58,6 +60,7 @@ export type Modal =
   | { type: 'pack'; draws: CvDraw[] }
   | { type: 'shopFolder'; folder: ShopFolder }
   | { type: 'attendance' }
+  | { type: 'newCvs'; ids: string[]; year: number }
   | { type: 'attendanceReward'; claim: AttendanceClaim }
   | { type: 'kpi'; okrId: string }
   | { type: 'recruit' }
@@ -92,6 +95,7 @@ interface Store {
   setScreen(s: Screen): void;
   setDept(d: DeptId): void;
   cycleBuyAmount(): void;
+  setBuyAmount(a: BuyAmount): void;
   openModal(m: Modal | null): void;
 
   hire(dept: DeptId, tier: number): void;
@@ -175,6 +179,7 @@ export const useGameStore = create<Store>((set, get) => {
       set({ screen });
     },
     setDept: (dept) => set({ dept }),
+    setBuyAmount: (a) => set({ buyAmount: a }),
     cycleBuyAmount: () => {
       const next = BUY_AMOUNTS[(BUY_AMOUNTS.indexOf(get().buyAmount) + 1) % BUY_AMOUNTS.length];
       fx('tap');
@@ -289,7 +294,10 @@ export const useGameStore = create<Store>((set, get) => {
     acceptPromotion: () => {
       if (promote(g())) {
         fx('promote');
-        set({ modal: null, screen: 'office', dept: 'kitchen' });
+        // CVs that start dropping this year are shown right away.
+        const year = g().years;
+        const ids = CVS.filter((c) => cvUnlockYear(c.id) === year).map((c) => c.id);
+        set({ modal: ids.length ? { type: 'newCvs', ids, year } : null, screen: 'office', dept: 'kitchen' });
         void saveGame(g());
       }
       commit();

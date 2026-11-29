@@ -154,3 +154,13 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 - CV collections: CVs found per department (15 each) give that department a permanent production bonus: 5 found +5 %, 10 found +10 %, all 15 +25 %. Shown above each department in the CV directory's Found group. Tests switch the bonus off (tests/setup.ts) except its own test. KPIs were not regenerated for this.
 - Local notifications (@capacitor/local-notifications 6): scheduled when the app goes to the background and cleared when it comes back: free shop folder ready, Coffee Break ad possible again (below 10 h), Coffee Break over, and the attendance reminder at 9:00 (today if not clocked in yet, otherwise tomorrow). Permission is asked at start; a Settings toggle turns reminders off. "KPI almost done" was left out: progress while away depends on the offline simulation and would be guesswork.
 - Save version 11 (attendance + notifications setting).
+
+## Buy menu, tab re-tap, NEW CVs, tap combo, yearly quests, new-year CVs (2026-11-30)
+- Buy amount: the button opens a menu that slides out to its left with 1, 10, 100, 1%, 10%, MAX.
+- Tapping the tab you are already on goes back to the office.
+- A CV found for the first time has a "NEW!" tag on the reward summary.
+- The first 3 cards of each employee CV drop 3× more often within the employee odds (the odds shown per kind do not change).
+- Tap combo: taps on the same role less than 1 s apart add x0.2, up to x5; a pause over 1 s ends it. A role whose cycle is above 1 s gets its cycle divided by the combo (24 s → 4.8 s at x5); a role already at the 1 s cycle gets the combo as output.
+- Yearly quest: every year has one, rotating by year (year % 3): open folders (1 below year 20, 2 below 40, ... 5 from 80), upgrade CVs (2 below year 30, 3 below 50, 4 below 80, then 5), collect Insights (150 × folder Insight scale). It replaces the year's first generated CV-upgrade KPI (same id), or the third KPI in years without one, so KPI counts and ids stay the same. Extra generated CV-upgrade KPIs stay. Folders opened and Insights collected are counted per year (KPI, shop and attendance folders; role levels, folders, attendance).
+- After a promotion, the CVs that start dropping in the new year pop out one by one on a full-screen reveal.
+- KPIs were not regenerated for these changes.

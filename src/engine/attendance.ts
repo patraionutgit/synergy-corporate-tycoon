@@ -53,6 +53,8 @@ export function claimAttendance(state: GameState, now: number): AttendanceClaim 
     claim.cvs = r.kind === 'gold' ? drawGoldCvs(state, FOLDER_CVS.gold) : drawCvs(state, FOLDER_CVS.normal);
   }
   state.insights += claim.insights;
+  state.stats.insightsEarned = (state.stats.insightsEarned ?? 0) + claim.insights;
+  if (r.type === 'folder') state.stats.foldersOpened = (state.stats.foldersOpened ?? 0) + 1;
   state.stockOptions += claim.stockOptions;
   return claim;
 }

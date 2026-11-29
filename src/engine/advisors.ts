@@ -166,6 +166,8 @@ export function openShopFolder(state: GameState, now: number): ShopFolder | null
     folder.advisors.push(id);
   }
   state.insights += folder.insights;
+  state.stats.insightsEarned = (state.stats.insightsEarned ?? 0) + folder.insights;
+  state.stats.foldersOpened = (state.stats.foldersOpened ?? 0) + 1;
   return folder;
 }
 

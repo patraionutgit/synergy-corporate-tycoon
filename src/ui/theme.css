@@ -475,6 +475,58 @@ a:focus-visible {
   box-shadow: 0 5px 0 rgba(0, 0, 0, 0.45);
 }
 
+.buy-menu {
+  position: absolute;
+  right: calc(100% - 14px);
+  top: -4px;
+  z-index: 20;
+  display: flex;
+  width: max-content;
+  gap: 4px;
+  padding: 4px 20px 4px 6px;
+  background: var(--outline);
+  border-radius: 12px 0 0 12px;
+  transform-origin: right center;
+  animation: buy-menu-in 0.18s ease-out;
+}
+
+@keyframes buy-menu-in {
+  from { transform: scaleX(0.2); opacity: 0; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+.combo-tag {
+  font-size: 15px;
+  color: #fff;
+  background: linear-gradient(#FF8A3D, #E0402E);
+  border: 2px solid var(--outline);
+  border-radius: 8px;
+  padding: 0 5px;
+  pointer-events: none;
+  animation: combo-pop 0.25s ease-out;
+}
+
+@keyframes combo-pop {
+  0% { transform: scale(1.5) rotate(-10deg); }
+  100% { transform: scale(1) rotate(-6deg); }
+}
+
+.new-tag {
+  font-size: 14px;
+  background: var(--red, #E0402E);
+  border: 2px solid #fff;
+  border-radius: 6px;
+  padding: 1px 6px;
+  transform: rotate(-8deg);
+  pointer-events: none;
+  animation: new-tag 1.2s ease-in-out infinite;
+}
+
+@keyframes new-tag {
+  0%, 100% { transform: rotate(-8deg) scale(1); }
+  50% { transform: rotate(-8deg) scale(1.12); }
+}
+
 .reward-pop { animation: reward-pop 0.35s cubic-bezier(0.2, 1.5, 0.4, 1); }
 
 @keyframes reward-pop {

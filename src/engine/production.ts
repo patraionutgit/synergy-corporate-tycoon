@@ -38,16 +38,30 @@ export function isAutomated(state: GameState, dept: DeptId, tier: number): boole
   return !!cv && (cv.cards > 0 || cv.level > 1);
 }
 
-/** Effective cycle duration in seconds (tier is 0-based), including employee CV levels when `state` is given. */
+/** Tap combo multiplier of a role right now (1 when there is no combo). */
+export function comboMult(state: GameState, dept: DeptId, tier: number): number {
+  const g = state.depts[dept].gens[tier];
+  if (!g.combo || g.comboAt === undefined || state.time - g.comboAt > BALANCE.comboWindowMs) return 1;
+  return g.combo;
+}
+
+/**
+ * Effective cycle duration in seconds (tier is 0-based), including employee CV
+ * levels when `state` is given. A tap combo divides a slow cycle (24 s at x5
+ * is 4.8 s); a role already at the 1 s cycle gets the combo as output instead.
+ */
 export function cycleSec(dept: DeptId, tier: number, mods: Mods, state?: GameState): number {
   const base = BALANCE.cycleSec[tier] / mods.speed[dept];
-  return state ? cvCycle(state, dept, tier, base).sec : base;
+  if (!state) return base;
+  const sec = cvCycle(state, dept, tier, base).sec;
+  return sec > BALANCE.fastCycleSec ? sec / comboMult(state, dept, tier) : sec;
 }
 
 /** Units produced per owned unit per cycle (work units for tier 0, lower-tier units otherwise). */
 export function outputPerUnit(state: GameState, dept: DeptId, tier: number, mods: Mods): number {
   const mgr = Math.pow(2, (state.cvs[cvId(dept, MANAGER)]?.level ?? 1) - 1);
-  const amount = cvCycle(state, dept, tier, BALANCE.cycleSec[tier] / mods.speed[dept]).amount;
+  const cyc = cvCycle(state, dept, tier, BALANCE.cycleSec[tier] / mods.speed[dept]);
+  const amount = cyc.amount * (cyc.sec <= BALANCE.fastCycleSec ? comboMult(state, dept, tier) : 1);
   const boost = Math.pow(BALANCE.levelBoost, state.depts[dept].gens[tier].boosts ?? 0);
   return DEPARTMENTS[dept].tiers[tier].output * mods.prod[dept] * mgr * amount * productionAdvisorMult(state) * boost;
 }
@@ -128,6 +142,7 @@ export function collectInsights(state: GameState, dept: DeptId, tier: number): n
   const n = gen.pendingInsights ?? 0;
   if (n <= 0) return 0;
   state.insights += n;
+  state.stats.insightsEarned = (state.stats.insightsEarned ?? 0) + n;
   gen.pendingInsights = 0;
   return n;
 }
@@ -187,6 +202,9 @@ export function tapGenerator(state: GameState, dept: DeptId, tier: number, mods:
   } else {
     gen.progress = Math.min(gen.progress + BALANCE.tapSkipSec / cycleSec(dept, tier, mods, state), 1);
   }
+  // Combo: taps less than a second apart add x0.2, up to x5.
+  gen.combo = Math.min(BALANCE.comboMax, comboMult(state, dept, tier) + BALANCE.comboStep);
+  gen.comboAt = state.time;
   state.stats.taps[dept] += 1;
   state.life.taps += 1;
   return true;

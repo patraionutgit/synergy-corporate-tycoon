@@ -96,6 +96,10 @@ export function okrProgress(state: GameState, okr: OkrConfig): number {
       return s.packsOpened;
     case 'genUpgrades':
       return s.genUpgrades;
+    case 'earnInsights':
+      return s.insightsEarned ?? 0;
+    case 'openFolders':
+      return s.foldersOpened ?? 0;
     case 'events':
       return s.events;
   }
@@ -135,6 +139,8 @@ export function claimOkr(state: GameState, id: string, out?: GameEvent[]): OkrLe
   const [lo, hi] = FOLDER_INSIGHTS[folder];
   const insights = Math.round(nextInt(state.rng, lo, hi) * folderInsightScale(state.years));
   state.insights += insights;
+  state.stats.insightsEarned = (state.stats.insightsEarned ?? 0) + insights;
+  state.stats.foldersOpened = (state.stats.foldersOpened ?? 0) + 1;
   const letter: OkrLetter = { okrId: id, folder, insights, stockOptions: 0, cvs: folder === 'gold' ? drawGoldCvs(state, FOLDER_CVS.gold) : drawCvs(state, FOLDER_CVS.normal) };
   if (state.okrClaimed.length >= okrsRequired(state.years)) {
     state.reviewReady = true;

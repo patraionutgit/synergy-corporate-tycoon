@@ -1,5 +1,5 @@
 import type { DeptId } from './departments';
-import { kpiStep } from './folders';
+import { folderInsightScale, kpiStep } from './folders';
 import { KPI_ROWS } from './kpis.generated';
 
 /**
@@ -17,6 +17,8 @@ export type OkrGoal =
   | { type: 'visRate'; amount: number }
   | { type: 'openPacks'; count: number }
   | { type: 'genUpgrades'; count: number }
+  | { type: 'earnInsights'; amount: number }
+  | { type: 'openFolders'; count: number }
   | { type: 'events'; count: number };
 
 export interface OkrConfig {
@@ -59,10 +61,41 @@ function toGoal(r: Row): { goal: OkrGoal; titleKey: string } {
   }
 }
 
-/** KPIs per year (index = year − 1). Years past the last one reuse the last list. */
-export const OKRS: OkrConfig[][] = KPI_ROWS.map((rows, i) =>
-  rows.map((row, j) => ({ id: `y${i + 1}_${j}`, year: i + 1, ...toGoal(row) })),
-);
+/**
+ * The yearly quest: every year has one, rotating between collecting Insights,
+ * opening folders and upgrading CVs.
+ *  - Folders: 1 below year 20, 2 below 40, 3 below 60, 4 below 80, then 5.
+ *  - CV upgrades: 2 below year 30, 3 below 50, 4 below 80, then 5.
+ *  - Insights: 150, growing with years like folder Insights do.
+ */
+export function yearQuest(year: number): { goal: OkrGoal; titleKey: string } {
+  switch (year % 3) {
+    case 1: {
+      const count = Math.min(5, Math.floor(year / 20) + 1);
+      return { goal: { type: 'openFolders', count }, titleKey: count === 1 ? 'okr.openFoldersOne' : 'okr.openFolders' };
+    }
+    case 2: {
+      const count = year < 30 ? 2 : year < 50 ? 3 : year < 80 ? 4 : 5;
+      return { goal: { type: 'genUpgrades', count }, titleKey: 'okr.genUpgrades' };
+    }
+    default:
+      return { goal: { type: 'earnInsights', amount: niceRound(150 * folderInsightScale(year)) }, titleKey: 'okr.earnInsights' };
+  }
+}
+
+/**
+ * KPIs per year (index = year − 1). Years past the last one reuse the last list.
+ * The generated CV-upgrade KPI becomes the yearly quest (same id); in a year
+ * without one, the third KPI does.
+ */
+export const OKRS: OkrConfig[][] = KPI_ROWS.map((rows, i) => {
+  const year = i + 1;
+  const list: OkrConfig[] = rows.map((row, j) => ({ id: `y${year}_${j}`, year, ...toGoal(row) }));
+  const cv = rows.findIndex((r) => r[0] === 'cv');
+  const at = cv >= 0 ? cv : Math.min(2, list.length - 1);
+  list[at] = { ...list[at], ...yearQuest(year) };
+  return list;
+});
 
 export function yearKpis(years: number): OkrConfig[] {
   return OKRS[Math.max(0, Math.min(years, OKRS.length) - 1)];
@@ -85,6 +118,7 @@ export function okrTarget(goal: OkrGoal): number {
     case 'produce':
     case 'earnVis':
     case 'visRate':
+    case 'earnInsights':
       return goal.amount;
     default:
       return goal.count;

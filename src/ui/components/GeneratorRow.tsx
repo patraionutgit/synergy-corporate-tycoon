@@ -7,7 +7,7 @@ import { canUpgradeCv, cvCardsNeeded, cvState, hasCvCards } from '../../engine/c
 import { t } from '../../content/strings/i18n';
 import { D } from '../../engine/decimal';
 import { formatInt, formatNumber } from '../../engine/format';
-import { bulkPrevCost, bulkVisCost, buyCount, canUnlockTier, isTierOpened, isTierRankOpen, tierUnlockCost, isAutomated, ownedBarFill, cycleSec, isTierUnlocked, tierRatePerSec, perCyclePayout, type BuyAmount } from '../../engine/production';
+import { bulkPrevCost, bulkVisCost, buyCount, canUnlockTier, isTierOpened, isTierRankOpen, tierUnlockCost, isAutomated, ownedBarFill, cycleSec, isTierUnlocked, tierRatePerSec, perCyclePayout, comboMult, type BuyAmount } from '../../engine/production';
 import { usePress } from '../hooks';
 import { getMods, useGame, useGameStore } from '../../store/gameStore';
 import { genName, genShort } from '../helpers';
@@ -188,6 +188,7 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
   const tap = useGameStore((s) => s.tap);
   const canTap = useGame((s) => s.depts[dept].gens[tier].owned.gt(0));
   const idle = useGame((s) => s.depts[dept].gens[tier].owned.gt(0) && !isAutomated(s, dept, tier) && !s.depts[dept].gens[tier].running);
+  const combo = useGame((s) => Math.round(comboMult(s, dept, tier) * 10) / 10);
   const iconRef = useRef<HTMLButtonElement>(null);
   const onTap = () => {
     tap(dept, tier);
@@ -249,6 +250,11 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
             +{formatNumber(pending, notation)}
           </span>
         </button>
+        {combo > 1 && (
+          <span key={combo} className="ol ol-sm combo-tag" aria-live="polite" style={{ position: 'absolute', top: 30, left: -6, zIndex: 3 }}>
+            {t('office.combo', { n: combo.toFixed(1) })}
+          </span>
+        )}
         {idle && (
           <span className="ol ol-sm bounce" aria-hidden="true" style={{ position: 'absolute', top: 18, right: -4, zIndex: 3, background: 'var(--green)', border: '2px solid var(--outline)', borderRadius: 6, fontSize: 12, padding: '0 4px' }}>
             {t('office.tap')}
