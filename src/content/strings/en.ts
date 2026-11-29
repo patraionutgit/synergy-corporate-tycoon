@@ -637,10 +637,10 @@ export const en = {
   boost: {
     title: 'COFFEE BREAK!',
     body: 'Watch a short ad to double all production for 4 hours.',
-    watch: 'WATCH AD · x2 FOR 4H',
+    watch: 'WATCH AD · x2 FOR {time}',
     active: 'Coffee Break active: {time} left',
-    max: 'You can stack up to 12 hours of Coffee Break.',
-    full: 'Coffee Break is stacked to the 12 h maximum. Next ad in {time}.',
+    max: 'Coffee Break stacks up to 12 hours.',
+    full: 'Next ad when less than 10 h are left (in {time}).',
     adFailed: 'The ad did not load. Have a free coffee break anyway.',
   },
   /** One résumé-style joke per CV, shown in the CV window. */

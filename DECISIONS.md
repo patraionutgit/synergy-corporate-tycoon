@@ -147,4 +147,4 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 
 ## Coffee Break cap (2026-11-30)
 
-- Coffee Break ads (x2 for 4 h each) stack to at most 12 h. With more than 8 h left the button is grey and says when the next ad fits, so players have to come back regularly.
+- Coffee Break ads (x2 for 4 h each) stack to at most 12 h. An ad can be watched once less than 10 h are left and tops up to 12 h (8:03 left adds 3:57); the button shows what it adds. Above 10 h it is grey and says when the next ad is possible.

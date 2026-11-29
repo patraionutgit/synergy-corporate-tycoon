@@ -78,6 +78,8 @@ export const BALANCE = {
   boostDurationSec: 4 * 3600,
   /** Most Coffee Break time you can stack with ads, so players come back regularly. */
   boostMaxSec: 12 * 3600,
+  /** Another ad can be watched once less than this is left; it tops up to boostMaxSec. */
+  boostAdBelowSec: 10 * 3600,
 
   /** Random events: one every 3–5 minutes of active play. */
   eventMinGapSec: 180,

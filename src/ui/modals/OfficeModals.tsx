@@ -1,19 +1,28 @@
+import { BALANCE } from '../../content/balance';
 import { DEPT_IDS } from '../../content/departments';
 import { GEN_ICONS, Icon } from '../../assets/icons';
 import { t } from '../../content/strings/i18n';
 import { formatDuration, formatNumber } from '../../engine/format';
 import type { OfflineReport } from '../../engine/offline';
 import { EVENT_BY_ID } from '../../engine/events';
-import { boostAdWaitMs, canWatchBoostAd } from '../../engine/modifiers';
+import { boostAdGainMs, boostAdWaitMs, canWatchBoostAd } from '../../engine/modifiers';
 import { useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, Modal, OutlinedText, SpeechBubble } from '../components/basics';
 import { resName } from '../helpers';
+
+/** "4H", "3H 57M", "45M". */
+function hoursMinutes(ms: number): string {
+  const m = Math.floor(ms / 60000);
+  const h = Math.floor(m / 60);
+  return h && m % 60 ? `${h}H ${m % 60}M` : h ? `${h}H` : `${m}M`;
+}
 
 export function BoostModal() {
   const left = useGame((s) => (s.time < s.boostUntil ? s.boostUntil - s.time : 0));
   const coffeeBreak = useGameStore((s) => s.coffeeBreak);
   const canWatch = useGame((s) => canWatchBoostAd(s));
   const wait = useGame((s) => boostAdWaitMs(s));
+  const gain = useGame((s) => Math.floor(boostAdGainMs(s) / 60000) * 60000);
   const close = useGameStore((s) => () => s.openModal(null));
   return (
     <Modal title={t('boost.title')} onClose={close} headBg="var(--green)">
@@ -23,7 +32,7 @@ export function BoostModal() {
       </div>
       {left > 0 && <div style={{ font: '800 14px var(--font-body)', color: 'var(--gold)' }}>{t('boost.active', { time: formatDuration(left) })}</div>}
       <ChunkyButton tone={canWatch ? 'green' : 'grey'} disabled={!canWatch} onClick={() => void coffeeBreak()} style={{ width: '100%' }}>
-        {t('boost.watch')}
+        {t('boost.watch', { time: hoursMinutes(canWatch ? gain : BALANCE.boostDurationSec * 1000) })}
       </ChunkyButton>
       <div style={{ font: '800 13px/1.35 var(--font-body)', color: 'var(--text-soft)', textAlign: 'center' }}>
         {canWatch ? t('boost.max') : t('boost.full', { time: formatDuration(wait) })}

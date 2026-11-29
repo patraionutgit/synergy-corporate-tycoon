@@ -29,6 +29,7 @@ import {
   unlockTier,
   BUY_AMOUNTS,
   canWatchBoostAd,
+  boostAdGainMs,
   type GameEvent,
   type GameState,
   type Mods,
@@ -313,7 +314,7 @@ export const useGameStore = create<Store>((set, get) => {
       if (res === 'failed') get().toast(t('boost.adFailed'));
       if (res !== 'skipped') {
         const s = g();
-        s.boostUntil = Math.min(Math.max(s.boostUntil, s.time) + BALANCE.boostDurationSec * 1000, s.time + BALANCE.boostMaxSec * 1000);
+        s.boostUntil = Math.max(s.boostUntil, s.time) + boostAdGainMs(s);
         fx('promote');
       }
       set({ modal: null });

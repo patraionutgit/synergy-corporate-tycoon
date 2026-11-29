@@ -23,14 +23,20 @@ export interface Mods {
 /** Coworker card bonuses are switched off until they get a new role. */
 export const COWORKERS_ENABLED = false;
 
-/** Another Coffee Break ad fits only while it stays within the 12 h maximum. */
+/** Another Coffee Break ad can be watched once less than 10 h are left. */
 export function canWatchBoostAd(state: GameState): boolean {
-  return Math.max(0, state.boostUntil - state.time) + BALANCE.boostDurationSec * 1000 <= BALANCE.boostMaxSec * 1000;
+  return Math.max(0, state.boostUntil - state.time) < BALANCE.boostAdBelowSec * 1000;
 }
 
-/** Time until another Coffee Break ad fits (0 = now). */
+/** Time until another Coffee Break ad can be watched (0 = now). */
 export function boostAdWaitMs(state: GameState): number {
-  return Math.max(0, state.boostUntil - state.time + BALANCE.boostDurationSec * 1000 - BALANCE.boostMaxSec * 1000);
+  return Math.max(0, state.boostUntil - state.time - BALANCE.boostAdBelowSec * 1000);
+}
+
+/** Coffee Break an ad adds now: 4 h, or less so the total stays at 12 h (8:03 left adds 3:57). */
+export function boostAdGainMs(state: GameState): number {
+  const left = Math.max(0, state.boostUntil - state.time);
+  return Math.max(0, Math.min(BALANCE.boostDurationSec * 1000, BALANCE.boostMaxSec * 1000 - left));
 }
 
 export function cardScale(level: number): number {
