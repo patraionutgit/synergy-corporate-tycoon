@@ -52,12 +52,12 @@ function DeptTab({ dept }: { dept: DeptId }) {
     >
       {on ? (
         <>
-          <Icon spec={DEPT_ICONS[dept]} size={32} />
-          <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', minWidth: 0, lineHeight: 1 }}>
-            <span className="ol ol-sm" style={{ fontSize: 11, color: 'var(--gold)', whiteSpace: 'nowrap' }}>{t(`dept.${dept}.tab`)}</span>
-            <span className="ol" style={{ fontSize: 22, whiteSpace: 'nowrap', overflow: 'hidden' }}>
-              {unlocked ? amount : t('office.locked')}
-            </span>
+          <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
+            <Icon spec={DEPT_ICONS[dept]} size={28} />
+            <span className="ol ol-sm" style={{ fontSize: 9, color: 'var(--gold)', whiteSpace: 'nowrap' }}>{t(`dept.${dept}.tab`)}</span>
+          </span>
+          <span className="ol" style={{ fontSize: 22, whiteSpace: 'nowrap', overflow: 'hidden' }}>
+            {unlocked ? amount : t('office.locked')}
           </span>
         </>
       ) : (

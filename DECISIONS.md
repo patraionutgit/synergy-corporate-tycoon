@@ -167,5 +167,5 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 
 ## 1.0.3: VIS cost per role, department tab names, combo x3 (2026-11-30)
 - Hiring costs VIS by role and department (hireVisCost = role place + department place): Kitchen Intern 1, Coordinator 2, ...; Emails Junior 2, Senior 3, ...; Controlling starts at 3, Strategy at 4, Meetings at 5. It never grows with buying. This makes Vision matter more and slows hiring; KPIs were not regenerated.
-- Department tabs show their name (COFFEE, EMAILS, CONTROLLING, STRATEGY, MEETINGS): under the icon, or above the amount on the open tab.
+- Department tabs show their name (COFFEE, EMAILS, CONTROLLING, STRATEGY, MEETINGS), always under the icon (1.0.4: also on the open tab).
 - Tap combo capped at x3.
