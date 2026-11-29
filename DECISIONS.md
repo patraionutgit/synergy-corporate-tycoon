@@ -144,3 +144,7 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 - The department bar and the KPI tiles stay at their old size (`zoom: 1.25` inside the 80 % UI).
 - The VIS pill has a yellow bar that fills every second behind the numbers; the numbers are white so they stay readable.
 - Reward summary: CV cards are as tall as the Insights tile; the "xN" count sits in the top-right corner, not across the face.
+
+## Coffee Break cap (2026-11-30)
+
+- Coffee Break ads (x2 for 4 h each) stack to at most 12 h. With more than 8 h left the button is grey and says when the next ad fits, so players have to come back regularly.

@@ -28,6 +28,7 @@ import {
   collectInsights,
   unlockTier,
   BUY_AMOUNTS,
+  canWatchBoostAd,
   type GameEvent,
   type GameState,
   type Mods,
@@ -307,11 +308,12 @@ export const useGameStore = create<Store>((set, get) => {
       commit();
     },
     coffeeBreak: async () => {
+      if (!canWatchBoostAd(g())) return;
       const res = await adService.showRewarded('coffeeBreak');
       if (res === 'failed') get().toast(t('boost.adFailed'));
       if (res !== 'skipped') {
         const s = g();
-        s.boostUntil = Math.max(s.boostUntil, s.time) + BALANCE.boostDurationSec * 1000;
+        s.boostUntil = Math.min(Math.max(s.boostUntil, s.time) + BALANCE.boostDurationSec * 1000, s.time + BALANCE.boostMaxSec * 1000);
         fx('promote');
       }
       set({ modal: null });

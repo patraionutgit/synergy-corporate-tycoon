@@ -4,6 +4,7 @@ import { t } from '../../content/strings/i18n';
 import { formatDuration, formatNumber } from '../../engine/format';
 import type { OfflineReport } from '../../engine/offline';
 import { EVENT_BY_ID } from '../../engine/events';
+import { boostAdWaitMs, canWatchBoostAd } from '../../engine/modifiers';
 import { useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, Modal, OutlinedText, SpeechBubble } from '../components/basics';
 import { resName } from '../helpers';
@@ -11,6 +12,8 @@ import { resName } from '../helpers';
 export function BoostModal() {
   const left = useGame((s) => (s.time < s.boostUntil ? s.boostUntil - s.time : 0));
   const coffeeBreak = useGameStore((s) => s.coffeeBreak);
+  const canWatch = useGame((s) => canWatchBoostAd(s));
+  const wait = useGame((s) => boostAdWaitMs(s));
   const close = useGameStore((s) => () => s.openModal(null));
   return (
     <Modal title={t('boost.title')} onClose={close} headBg="var(--green)">
@@ -19,9 +22,12 @@ export function BoostModal() {
         <div style={{ font: '800 15px/1.35 var(--font-body)' }}>{t('boost.body')}</div>
       </div>
       {left > 0 && <div style={{ font: '800 14px var(--font-body)', color: 'var(--gold)' }}>{t('boost.active', { time: formatDuration(left) })}</div>}
-      <ChunkyButton tone="green" onClick={() => void coffeeBreak()} style={{ width: '100%' }}>
+      <ChunkyButton tone={canWatch ? 'green' : 'grey'} disabled={!canWatch} onClick={() => void coffeeBreak()} style={{ width: '100%' }}>
         {t('boost.watch')}
       </ChunkyButton>
+      <div style={{ font: '800 13px/1.35 var(--font-body)', color: 'var(--text-soft)', textAlign: 'center' }}>
+        {canWatch ? t('boost.max') : t('boost.full', { time: formatDuration(wait) })}
+      </div>
     </Modal>
   );
 }

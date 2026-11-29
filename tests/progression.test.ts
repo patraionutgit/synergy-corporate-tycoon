@@ -484,3 +484,16 @@ describe('filled bars, manager costs, new departments', () => {
     for (const d of ['kitchen', 'comms', 'controlling', 'strategy', 'meetings'] as const) expect(s.depts[d].gens[0].owned.toNumber()).toBe(1);
   });
 });
+
+describe('coffee break cap', () => {
+  it('ads stack Coffee Break up to 12 hours, then wait', async () => {
+    const { canWatchBoostAd, boostAdWaitMs } = await import('../src/engine/modifiers');
+    const s = newGame(1, 0);
+    expect(canWatchBoostAd(s)).toBe(true);
+    s.boostUntil = s.time + 8 * 3600_000;
+    expect(canWatchBoostAd(s)).toBe(true);
+    s.boostUntil = s.time + 9 * 3600_000;
+    expect(canWatchBoostAd(s)).toBe(false);
+    expect(boostAdWaitMs(s)).toBe(3600_000);
+  });
+});
