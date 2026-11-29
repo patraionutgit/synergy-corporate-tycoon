@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { InsightIcon, StockIcon } from '../../assets/icons';
 import { t } from '../../content/strings/i18n';
 import { cvCardsNeeded, cvState, type CvDraw } from '../../engine/cvs';
@@ -45,14 +45,29 @@ function ResourceTile({ icon, value, bg, inner }: { icon: ReactNode; value: stri
   );
 }
 
+/** Frame, name line and progress bar around a CV portrait, so the whole card is as tall as a resource tile. */
+const CV_TILE_CHROME = 66;
+
 function CvTile({ id, count, onOpen }: { id: string; count: number; onOpen: (id: string) => void }) {
   const level = useGame((s) => cvState(s, id).level);
   const cards = useGame((s) => cvState(s, id).cards);
+  // Same size as the Insights tile: that one is width / 0.82 tall.
+  const ref = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState(100);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => setHeight(Math.max(60, Math.round(el.clientWidth / 0.82 - CV_TILE_CHROME)));
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   return (
-    <div style={{ position: 'relative', paddingTop: 10 }}>
-      <CvCard id={id} level={level} cards={cards} need={cvCardsNeeded(level)} height={86} onClick={() => onOpen(id)} />
-      <span className="ol" style={{ position: 'absolute', left: 0, right: 0, top: '24%', textAlign: 'center', fontSize: 26, pointerEvents: 'none' }}>
-        <span style={{ background: 'rgba(27,29,34,0.55)', borderRadius: 8, padding: '0 6px' }}>x{count}</span>
+    <div ref={ref} style={{ position: 'relative' }}>
+      <CvCard id={id} level={level} cards={cards} need={cvCardsNeeded(level)} height={height} onClick={() => onOpen(id)} />
+      <span className="ol ol-sm" style={{ position: 'absolute', right: -6, top: -10, zIndex: 4, fontSize: 16, background: 'var(--outline)', border: '2px solid #fff', borderRadius: 999, padding: '1px 7px', pointerEvents: 'none' }}>
+        x{count}
       </span>
     </div>
   );
@@ -146,11 +161,11 @@ export function RewardScreen({
     if (phase === 'summary' && instant && shown < items.length) setShown(items.length);
   }, [phase, instant, shown, items.length]);
   const done = phase === 'summary' && shown >= items.length;
-  // Once everything is shown, the screen can't be left for 2 s (no skipping the reveal by accident).
+  // Once everything is shown, the screen can't be left for 1 s (no skipping the reveal by accident).
   const [canLeave, setCanLeave] = useState(false);
   useEffect(() => {
     if (!done) return;
-    const id = setTimeout(() => setCanLeave(true), 2000);
+    const id = setTimeout(() => setCanLeave(true), 1000);
     return () => clearTimeout(id);
   }, [done]);
   // Tapping a CV in the summary opens its CV window on top (upgrade right there), closing it returns here.
