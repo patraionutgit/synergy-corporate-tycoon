@@ -139,7 +139,7 @@ function OkrTile({ index }: { index: number }) {
         onClick={() => claim(okr.id)}
         aria-label={t(folder === 'gold' ? 'okr.folderGold' : 'okr.folderNormal')}
         style={{
-          background: folder === 'gold' ? '#3A4A6E' : 'var(--slate)',
+          background: 'var(--green)',
           border: `3px solid ${folder === 'gold' ? 'var(--gold)' : 'var(--outline)'}`,
           borderRadius: 8,
           display: 'flex',

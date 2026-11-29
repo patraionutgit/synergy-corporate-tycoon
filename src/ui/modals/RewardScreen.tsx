@@ -146,6 +146,13 @@ export function RewardScreen({
     if (phase === 'summary' && instant && shown < items.length) setShown(items.length);
   }, [phase, instant, shown, items.length]);
   const done = phase === 'summary' && shown >= items.length;
+  // Once everything is shown, the screen can't be left for 2 s (no skipping the reveal by accident).
+  const [canLeave, setCanLeave] = useState(false);
+  useEffect(() => {
+    if (!done) return;
+    const id = setTimeout(() => setCanLeave(true), 2000);
+    return () => clearTimeout(id);
+  }, [done]);
   // Tapping a CV in the summary opens its CV window on top (upgrade right there), closing it returns here.
   const [viewing, setViewing] = useState<string | null>(null);
 
@@ -209,7 +216,7 @@ export function RewardScreen({
           </ChunkyButton>
         )}
         {phase === 'summary' && (
-          <ChunkyButton onClick={done ? onClose : () => setShown(items.length)} size={22} style={{ width: '100%', minHeight: 60, opacity: done ? 1 : 0.6 }}>
+          <ChunkyButton onClick={done ? (canLeave ? onClose : undefined) : () => setShown(items.length)} size={22} style={{ width: '100%', minHeight: 60, opacity: canLeave ? 1 : 0.6 }}>
             {t('letter.continue')}
           </ChunkyButton>
         )}

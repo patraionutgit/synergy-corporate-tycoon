@@ -44,13 +44,13 @@ function headhuntForKpi(s: GameState): void {
   for (const c of droppableCvs(s)) {
     const cv = cvState(s, c.id);
     const need = cvCardsNeeded(cv.level);
-    const cost = cvUpgradeInsights(cv.level);
+    const cost = cvUpgradeInsights(cv.level, c.id);
     if (need === null || cost === null) continue;
     const missing = Math.max(0, need - cv.cards);
     if (!best || missing < best.missing) best = { id: c.id, missing };
   }
   if (!best) return;
-  for (let i = 0; i < best.missing && s.insights >= headhuntCost(best.id) + (cvUpgradeInsights(cvState(s, best.id).level) ?? 0); i++) headhunt(s, best.id);
+  for (let i = 0; i < best.missing && s.insights >= headhuntCost(best.id) + (cvUpgradeInsights(cvState(s, best.id).level, best.id) ?? 0); i++) headhunt(s, best.id);
 }
 
 /**

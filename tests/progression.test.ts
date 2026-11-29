@@ -457,3 +457,30 @@ describe('planned KPI folders', () => {
     expect(ids.filter((id) => kpiFolder(s, id) === 'gold').length).toBe(1);
   });
 });
+
+describe('filled bars, manager costs, new departments', () => {
+  it('each filled owned bar makes that role produce x1.1, paid as whole units rounded up', async () => {
+    const { perCyclePayout, notePeaks } = await import('../src/engine/production');
+    const { computeMods } = await import('../src/engine/modifiers');
+    const { D } = await import('../src/engine');
+    const s = newGame(1, 0);
+    s.depts.kitchen.gens[0].owned = D(84);
+    s.depts.kitchen.gens[0].peakExp = 1;
+    const mods = computeMods(s);
+    const before = perCyclePayout(s, 'kitchen', 0, mods).toNumber();
+    s.depts.kitchen.gens[0].owned = D(840);
+    notePeaks(s);
+    expect(s.depts.kitchen.gens[0].boosts).toBe(1);
+    s.depts.kitchen.gens[0].owned = D(84);
+    expect(perCyclePayout(s, 'kitchen', 0, mods).toNumber()).toBe(Math.ceil(before * 1.1));
+  });
+  it('manager CVs cost 100, 500, 1000, 2500, 6000 Insights to upgrade', async () => {
+    const { cvUpgradeInsights } = await import('../src/engine/cvs');
+    expect([1, 2, 3, 4, 5].map((l) => cvUpgradeInsights(l, 'kitchen:mgr'))).toEqual([100, 500, 1000, 2500, 6000]);
+    expect(cvUpgradeInsights(1, 'kitchen:0')).toBe(50);
+  });
+  it('every department starts with its first role hired', () => {
+    const s = newGame(1, 0);
+    for (const d of ['kitchen', 'comms', 'controlling', 'strategy', 'meetings'] as const) expect(s.depts[d].gens[0].owned.toNumber()).toBe(1);
+  });
+});

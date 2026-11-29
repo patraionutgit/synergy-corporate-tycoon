@@ -16,6 +16,8 @@ export interface GenState {
   peakExp?: number;
   /** Insights earned by reaching new powers of ten, waiting to be collected with a tap. */
   pendingInsights?: number;
+  /** Times the owned bar filled up this year: each one makes this role produce ×1.1 (payouts rounded up). */
+  boosts?: number;
 }
 
 export interface DeptState {

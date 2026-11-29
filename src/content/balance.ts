@@ -49,7 +49,10 @@ export const BALANCE = {
 
   /** Starting kit after every reset (promotion or job-hop). */
   startVis: 20,
-  startOwned: { kitchen: 1, comms: 1 } as Record<string, number>,
+  /** Every department starts with its first role hired, so a newly opened one works right away. */
+  startOwned: { kitchen: 1, comms: 1, controlling: 1, strategy: 1, meetings: 1 } as Record<string, number>,
+  /** Each time a role's owned bar fills (a new power of ten), that role produces this much more. */
+  levelBoost: 1.1,
 
   /** VIS per second you always get (before Vision upgrades and the rank multiplier). */
   visBasePerSec: 1,
@@ -68,7 +71,7 @@ export const BALANCE = {
 
   /** Offline / vacation. */
   offlineCapHours: 8,
-  offlineMinSec: 60,
+  offlineMinSec: 300,
 
   /** Coffee Break boost (rewarded ad later). */
   boostMult: 2,

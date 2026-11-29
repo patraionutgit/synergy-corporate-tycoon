@@ -62,6 +62,8 @@ export const CV_LEVEL_NEED = [2, 4, 10, 25, 50, 100, 250, 500, 1000, 2000];
 /** Insights every upgrade also costs (index 0 = level 1 → 2), so CVs are not upgraded the moment cards arrive. */
 export const CV_UPGRADE_INSIGHTS = [50, 100, 200, 500, 800, 1000, 2000, 4000, 8000, 20000];
 export const CV_MAX_LEVEL = CV_LEVEL_NEED.length + 1;
+/** Managers (blue CVs) cost more Insights per upgrade: 100, 500, 1000, 2500, 6000, then about ×2.5 a level. */
+export const MANAGER_UPGRADE_INSIGHTS = [100, 500, 1000, 2500, 6000, 15000, 35000, 80000, 200000, 500000];
 
 /**
  * Drop weights per card in letters and packs. Kinds with nothing to find yet

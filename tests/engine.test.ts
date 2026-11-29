@@ -190,10 +190,10 @@ describe('hiring and costs', () => {
     expect(cvMult(s, 'kitchen', 0)).toBe(4);
     expect(cvMult(s, 'kitchen', 3)).toBe(2);
     expect(cvMult(s, 'comms', 0)).toBe(1);
-    // Level 2 Intern: 1 s cycles (was 1.2 s) with 1.67 coffee each; ×2 manager: 3.33 per second = 4× the base rate.
+    // Level 2 Intern: 1 s cycles (was 1.2 s) with 1.67 coffee each; ×2 manager: 3.33 per cycle, paid rounded up as 4.
     expect(cycleSec('kitchen', 0, computeMods(s), s)).toBe(1);
     stepProduction(s, computeMods(s), 6);
-    expect(s.depts.kitchen.resource.toNumber()).toBeCloseTo(20, 6);
+    expect(s.depts.kitchen.resource.toNumber()).toBe(24);
   });
 
   it('employee CV levels halve the cycle down to 1 s, then grow the amount', () => {

@@ -7,7 +7,8 @@ import { canUpgradeCv, cvCardsNeeded, cvState, hasCvCards } from '../../engine/c
 import { t } from '../../content/strings/i18n';
 import { D } from '../../engine/decimal';
 import { formatInt, formatNumber } from '../../engine/format';
-import { bulkPrevCost, bulkVisCost, buyCount, canUnlockTier, isTierOpened, isTierRankOpen, tierUnlockCost, isAutomated, ownedBarFill, cycleSec, isTierUnlocked, tierRatePerSec, type BuyAmount } from '../../engine/production';
+import { bulkPrevCost, bulkVisCost, buyCount, canUnlockTier, isTierOpened, isTierRankOpen, tierUnlockCost, isAutomated, ownedBarFill, cycleSec, isTierUnlocked, tierRatePerSec, perCyclePayout, type BuyAmount } from '../../engine/production';
+import { usePress } from '../hooks';
 import { getMods, useGame, useGameStore } from '../../store/gameStore';
 import { genName, genShort } from '../helpers';
 import type { GameState } from '../../engine/types';
@@ -64,13 +65,14 @@ function rateLabel(s: GameState, dept: DeptId, tier: number): string {
   const cyc = cycleSec(dept, tier, mods, s);
   if (!isAutomated(s, dept, tier)) {
     // Manual: what one tapped cycle makes.
-    if (!s.depts[dept].gens[tier].running) return t('office.tapToStart', { n: formatNumber(perSec.mul(cyc), s.settings.notation), unit });
-    return t('office.perCycleUnit', { n: formatNumber(perSec.mul(cyc), s.settings.notation), unit, s: +cyc.toFixed(1) });
+    const one = perCyclePayout(s, dept, tier, mods);
+    if (!s.depts[dept].gens[tier].running) return t('office.tapToStart', { n: formatNumber(one, s.settings.notation), unit });
+    return t('office.perCycleUnit', { n: formatNumber(one, s.settings.notation), unit, s: +cyc.toFixed(1) });
   }
   if (cyc <= BALANCE.fastCycleSec) {
     return t('office.perSecUnit', { n: formatNumber(perSec, s.settings.notation), unit });
   }
-  const perCycle = perSec.mul(cyc);
+  const perCycle = perCyclePayout(s, dept, tier, mods);
   return t('office.perCycleUnit', { n: formatNumber(perCycle, s.settings.notation), unit, s: +cyc.toFixed(1) });
 }
 
@@ -209,12 +211,21 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
     }
   };
 
+  // Hold the hire button to keep hiring the chosen amount every 0.4 s.
+  const hirePress = usePress(() => {
+    if (toUnlock ? !canUnlock : !canHire) flashCost();
+    if (toUnlock) unlock(dept, tier);
+    else onHire();
+  }, 400);
+  const tapPress = usePress(onTap);
+  const collectPress = usePress(() => collect(dept, tier));
+
   return (
     <div style={{ position: 'relative', display: 'flex', alignItems: 'center', opacity: locked && !canUnlock ? 0.75 : 1 }}>
       <div style={{ width: 96, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative', zIndex: 1 }}>
         <button
           type="button"
-          onClick={() => collect(dept, tier)}
+          {...collectPress}
           disabled={pending <= 0}
           className={pending > 0 ? 'bounce' : undefined}
           aria-label={t('office.collectInsights', { n: pending })}
@@ -247,7 +258,7 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
           ref={iconRef}
           type="button"
           className={idle ? 'tap-me' : undefined}
-          onClick={onTap}
+          {...tapPress}
           aria-label={t('office.tapAria', { name: genShort(dept, tier) })}
           style={{
             padding: 0,
@@ -316,11 +327,7 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
             type="button"
             className={`chunky ol ${(toUnlock ? canUnlock : canHire) ? 'green' : 'grey'}${toUnlock && canUnlock ? ' glow' : ''}`}
             style={{ flexGrow: 1, fontSize: hireText.length > 18 ? 15 : 17, minWidth: 0 }}
-            onClick={() => {
-              if (toUnlock ? !canUnlock : !canHire) flashCost();
-              if (toUnlock) unlock(dept, tier);
-              else onHire();
-            }}
+            {...hirePress}
             aria-disabled={!canHire || undefined}
           >
             {toUnlock ? t('office.unlockTier', { name: genShort(dept, tier) }) : hireText}

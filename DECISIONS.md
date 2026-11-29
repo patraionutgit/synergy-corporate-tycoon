@@ -130,3 +130,14 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 - That slows Advisors a lot, so KPIs were regenerated (STRETCH stays 1.3): about 117 days to year 100, approved by the user.
 - The department tab badge now shows only the Insights waiting to be collected (+N), hidden when there are none.
 - A CV that can't drop yet says "Can be found in N years", counted from the current year.
+
+## Feedback round: controls, folders, managers, x1.1 boosts, 80 % UI (2026-11-30)
+- Hire button: holding it hires the chosen amount again every 0.4 s. Buttons on the office rows act on touch-down (`usePress`), so several fingers can press different rows, or tap and hire, at the same time.
+- "Welcome back" only after 5 minutes away (`offlineMinSec` 300).
+- A met KPI tile is green.
+- Manager (blue) CV upgrades cost 100, 500, 1000, 2500, 6000 Insights. The user listed 5 values; levels beyond that continue at about ×2.5 (15k, 35k, 80k, 200k, 500k). Ask the user if those should change.
+- Every department starts with its first role hired, so a new department works the moment it opens.
+- After a folder's contents are all shown, CONTINUE is greyed for 2 s. The Android back button no longer closes folder or pack reveals.
+- Manager feedback on the yearly review: 50 strengths and 49 areas to grow, picked by year, so the pair is different every year.
+- Each time a role's owned bar fills (new power of ten, the moment it pays Insights), that role produces ×1.1 more this year (`gen.boosts`). Every payout is rounded up to whole units (84 × 1.1 pays 93). KPIs were NOT regenerated for this, as the user asked; they will rebalance once the game is finished. Offline progress keeps the rates you left with; boosts earned while away apply when you come back.
+- The whole UI is drawn at 80 % (`zoom: 0.8` on #root; main.tsx stretches the root back to full height on WebViews that shrink it).

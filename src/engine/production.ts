@@ -48,7 +48,13 @@ export function cycleSec(dept: DeptId, tier: number, mods: Mods, state?: GameSta
 export function outputPerUnit(state: GameState, dept: DeptId, tier: number, mods: Mods): number {
   const mgr = Math.pow(2, (state.cvs[cvId(dept, MANAGER)]?.level ?? 1) - 1);
   const amount = cvCycle(state, dept, tier, BALANCE.cycleSec[tier] / mods.speed[dept]).amount;
-  return DEPARTMENTS[dept].tiers[tier].output * mods.prod[dept] * mgr * amount * productionAdvisorMult(state);
+  const boost = Math.pow(BALANCE.levelBoost, state.depts[dept].gens[tier].boosts ?? 0);
+  return DEPARTMENTS[dept].tiers[tier].output * mods.prod[dept] * mgr * amount * productionAdvisorMult(state) * boost;
+}
+
+/** What one cycle of a tier pays, as a whole number (rounded up: 84 × 1.1 pays 93). */
+export function perCyclePayout(state: GameState, dept: DeptId, tier: number, mods: Mods): Decimal {
+  return state.depts[dept].gens[tier].owned.mul(outputPerUnit(state, dept, tier, mods)).ceil();
 }
 
 /** Total units per second produced by a tier at the current owned count. */
@@ -96,6 +102,7 @@ export function notePeaks(state: GameState, out?: GameEvent[]): void {
       if (levels <= 0) return;
       const insights = levels * levelInsights(dept, tier);
       gen.pendingInsights = (gen.pendingInsights ?? 0) + insights;
+      gen.boosts = (gen.boosts ?? 0) + levels;
       out?.push({ type: 'levelUp', dept, tier, count: exp, insights });
     });
   });
@@ -155,7 +162,7 @@ export function stepProduction(state: GameState, mods: Mods, dt: number, out?: G
       if (!auto) gen.running = false;
       // Luck: a chance that this payout is doubled.
       const lucky = nextFloat(state.rng) < deptLuck(state, dept);
-      const amount = gen.owned.mul(outputPerUnit(state, dept, tier, mods) * cycles * (lucky ? 2 : 1));
+      const amount = perCyclePayout(state, dept, tier, mods).mul(cycles * (lucky ? 2 : 1));
       if (tier === 0) {
         addWork(state, dept, amount);
         out?.push({ type: 'payout', dept, units: amount, lucky });

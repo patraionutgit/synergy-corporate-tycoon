@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { BALANCE } from '../../content/balance';
 import { DEPARTMENTS, DEPT_IDS } from '../../content/departments';
 import { RANKS } from '../../content/ranks';
-import { t } from '../../content/strings/i18n';
+import { t, tList } from '../../content/strings/i18n';
 import { formatDuration } from '../../engine/format';
 import { canJobHop, isTopRank, jobHopEndorsements, rankForYear } from '../../engine/rank';
 import { useGame, useGameStore } from '../../store/gameStore';
@@ -32,7 +32,11 @@ export function ReviewModal() {
   const promoted = next > rank;
   const top = isTopRank(rank) && !promoted;
   const r = RANKS[next];
-  const fb = t(`feedback.${RANKS[rank].feedbackKey}`);
+  // Manager feedback: a different pair of lines every year.
+  const strengths = tList('feedback.strengths');
+  const grows = tList('feedback.grow');
+  const fbStrength = strengths[(years - 1) % strengths.length] ?? '';
+  const fbGrow = grows[(years - 1) % grows.length] ?? '';
   const newTiers = DEPT_IDS.flatMap((d) => DEPARTMENTS[d].tiers.map((tier, i) => ({ d, i, tier }))).filter((x) => x.tier.unlockYear === years + 1 && x.tier.unlockYear > 1);
   const post = promoted
     ? t('review.post', { time: formatDuration(minutes).toLowerCase(), rank: rankName(next) })
@@ -90,10 +94,10 @@ export function ReviewModal() {
       <div className="card-white" style={{ font: '700 14px/1.4 var(--font-body)' }}>
         <div style={{ fontWeight: 900, marginBottom: 2 }}>{t('review.feedback')}</div>
         <div>
-          <b>{t('review.strengths')}</b> {fb}
+          <b>{t('review.strengths')}</b> {fbStrength}
         </div>
         <div>
-          <b>{t('review.grow')}</b> {fb}
+          <b>{t('review.grow')}</b> {fbGrow}
         </div>
       </div>
       {(promoted || newTiers.length > 0) && (

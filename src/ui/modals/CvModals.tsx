@@ -47,7 +47,7 @@ export function CvModal({ id, onClose }: { id: string; onClose?: () => void }) {
   const close = onClose ?? closeModal;
   const hh = headhuntCost(id);
   const [burst, setBurst] = useState(0);
-  const upgradeCost = cvUpgradeInsights(level);
+  const upgradeCost = cvUpgradeInsights(level, id);
   const available = useGame((s) => isCvAvailable(s, id));
   const yearsUntil = useGame((s) => Math.max(1, cvUnlockYear(id) - s.years));
   return (

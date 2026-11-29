@@ -72,8 +72,9 @@ function useBackButton() {
     () =>
       onBackButton(() => {
         const st = useGameStore.getState();
-        // A pack being revealed must be collected explicitly.
-        if (st.modal && st.modal.type !== 'pack') {
+        // Folders and packs being revealed must be collected with their own button.
+        if (st.modal && (st.modal.type === 'pack' || st.modal.type === 'letter' || st.modal.type === 'shopFolder')) return true;
+        if (st.modal) {
           st.openModal(null);
           return true;
         }
