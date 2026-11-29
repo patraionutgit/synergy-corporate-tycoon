@@ -13,8 +13,11 @@ android {
         applicationId "com.yourstudio.synergy"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode((env['SYNERGY_VERSION_CODE'] ?: '1') as Integer)
-        versionName(env['SYNERGY_VERSION_NAME'] ?: '0.1.0')
+        // Version comes from package.json: 1.0.1 → versionName "1.0.1", versionCode 10001.
+        def pkgVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version as String
+        def vParts = pkgVersion.tokenize('.').collect { it as Integer }
+        versionCode((env['SYNERGY_VERSION_CODE'] ?: (vParts[0] * 10000 + vParts[1] * 100 + vParts[2]).toString()) as Integer)
+        versionName(env['SYNERGY_VERSION_NAME'] ?: pkgVersion)
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         androidResources {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

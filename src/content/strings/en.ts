@@ -778,6 +778,7 @@ export const en = {
   },
   shop: {
     title: 'COMPANY STORE',
+    version: 'Version {v}',
     advisors: 'ADVISORS',
     advisorsBody: 'Expensive consultants with real results. Buy cards with Stock Options (you get some every year); levels need 2, 4, 10, 20, 40 cards.',
     insightPacks: 'INSIGHT PACKS',

@@ -192,7 +192,7 @@ export function ShopScreen() {
         <div style={{ font: '800 12px var(--font-body)', color: 'var(--text-soft)', textAlign: 'center' }}>{t('shop.packsGrow')}</div>
 
         <OutlinedText size={20}>{t('shop.cosmetics')}</OutlinedText>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginBottom: 6 }}>
           {products
             .filter((p) => p.kind === 'cosmetic')
             .map((p) => (
@@ -205,6 +205,7 @@ export function ShopScreen() {
               </div>
             ))}
         </div>
+        <div style={{ font: '800 12px var(--font-body)', color: 'var(--text-soft)', textAlign: 'center', marginTop: 8 }}>{t('shop.version', { v: __APP_VERSION__ })}</div>
       </div>
     </div>
   );
