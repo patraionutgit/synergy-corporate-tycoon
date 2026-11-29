@@ -141,3 +141,5 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 - Manager feedback on the yearly review: 50 strengths and 49 areas to grow, picked by year, so the pair is different every year.
 - Each time a role's owned bar fills (new power of ten, the moment it pays Insights), that role produces ×1.1 more this year (`gen.boosts`). Every payout is rounded up to whole units (84 × 1.1 pays 93). KPIs were NOT regenerated for this, as the user asked; they will rebalance once the game is finished. Offline progress keeps the rates you left with; boosts earned while away apply when you come back.
 - The whole UI is drawn at 80 % (`zoom: 0.8` on #root; main.tsx stretches the root back to full height on WebViews that shrink it).
+- The department bar and the KPI tiles stay at their old size (`zoom: 1.25` inside the 80 % UI).
+- The VIS pill has a yellow bar that fills every second behind the numbers; the numbers are white so they stay readable.

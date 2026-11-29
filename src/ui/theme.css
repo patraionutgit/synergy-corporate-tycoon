@@ -195,6 +195,32 @@ a:focus-visible {
   min-width: 0;
 }
 
+.pill > * {
+  position: relative;
+}
+
+.pill > .pill-fill-wrap {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pill-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, rgba(246, 195, 67, 0.2), rgba(246, 195, 67, 0.65));
+  transform-origin: left center;
+  animation: pill-fill 1s linear infinite;
+}
+
+@keyframes pill-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
 .pill .ol {
   font-size: 15px;
   white-space: nowrap;

@@ -99,7 +99,10 @@ export function CurrencyPill({
   label,
   style,
   sub,
+  fill,
 }: {
+  /** A yellow bar that fills up every second behind the numbers (VIS income). */
+  fill?: boolean;
   icon: ReactNode;
   value: string;
   /** Small second line under the value (e.g. "+202K / SEC"). */
@@ -112,6 +115,11 @@ export function CurrencyPill({
 }) {
   return (
     <div className="pill" style={{ ...(sub ? { height: 42 } : null), ...style }} role="group" aria-label={`${label}: ${value}${sub ? `, ${sub}` : ''}`}>
+      {fill && (
+        <span className="pill-fill-wrap" aria-hidden="true">
+          <span className="pill-fill" />
+        </span>
+      )}
       {icon}
       {sub ? (
         <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1, minWidth: 0 }}>

@@ -81,7 +81,7 @@ export function TopBar() {
       </button>
       <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr 0.85fr', gap: 6, marginTop: 4, alignItems: 'center' }}>
-          <CurrencyPill icon={<VisIcon />} value={vis} sub={t('office.visPerSec', { n: visRate })} color="var(--gold)" plusColor="var(--green)" onPlus={() => openModal({ type: 'boost' })} label={t('currency.vis')} />
+          <CurrencyPill fill icon={<VisIcon />} value={vis} sub={t('office.visPerSec', { n: visRate })} color="#fff" plusColor="var(--green)" onPlus={() => openModal({ type: 'boost' })} label={t('currency.vis')} />
           <CurrencyPill icon={<InsightIcon />} value={insights} color="var(--insight)" plusColor="var(--blue)" onPlus={() => setScreen('okrs')} label={t('currency.insights')} />
           <CurrencyPill icon={<StockIcon />} value={so} color="var(--stock)" plusColor="var(--gold)" onPlus={() => setScreen('shop')} label={t('currency.stockOptions')} />
         </div>
@@ -202,7 +202,7 @@ export function OkrStrip() {
   const openModal = useGameStore((s) => s.openModal);
   if (reviewReady) {
     return (
-      <div style={{ padding: '8px 10px', background: 'var(--strip)', borderBottom: '4px solid var(--topbar-dark)' }}>
+      <div style={{ padding: '8px 10px', background: 'var(--strip)', borderBottom: '4px solid var(--topbar-dark)', zoom: 1.25 }}>
         <button type="button" className="chunky gold ol glow" style={{ width: '100%', fontSize: 18, minHeight: 56 }} onClick={() => openModal({ type: 'review' })}>
           {t('okr.openReview')}
         </button>
@@ -218,6 +218,7 @@ export function OkrStrip() {
         padding: '8px 10px',
         background: 'var(--strip)',
         borderBottom: '4px solid var(--topbar-dark)',
+        zoom: 1.25, // full size inside the 80 % UI
       }}
     >
       <OkrTile index={0} />

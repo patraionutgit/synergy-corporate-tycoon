@@ -67,7 +67,7 @@ function DeptTab({ dept }: { dept: DeptId }) {
 
 function DeptBar() {
   return (
-    <div style={{ display: 'flex', background: 'var(--panel-hi)', borderBottom: '4px solid var(--panel-border)' }}>
+    <div style={{ display: 'flex', background: 'var(--panel-hi)', borderBottom: '4px solid var(--panel-border)', zoom: 1.25 }}>
       {DEPT_IDS.map((d) => (
         <DeptTab key={d} dept={d} />
       ))}
