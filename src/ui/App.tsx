@@ -9,6 +9,7 @@ import { EventScreen, SettingsScreen } from './screens/Misc';
 import { ShopScreen } from './screens/Shop';
 import { ShopFolderModal } from './modals/CvModals';
 import { KpiModal } from './modals/KpiModal';
+import { AttendanceModal, AttendanceRewardModal } from './modals/AttendanceModal';
 import { CoworkersScreen } from './screens/Coworkers';
 import { CvModal, HeadhuntModal, PackModal, RecruitModal } from './modals/CvModals';
 import { VisionScreen } from './screens/Vision';
@@ -34,6 +35,10 @@ function Modals() {
       return <PackModal draws={modal.draws} />;
     case 'kpi':
       return <KpiModal okrId={modal.okrId} />;
+    case 'attendance':
+      return <AttendanceModal />;
+    case 'attendanceReward':
+      return <AttendanceRewardModal claim={modal.claim} />;
     case 'shopFolder':
       return <ShopFolderModal folder={modal.folder} />;
     case 'headhunt':
@@ -73,7 +78,7 @@ function useBackButton() {
       onBackButton(() => {
         const st = useGameStore.getState();
         // Folders and packs being revealed must be collected with their own button.
-        if (st.modal && (st.modal.type === 'pack' || st.modal.type === 'letter' || st.modal.type === 'shopFolder')) return true;
+        if (st.modal && (st.modal.type === 'pack' || st.modal.type === 'letter' || st.modal.type === 'shopFolder' || st.modal.type === 'attendanceReward')) return true;
         if (st.modal) {
           st.openModal(null);
           return true;

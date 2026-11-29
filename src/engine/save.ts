@@ -117,6 +117,8 @@ export const MIGRATIONS: Record<number, (raw: any) => any> = {
   },
   // v9 → v10: Advisors and free shop folders (the old daily gift is gone).
   9: (raw) => ({ ...raw, version: 10, advisors: {}, shop: { ready: 1, since: Date.now(), opened: 0 } }),
+  // v10 → v11: perfect attendance streak and the notifications setting.
+  10: (raw) => ({ ...raw, version: 11, attendance: { streak: 0, lastDay: 0 }, settings: { ...raw.settings, notifications: true } }),
 };
 
 export function migrate(raw: any): any {

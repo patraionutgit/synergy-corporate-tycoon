@@ -198,7 +198,7 @@ export function RewardScreen({
           <div className="ol" style={{ fontSize: 30, textAlign: 'center', marginBottom: 4, marginTop: 'auto' }}>
             {t('letter.summary')}
           </div>
-          <div style={{ font: '800 13px var(--font-body)', color: 'var(--text-soft)', textAlign: 'center', marginBottom: 14, visibility: done ? 'visible' : 'hidden' }}>
+          <div style={{ font: '800 13px var(--font-body)', color: 'var(--text-soft)', textAlign: 'center', marginBottom: 14, visibility: done && items.some((it) => it.kind === 'cv') ? 'visible' : 'hidden' }}>
             {t('letter.tapCv')}
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 12, rowGap: 16, marginBottom: 'auto' }}>

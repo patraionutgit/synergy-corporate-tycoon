@@ -7,6 +7,7 @@ import { canJobHop } from '../../engine/rank';
 import { exportBackup, parseBackup } from '../../services/backup';
 import type { GameState } from '../../engine/types';
 import { useGame, useGameStore } from '../../store/gameStore';
+import { askNotificationPermission } from '../../services/notifications';
 import { ChunkyButton, Modal, OutlinedText } from '../components/basics';
 import { liveEventStartsIn } from '../components/TabBar';
 import { useNow } from '../hooks';
@@ -82,6 +83,7 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
 export function SettingsScreen() {
   const sound = useGame((s) => s.settings.sound);
   const haptics = useGame((s) => s.settings.haptics);
+  const notifications = useGame((s) => s.settings.notifications);
   const notation = useGame((s) => s.settings.notation);
   const reduced = useGame((s) => s.settings.reducedMotion);
   const morale = useGame((s) => Math.round(s.morale));
@@ -146,6 +148,14 @@ export function SettingsScreen() {
         </div>
         <Toggle label={t('settings.sound')} on={sound} onChange={(v) => update({ sound: v })} />
         <Toggle label={t('settings.haptics')} on={haptics} onChange={(v) => update({ haptics: v })} />
+        <Toggle
+          label={t('settings.notifications')}
+          on={notifications}
+          onChange={(v) => {
+            update({ notifications: v });
+            if (v) void askNotificationPermission();
+          }}
+        />
         <Toggle label={t('settings.reducedMotion')} on={reduced} onChange={(v) => update({ reducedMotion: v })} />
         <div className="card-white" style={{ padding: '8px 10px' }}>
           <div style={{ font: '900 15px var(--font-body)', marginBottom: 6 }}>{t('settings.notation')}</div>

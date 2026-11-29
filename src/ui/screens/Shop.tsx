@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { CloverIcon, GEN_ICONS, Icon, InsightIcon, StockIcon, VisIcon } from '../../assets/icons';
 import { ADVISOR_IDS, ADVISOR_LUCK, ADVISOR_MAX_LEVEL, INSIGHT_PACKS, SHOP_FOLDER_CAP, advisorMult, insightPackAmount, type AdvisorId } from '../../content/advisors';
 import { t } from '../../content/strings/i18n';
+import { attendanceStatus } from '../../engine/attendance';
 import { advisorCardCost, advisorCardsNeeded, advisorState, canUpgradeAdvisor, nextShopFolderKind, shopFolderStatus } from '../../engine/advisors';
 import { formatDuration, formatNumber } from '../../engine/format';
 import { purchaseService, type Product } from '../../services/monetization';
@@ -88,6 +89,30 @@ function AdvisorRow({ id }: { id: AdvisorId }) {
   );
 }
 
+function AttendanceRow() {
+  const now = useNow(1000);
+  const status = useGame((s) => JSON.stringify(attendanceStatus(s, now)));
+  const openModal = useGameStore((s) => s.openModal);
+  const st = JSON.parse(status) as ReturnType<typeof attendanceStatus>;
+  return (
+    <button type="button" className="panel" onClick={() => openModal({ type: 'attendance' })} style={{ padding: 12, display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', width: '100%' }}>
+      <span className={st.canClaim ? 'bounce' : ''} style={{ width: 52, height: 52, flexShrink: 0, borderRadius: 10, border: '3px solid var(--outline)', background: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'var(--outline)' }}>
+        <span style={{ font: '900 10px var(--font-body)', background: 'var(--red, #E0402E)', color: '#fff', alignSelf: 'stretch', textAlign: 'center' }}>{t('attendance.dayShort')}</span>
+        <span style={{ font: '900 22px var(--font-body)' }}>{st.day}</span>
+      </span>
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <OutlinedText size={18}>{t('attendance.title')}</OutlinedText>
+        <span style={{ font: '800 13px var(--font-body)', color: 'var(--text-soft)' }}>
+          {st.canClaim ? t('attendance.ready', { n: st.day }) : t('attendance.comeBack')}
+        </span>
+      </span>
+      <span className={`chunky ol ${st.canClaim ? 'green glow' : 'grey'}`} style={{ fontSize: 15, padding: '6px 12px' }}>
+        {st.canClaim ? t('attendance.claimShort') : '✓'}
+      </span>
+    </button>
+  );
+}
+
 function FreeFolder() {
   const now = useNow(1000);
   const status = useGame((s) => JSON.stringify(shopFolderStatus(s, now)));
@@ -142,6 +167,7 @@ export function ShopScreen() {
             <StockIcon /> <span className="ol" style={{ color: 'var(--stock)' }}>{so}</span>
           </span>
         </div>
+        <AttendanceRow />
         <FreeFolder />
 
         <OutlinedText size={20}>{t('shop.advisors')}</OutlinedText>

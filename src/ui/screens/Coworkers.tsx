@@ -3,12 +3,13 @@ import { CardsIcon, CloseIcon, InsightIcon, StockIcon } from '../../assets/icons
 import { CVS, type CvKind } from '../../content/cvs';
 import { DEPT_IDS, type DeptId } from '../../content/departments';
 import { t } from '../../content/strings/i18n';
-import { cvCardsNeeded, cvState, cvUnlockYear, isCvAvailable, upgradableCvCount } from '../../engine/cvs';
+import { collectionBonus, collectionFound, collectionSize, nextCollectionStep } from '../../engine/collections';
+import { cvCardsNeeded, cvState, cvUnlockYear, isCvAvailable, isCvFound, upgradableCvCount } from '../../engine/cvs';
 import { formatNumber } from '../../engine/format';
 import { useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, CurrencyPill, OutlinedText } from '../components/basics';
 import { CvCard } from '../components/CvCard';
-import { cvName, deptName } from '../helpers';
+import { cvName, deptName, resName } from '../helpers';
 
 function CvSlot({ id }: { id: string }) {
   const level = useGame((s) => cvState(s, id).level);
@@ -44,11 +45,33 @@ function NotFoundSlot({ id }: { id: string }) {
   );
 }
 
-/** Found = you have had at least one card of it (or levelled it); the rest is still to find. */
-const isFound = (s: { cvs: Record<string, { level: number; cards: number }> }, id: string) => {
-  const cv = s.cvs[id];
-  return !!cv && (cv.cards > 0 || cv.level > 1);
-};
+const isFound = isCvFound;
+
+/** A department's CV collection: progress and the permanent production bonus it gives. */
+function CollectionBar({ dept }: { dept: DeptId }) {
+  const found = useGame((s) => collectionFound(s, dept));
+  const bonus = useGame((s) => collectionBonus(s, dept));
+  const next = useGame((s) => JSON.stringify(nextCollectionStep(s, dept)));
+  const total = collectionSize(dept);
+  const step = JSON.parse(next) as { found: number; bonus: number } | null;
+  const target = step?.found ?? total;
+  return (
+    <div className="card-white" style={{ marginBottom: 16, padding: '6px 10px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', font: '900 12px var(--font-body)', color: 'var(--outline)' }}>
+        <span>{t('collection.progress', { found, total })}</span>
+        <span style={{ color: bonus > 0 ? '#3E9B2F' : 'var(--text-soft)' }}>
+          {bonus > 0 ? t('collection.bonus', { pct: Math.round(bonus * 100), res: resName(dept) }) : ''}
+        </span>
+      </div>
+      <div style={{ height: 12, borderRadius: 999, border: '2px solid var(--outline)', background: '#D7DCE4', overflow: 'hidden' }}>
+        <div style={{ height: '100%', width: `${Math.min(100, (found / target) * 100)}%`, background: step ? 'var(--blue)' : 'var(--green)' }} />
+      </div>
+      <div style={{ font: '800 11px var(--font-body)', color: 'var(--text-soft)' }}>
+        {step ? t('collection.next', { need: step.found, pct: Math.round(step.bonus * 100) }) : t('collection.complete')}
+      </div>
+    </div>
+  );
+}
 
 function DeptSection({ dept, filter, found }: { dept: DeptId; filter: CvKind | 'all'; found: boolean }) {
   const ids = useGame((s) => CVS.filter((c) => c.dept === dept && isFound(s, c.id) === found).map((c) => c.id).join(','));
@@ -58,9 +81,10 @@ function DeptSection({ dept, filter, found }: { dept: DeptId; filter: CvKind | '
   if (!list.length) return null;
   return (
     <section style={{ padding: '6px 12px 4px' }}>
-      <OutlinedText size={16} style={{ display: 'block', marginBottom: 14, opacity: found ? 1 : 0.8 }}>
+      <OutlinedText size={16} style={{ display: 'block', marginBottom: found ? 6 : 14, opacity: found ? 1 : 0.8 }}>
         {deptName(dept).toUpperCase()}
       </OutlinedText>
+      {found && <CollectionBar dept={dept} />}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', columnGap: 10, rowGap: 18 }}>
         {list.map((c) => (found ? <CvSlot key={c.id} id={c.id} /> : <NotFoundSlot key={c.id} id={c.id} />))}
       </div>

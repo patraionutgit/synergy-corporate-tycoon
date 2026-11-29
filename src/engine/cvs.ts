@@ -105,6 +105,12 @@ export function cvCardsNeeded(level: number): number | null {
 }
 
 /** Insights the next upgrade costs, or null at max level. */
+/** Found = you have had at least one card of it (or levelled it). */
+export function isCvFound(state: { cvs: Record<string, { level: number; cards: number }> }, id: string): boolean {
+  const cv = state.cvs[id];
+  return !!cv && (cv.cards > 0 || cv.level > 1);
+}
+
 export function cvUpgradeInsights(level: number, id?: string): number | null {
   if (level >= CV_MAX_LEVEL) return null;
   return (id && CV_BY_ID[id]?.kind === 'manager' ? MANAGER_UPGRADE_INSIGHTS : CV_UPGRADE_INSIGHTS)[level - 1];

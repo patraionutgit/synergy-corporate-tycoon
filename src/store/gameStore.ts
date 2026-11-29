@@ -29,6 +29,10 @@ import {
   unlockTier,
   BUY_AMOUNTS,
   canWatchBoostAd,
+  attendanceStatus,
+  claimAttendance,
+  localDay,
+  type AttendanceClaim,
   boostAdGainMs,
   type GameEvent,
   type GameState,
@@ -40,6 +44,7 @@ import {
 import { formatNumber } from '../engine/format';
 import { t } from '../content/strings/i18n';
 import { hapticLight, onAppStateChange, setupStatusBar } from '../services/platform';
+import { askNotificationPermission, clearReminders, scheduleReminders } from '../services/notifications';
 import { loadGame, saveGame, wipeSave } from '../services/persistence';
 import { playSfx } from '../services/sound';
 import { adService } from '../services/monetization';
@@ -52,6 +57,8 @@ export type Modal =
   | { type: 'welcome'; report: OfflineReport }
   | { type: 'pack'; draws: CvDraw[] }
   | { type: 'shopFolder'; folder: ShopFolder }
+  | { type: 'attendance' }
+  | { type: 'attendanceReward'; claim: AttendanceClaim }
   | { type: 'kpi'; okrId: string }
   | { type: 'recruit' }
   | { type: 'headhunt' }
@@ -90,6 +97,7 @@ interface Store {
   hire(dept: DeptId, tier: number): void;
   unlockTier(dept: DeptId, tier: number): void;
   openShopFolder(): void;
+  claimAttendance(): void;
   buyInsightPack(id: 'small' | 'big'): void;
   buyAdvisorCard(id: AdvisorId): void;
   upgradeAdvisor(id: AdvisorId): void;
@@ -176,6 +184,16 @@ export const useGameStore = create<Store>((set, get) => {
     closeModal: () => {
       set({ modal: null });
       showNextLetter();
+      maybePromptAttendance();
+    },
+    claimAttendance: () => {
+      const claim = claimAttendance(g(), Date.now());
+      if (claim) {
+        fx('pack');
+        set({ modal: { type: 'attendanceReward', claim } });
+        void saveGame(g());
+      } else fx('error');
+      commit();
     },
 
     collectInsights: (dept, tier) => {
@@ -429,6 +447,17 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 
+// The attendance window opens by itself once a day (when nothing else is on screen).
+let attendancePromptDay = 0;
+function maybePromptAttendance(): void {
+  const st = useGameStore.getState();
+  if (st.modal || !st.game) return;
+  const now = Date.now();
+  if (attendancePromptDay === localDay(now) || !attendanceStatus(st.game, now).canClaim) return;
+  attendancePromptDay = localDay(now);
+  st.openModal({ type: 'attendance' });
+}
+
 export function resumeFromBackground(): void {
   const store = useGameStore.getState();
   const s = store.game;
@@ -441,6 +470,7 @@ export function resumeFromBackground(): void {
   if (report && report.awaySec >= BALANCE.offlineMinSec && !store.modal) {
     store.openModal({ type: 'welcome', report });
   }
+  maybePromptAttendance();
   store.bump();
 }
 
@@ -457,12 +487,15 @@ export async function bootGame(): Promise<void> {
   lastSave = lastFrame;
   requestAnimationFrame(frame);
 
+  if (state.settings.notifications) void askNotificationPermission();
   onAppStateChange((active) => {
     const st = useGameStore.getState().game;
     if (!active) {
       void saveGame(st);
+      void scheduleReminders(st);
       running = false;
     } else if (!running) {
+      void clearReminders();
       resumeFromBackground();
       running = true;
       lastFrame = performance.now();

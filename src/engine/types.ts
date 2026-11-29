@@ -89,6 +89,7 @@ export interface Settings {
   haptics: boolean;
   notation: Notation;
   reducedMotion: boolean;
+  notifications: boolean;
 }
 
 export interface GameState {
@@ -120,6 +121,8 @@ export interface GameState {
   advisors: Partial<Record<'vision' | 'production' | 'luck', { level: number; cards: number; bought?: number }>>;
   /** Free shop folders: ready count, wall time the next one started counting, total opened (gold/red rhythm). */
   shop: { ready: number; since: number; opened: number };
+  /** Perfect attendance: days in a row the game was opened, and the local day last claimed. */
+  attendance: { streak: number; lastDay: number };
   /** Highest role ever unlocked per department (0-based), kept across years and job-hops. */
   discovered: Record<DeptId, number>;
   /** CV collection (kept across promotions and job-hops). */

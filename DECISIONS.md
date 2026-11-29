@@ -148,3 +148,9 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 ## Coffee Break cap (2026-11-30)
 
 - Coffee Break ads (x2 for 4 h each) stack to at most 12 h. An ad can be watched once less than 10 h are left and tops up to 12 h (8:03 left adds 3:57); the button shows what it adds. Above 10 h it is grey and says when the next ad is possible.
+
+## Perfect attendance, CV collections, reminders (2026-11-30)
+- Perfect attendance: one reward per local calendar day, for days in a row. The week is: 100 Insights, folder, 10 Stock Options, 250 Insights, folder, 20 Stock Options, GOLD folder (Insights grow with years like folders). Missing a day goes back to day 1. The window opens by itself once a day when nothing else is on screen (after the welcome back screen), and from a row at the top of the shop. The shop tab badge counts it and shows "CLOCK IN!".
+- CV collections: CVs found per department (15 each) give that department a permanent production bonus: 5 found +5 %, 10 found +10 %, all 15 +25 %. Shown above each department in the CV directory's Found group. Tests switch the bonus off (tests/setup.ts) except its own test. KPIs were not regenerated for this.
+- Local notifications (@capacitor/local-notifications 6): scheduled when the app goes to the background and cleared when it comes back: free shop folder ready, Coffee Break ad possible again (below 10 h), Coffee Break over, and the attendance reminder at 9:00 (today if not clocked in yet, otherwise tomorrow). Permission is asked at start; a Settings toggle turns reminders off. "KPI almost done" was left out: progress while away depends on the offline simulation and would be guesswork.
+- Save version 11 (attendance + notifications setting).

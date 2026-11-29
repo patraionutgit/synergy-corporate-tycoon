@@ -6,5 +6,5 @@ export default defineConfig({
   plugins: [react()],
   base: './',
   build: { outDir: 'dist', target: 'es2020' },
-  test: { environment: 'node', include: ['tests/**/*.test.ts'] },
+  test: { environment: 'node', include: ['tests/**/*.test.ts'], setupFiles: ['tests/setup.ts'] },
 });

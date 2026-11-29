@@ -2,6 +2,7 @@ import { BALANCE } from '../content/balance';
 import { COWORKER_BY_ID, type CardEffect } from '../content/coworkers';
 import { DEPT_IDS, type DeptId } from '../content/departments';
 import { perDept } from './state';
+import { collectionBonus } from './collections';
 import type { CardState, GameState } from './types';
 
 export interface Mods {
@@ -152,6 +153,9 @@ export function computeMods(state: GameState, opts: { coworkers?: boolean } = {}
       m.visGlobal *= b.visMult;
     }
   }
+
+  // CV collections: a permanent bonus per department.
+  for (const d of DEPT_IDS) m.prod[d] *= 1 + collectionBonus(state, d);
 
   const rm = yearMultiplier(state.years);
   for (const d of DEPT_IDS) m.vis[d] *= rm;

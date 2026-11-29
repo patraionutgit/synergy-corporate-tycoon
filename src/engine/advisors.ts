@@ -137,7 +137,7 @@ export interface ShopFolder {
   advisors: AdvisorId[];
 }
 
-function folderInsights(state: GameState, kind: 'normal' | 'gold'): number {
+export function folderInsights(state: GameState, kind: 'normal' | 'gold'): number {
   const [lo, hi] = FOLDER_INSIGHTS[kind];
   return Math.round(nextInt(state.rng, lo, hi) * folderInsightScale(state.years));
 }

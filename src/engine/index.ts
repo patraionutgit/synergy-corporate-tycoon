@@ -15,3 +15,5 @@ export * from './game';
 export * from './cvs';
 export * from './vision';
 export * from './advisors';
+export * from './attendance';
+export * from './collections';

@@ -8,6 +8,7 @@ import { formatDuration } from '../../engine/format';
 import { maxAffordable } from '../../engine/production';
 import { isDeptUnlocked } from '../../engine/state';
 import { shopFolderStatus } from '../../engine/advisors';
+import { attendanceStatus } from '../../engine/attendance';
 import { getMods, useGame, useGameStore, type Screen } from '../../store/gameStore';
 import { useNow } from '../hooks';
 
@@ -82,7 +83,9 @@ export function TabBar() {
   const cardsBadge = useGame((s) => s.packs + upgradableCvCount(s));
   const visionBadge = useGame((s) => DEPT_IDS.filter((d) => canUpgradeVision(s, d)).length);
   const createdWall = useGame((s) => s.createdWall);
-  const shopReady = useGame((s) => shopFolderStatus(s, now).ready);
+  const folderReady = useGame((s) => shopFolderStatus(s, now).ready);
+  const clockIn = useGame((s) => attendanceStatus(s, now).canClaim);
+  const shopReady = folderReady + (clockIn ? 1 : 0);
   const shopNext = useGame((s) => shopFolderStatus(s, now).nextIn);
   const eventIn = liveEventStartsIn(createdWall, now);
 
@@ -138,7 +141,7 @@ export function TabBar() {
         {shopReady > 0 ? numBadge(shopReady, 'var(--green)') : null}
         {shopReady > 0 && current !== 'shop' && (
           <span className="shop-notice bounce ol ol-sm" aria-hidden="true">
-            {t('tabs.freeFolder')}
+            {folderReady > 0 ? t('tabs.freeFolder') : t('tabs.clockIn')}
           </span>
         )}
         {timer(shopReady > 0 ? t('tabs.free') : formatDuration(shopNext), 'var(--gold)')}

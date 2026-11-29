@@ -43,7 +43,7 @@ export function BoostModal() {
 
 export function WelcomeModal({ report }: { report: OfflineReport }) {
   const notation = useGame((s) => s.settings.notation);
-  const close = useGameStore((s) => () => s.openModal(null));
+  const close = useGameStore((s) => s.closeModal);
   const emails = report.produced.comms;
   const fmt = (v: Parameters<typeof formatNumber>[0]) => formatNumber(v, notation);
   return (

@@ -498,3 +498,70 @@ describe('coffee break cap', () => {
     expect(boostAdWaitMs(s)).toBe(3600_000);
   });
 });
+
+describe('perfect attendance', () => {
+  it('pays one reward a day, counts days in a row, and resets after a missed day', async () => {
+    const { attendanceStatus, claimAttendance } = await import('../src/engine/attendance');
+    const s = newGame(1, 0);
+    const day = 86_400_000;
+    const t0 = new Date(2026, 10, 30, 12).getTime();
+    expect(attendanceStatus(s, t0)).toEqual({ day: 1, streak: 1, canClaim: true });
+    const ins = s.insights;
+    expect(claimAttendance(s, t0)?.insights).toBe(100);
+    expect(s.insights).toBe(ins + 100);
+    expect(claimAttendance(s, t0 + 3600_000)).toBeNull();
+    const d2 = claimAttendance(s, t0 + day)!;
+    expect(d2.day).toBe(2);
+    expect(d2.cvs.length).toBe(3);
+    const so = s.stockOptions;
+    expect(claimAttendance(s, t0 + 2 * day)?.stockOptions).toBe(10);
+    expect(s.stockOptions).toBe(so + 10);
+    for (let i = 3; i < 6; i++) claimAttendance(s, t0 + i * day);
+    const gold = claimAttendance(s, t0 + 6 * day)!;
+    expect(gold.day).toBe(7);
+    expect(gold.folder).toBe('gold');
+    expect(attendanceStatus(s, t0 + 7 * day).day).toBe(1);
+    expect(attendanceStatus(s, t0 + 7 * day).streak).toBe(8);
+    expect(attendanceStatus(s, t0 + 9 * day)).toEqual({ day: 1, streak: 1, canClaim: true });
+  });
+});
+
+describe('CV collections', () => {
+  it('finding CVs of a department raises its production: 5 → +5 %, 10 → +10 %, all 15 → +25 %', async () => {
+    const { COLLECTION_STEPS } = await import('../src/content/collections');
+    const { collectionBonus, collectionSize } = await import('../src/engine/collections');
+    const { computeMods } = await import('../src/engine/modifiers');
+    COLLECTION_STEPS.push({ found: 5, bonus: 0.05 }, { found: 10, bonus: 0.1 }, { found: 15, bonus: 0.25 });
+    try {
+      const s = newGame(1, 0);
+      expect(collectionSize('kitchen')).toBe(15);
+      const base = computeMods(s).prod.kitchen;
+      const ids = CVS.filter((c) => c.dept === 'kitchen').map((c) => c.id);
+      ids.slice(0, 5).forEach((id) => (s.cvs[id] = { level: 1, cards: 1 }));
+      expect(collectionBonus(s, 'kitchen')).toBe(0.05);
+      expect(computeMods(s).prod.kitchen).toBeCloseTo(base * 1.05);
+      expect(computeMods(s).prod.comms).toBeCloseTo(base);
+      ids.forEach((id) => (s.cvs[id] = { level: 2, cards: 0 }));
+      expect(collectionBonus(s, 'kitchen')).toBe(0.25);
+    } finally {
+      COLLECTION_STEPS.splice(0, COLLECTION_STEPS.length);
+    }
+  });
+});
+
+describe('reminders', () => {
+  it('plans the free folder, Coffee Break and attendance reminders', async () => {
+    const { reminderPlan } = await import('../src/services/notifications');
+    const s = newGame(1, 0);
+    const now = new Date(2026, 10, 30, 20).getTime();
+    s.shop = { ready: 0, since: now - 3600_000, opened: 0 };
+    s.boostUntil = s.time + 11 * 3600_000;
+    const plan = reminderPlan(s, now);
+    const at = (id: number) => plan.find((p) => p.id === id)?.at;
+    expect(at(1)).toBe(now + 2 * 3600_000);
+    expect(at(2)).toBe(now + 3600_000);
+    expect(at(3)).toBe(now + 11 * 3600_000);
+    expect(new Date(at(4)!).getHours()).toBe(9);
+    expect(at(4)! > now).toBe(true);
+  });
+});
