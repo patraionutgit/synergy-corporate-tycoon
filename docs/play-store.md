@@ -21,7 +21,7 @@ No violence, no gambling with real money, no user-generated content, no chat, no
 
 ## Store listing checklist
 
-- App name: SYNERGY! The Corporate Ladder
+- App name: Synergy: Corporate Tycoon
 - Short description (80 chars): e.g. "Climb from Intern to CEO. Present your work. Get promoted. Synergise."
 - Icon 512×512: `assets/play-store-icon-512.png`
 - Feature graphic 1024×500: still to make

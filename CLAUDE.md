@@ -1,4 +1,4 @@
-# SYNERGY! The Corporate Ladder — notes for Claude
+# Synergy: Corporate Tycoon — notes for Claude
 
 ## Versioning (required)
 - The game version lives in `package.json` (`version`). It is shown at the bottom of the shop and used as the Android versionName/versionCode.

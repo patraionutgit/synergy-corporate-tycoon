@@ -1,4 +1,4 @@
-# SYNERGY! The Corporate Ladder
+# Synergy: Corporate Tycoon
 
 An idle game about climbing from Intern to CEO at *MegaCorp Global Solutions Group*. Departments produce work (coffee, emails, reports, slides, meeting hours) and every piece of work earns **Visibility** automatically. Visibility hires more staff (each tier also costs units of the tier below) and completing OKRs gets you letters full of coworker CVs and, eventually, promoted.
 

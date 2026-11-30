@@ -5,7 +5,7 @@ export const APP_ID = 'com.yourstudio.synergy';
 
 const config: CapacitorConfig = {
   appId: APP_ID,
-  appName: 'SYNERGY! The Corporate Ladder',
+  appName: 'Synergy: Corporate Tycoon',
   webDir: 'dist',
   backgroundColor: '#22385C',
   android: {

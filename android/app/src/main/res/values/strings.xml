@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">SYNERGY! The Corporate Ladder</string>
-    <string name="title_activity_main">SYNERGY! The Corporate Ladder</string>
+    <string name="app_name">Synergy: Corporate Tycoon</string>
+    <string name="title_activity_main">Synergy: Corporate Tycoon</string>
     <string name="package_name">com.yourstudio.synergy</string>
     <string name="custom_url_scheme">com.yourstudio.synergy</string>
 </resources>

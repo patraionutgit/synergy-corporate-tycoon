@@ -5,7 +5,7 @@
 export const en = {
   app: {
     name: 'SYNERGY!',
-    fullName: 'SYNERGY! The Corporate Ladder',
+    fullName: 'Synergy: Corporate Tycoon',
     company: 'MegaCorp Global Solutions Group',
   },
   currency: {
@@ -877,7 +877,7 @@ export const en = {
     resetConfirm: 'Delete all progress? This cannot be undone.',
     resetYes: 'DELETE EVERYTHING',
     credits: 'Credits',
-    creditsBody: 'SYNERGY! The Corporate Ladder. A game about work, made with too much coffee. Fonts: Lilita One and Nunito (SIL Open Font License).',
+    creditsBody: 'Synergy: Corporate Tycoon. A game about work, made with too much coffee. Fonts: Lilita One and Nunito (SIL Open Font License).',
     privacy: 'Privacy policy',
     version: 'Version {v}',
     stats: 'Career stats',
