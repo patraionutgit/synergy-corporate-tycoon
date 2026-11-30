@@ -220,6 +220,7 @@ export const en = {
     unlocksAfterOne: 'Unlocks after 1 more KPI',
     allDone: 'All KPIs met. Your Annual Performance Review is ready.',
     openReview: 'OPEN PERFORMANCE REVIEW',
+    acceptPromotion: 'ACCEPT PROMOTION',
     // Templates. {n} is the formatted target.
     hireInterns: 'Hire {n} Interns',
     tapTimes: 'Hurry the team along {n} times',
@@ -283,7 +284,7 @@ export const en = {
       'Visibility arrives every second. Spend Coffee in the VISION tab to get more of it per second.',
       'Nobody works unless you tap them: tap the Intern to brew a round of coffee. The first CV of a job makes those people work on their own.',
       'Every hire costs 1 Visibility, whatever the job. Hire another Intern: more coffee, more visibility, more synergy!',
-      'Save Coffee to unlock Coordinators: they create Interns (hiring one costs 2 VIS and 10 Interns). Brew 5M Coffee to open Communications!',
+      'Save Coffee to unlock Coordinators: they create Interns (hiring one costs 2 VIS, 100 Coffee and 10 Interns). Brew 5M Coffee to open Communications!',
       'Your KPIs are up top. Each one you meet turns into a folder full of CVs and Insights: tap it to open it. Meet enough of them for your Annual Performance Review!',
       'That is all for onboarding! Remember: I am always here. Even when you would prefer otherwise.',
     ],

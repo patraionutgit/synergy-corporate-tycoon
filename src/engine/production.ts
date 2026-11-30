@@ -169,7 +169,11 @@ export function stepProduction(state: GameState, mods: Mods, dt: number, out?: G
       }
       const auto = isAutomated(state, dept, tier);
       if (!auto && !gen.running) continue; // waits for a tap
-      gen.progress += dt / cycleSec(dept, tier, mods, state);
+      const cyc = cycleSec(dept, tier, mods, state);
+      // Automated roles at the 1 s cycle (by CV levels, not a tap combo) pay a quarter cycle 4 times a second.
+      const fast = cvCycle(state, dept, tier, BALANCE.cycleSec[tier] / mods.speed[dept]).sec <= BALANCE.fastCycleSec;
+      const parts = auto && fast ? BALANCE.fastPayoutsPerSec : 1;
+      gen.progress += (dt * parts) / cyc;
       if (gen.progress < 1) continue;
       // Automated: every finished cycle pays. Manual: one cycle, then it stops until the next tap.
       const cycles = auto ? Math.floor(gen.progress) : 1;
@@ -177,7 +181,7 @@ export function stepProduction(state: GameState, mods: Mods, dt: number, out?: G
       if (!auto) gen.running = false;
       // Luck: a chance that this payout is doubled.
       const lucky = nextFloat(state.rng) < deptLuck(state, dept);
-      const amount = perCyclePayout(state, dept, tier, mods).mul(cycles * (lucky ? 2 : 1));
+      const amount = perCyclePayout(state, dept, tier, mods).mul((cycles / parts) * (lucky ? 2 : 1));
       if (tier === 0) {
         addWork(state, dept, amount);
         out?.push({ type: 'payout', dept, units: amount, lucky });
@@ -212,11 +216,23 @@ export function tapGenerator(state: GameState, dept: DeptId, tier: number, mods:
 
 // ── Hiring ────────────────────────────────────────────────────────────
 
+/** Department work stock (Coffee, Emails...) a unit of a role costs; higher roles cost much more. */
+export function hireResCost(tier: number): number {
+  return BALANCE.hireResBase * Math.pow(BALANCE.hireResGrowth, tier);
+}
+
+/** Work stock that the next `n` units of a role cost. */
+export function bulkResCost(n: Decimal, tier: number): Decimal {
+  return n.mul(hireResCost(tier));
+}
+
 export interface UnitCost {
   /** VIS price of the next unit (see hireVisCost: Intern 1, Coordinator 2...; Emails start at 2). */
   vis: Decimal;
   /** Units of the tier below consumed by the next unit (tier 2 and up). */
   prev: Decimal;
+  /** Department work stock (Coffee, Emails...) the next unit costs. */
+  res: Decimal;
 }
 
 const bought = (state: GameState, dept: DeptId, tier: number) => state.depts[dept].gens[tier].bought ?? 0;
@@ -243,7 +259,7 @@ export function hireVisCost(dept: DeptId, tier: number): number {
 export function unitCost(dept: DeptId, tier: number, mods: Mods, state?: GameState): UnitCost {
   const n = state ? bought(state, dept, tier) : 0;
   const prev = tier === 0 ? ZERO : D(BALANCE.costGrowth[tier]).pow(n).mul(prevBase(dept, tier, mods));
-  return { vis: D(hireVisCost(dept, tier)), prev };
+  return { vis: D(hireVisCost(dept, tier)), prev, res: D(hireResCost(tier)) };
 }
 
 /** Units of the tier below that the next `n` units cost (geometric series; 0 for tier 1). */
@@ -319,7 +335,9 @@ export function unlockTier(state: GameState, dept: DeptId, tier: number): boolea
 /** How many units can be bought right now (whole units), optionally with only a share of the budget. */
 export function maxAffordable(state: GameState, dept: DeptId, tier: number, mods: Mods, share = 1): Decimal {
   if (!isTierUnlocked(state, dept, tier)) return ZERO;
-  const byVis = state.vis.mul(share).div(hireVisCost(dept, tier)).floor();
+  const resCost = hireResCost(tier);
+  const byVisOnly = state.vis.mul(share).div(hireVisCost(dept, tier)).floor();
+  const byVis = resCost > 0 ? dmin(byVisOnly, state.depts[dept].resource.mul(share).div(resCost).floor()) : byVisOnly;
   if (tier === 0) return byVis.max(0);
   const first = unitCost(dept, tier, mods, state).prev;
   const money = state.depts[dept].gens[tier - 1].owned.mul(share);
@@ -354,6 +372,7 @@ export function buy(state: GameState, dept: DeptId, tier: number, amount: BuyAmo
   if (n.lte(0)) return ZERO;
   const gens = state.depts[dept].gens;
   state.vis = state.vis.sub(bulkVisCost(n, dept, tier)).max(0);
+  state.depts[dept].resource = state.depts[dept].resource.sub(bulkResCost(n, tier)).max(0);
   if (tier > 0) gens[tier - 1].owned = gens[tier - 1].owned.sub(bulkPrevCost(state, dept, tier, n, mods)).max(0);
   gens[tier].owned = gens[tier].owned.add(n);
   gens[tier].bought = (gens[tier].bought ?? 0) + n.toNumber();

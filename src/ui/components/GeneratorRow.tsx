@@ -7,7 +7,7 @@ import { canUpgradeCv, cvCardsNeeded, cvState, hasCvCards } from '../../engine/c
 import { t } from '../../content/strings/i18n';
 import { D } from '../../engine/decimal';
 import { formatInt, formatNumber } from '../../engine/format';
-import { bulkPrevCost, bulkVisCost, buyCount, canUnlockTier, isTierOpened, isTierRankOpen, tierUnlockCost, isAutomated, ownedBarFill, cycleSec, isTierUnlocked, tierRatePerSec, perCyclePayout, comboMult, type BuyAmount } from '../../engine/production';
+import { bulkPrevCost, bulkResCost, bulkVisCost, buyCount, canUnlockTier, isTierOpened, isTierRankOpen, tierUnlockCost, isAutomated, ownedBarFill, cycleSec, isTierUnlocked, tierRatePerSec, perCyclePayout, comboMult, type BuyAmount } from '../../engine/production';
 import { usePress } from '../hooks';
 import { getMods, useGame, useGameStore } from '../../store/gameStore';
 import { genName, genShort } from '../helpers';
@@ -128,6 +128,8 @@ function CostBubble({ dept, tier, unlocking }: { dept: DeptId; tier: number; unl
       const prev = bulkPrevCost(s, dept, tier, want, getMods());
       list.push({ k: 'prev', need: formatNumber(prev.ceil(), n), ok: s.depts[dept].gens[tier - 1].owned.gte(prev) });
     }
+    const res = bulkResCost(want, tier);
+    list.push({ k: 'res', need: formatNumber(res, n), ok: s.depts[dept].resource.gte(res) });
     list.push({ k: 'vis', need: formatNumber(vis, n), ok: s.vis.gte(vis) });
     return JSON.stringify(list);
   });

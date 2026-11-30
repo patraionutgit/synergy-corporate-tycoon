@@ -122,6 +122,10 @@ export interface GameState {
   folders: Record<string, 'normal' | 'gold'>;
   /** Set when every OKR of the rank is claimed. */
   reviewReady: boolean;
+  /** Quest KPIs (upgrades, Insights, folders) count from when they appear: the stat value at that moment. */
+  okrBase: Record<string, number>;
+  /** KPIs still open when the review became ready: they can be finished before promoting, no new ones come. */
+  reviewSlots: string[];
 
   depts: Record<DeptId, DeptState>;
   /** Advisor cards (bought with Stock Options), kept forever. */

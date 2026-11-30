@@ -24,6 +24,7 @@ export function TopBar() {
   const claimed = useGame((s) => okrCount(s).claimed);
   const total = useGame((s) => okrCount(s).required);
   const years = useGame((s) => s.years);
+  const reviewReady = useGame((s) => s.reviewReady);
   const lowMorale = useGame((s) => s.morale < 50);
   const setScreen = useGameStore((s) => s.setScreen);
   const openModal = useGameStore((s) => s.openModal);
@@ -110,10 +111,27 @@ export function TopBar() {
           >
             {years}
           </span>
-          <SegmentedBar done={claimed} total={total} label={t('review.progress', { done: claimed, total })} />
-          <span className="ol" style={{ fontSize: 14, color: 'var(--gold)' }}>
-            {claimed}/{total}
-          </span>
+          {reviewReady ? (
+            <span
+              role="button"
+              tabIndex={0}
+              className="chunky gold ol glow"
+              onClick={(e) => {
+                e.stopPropagation();
+                openModal({ type: 'review' });
+              }}
+              style={{ flex: 1, fontSize: 13, padding: '2px 8px', minHeight: 24, whiteSpace: 'nowrap' }}
+            >
+              {t('okr.acceptPromotion')}
+            </span>
+          ) : (
+            <>
+              <SegmentedBar done={claimed} total={total} label={t('review.progress', { done: claimed, total })} />
+              <span className="ol" style={{ fontSize: 14, color: 'var(--gold)' }}>
+                {claimed}/{total}
+              </span>
+            </>
+          )}
         </button>
       </div>
     </header>
@@ -199,8 +217,10 @@ function OkrTile({ index }: { index: number }) {
 
 export function OkrStrip() {
   const reviewReady = useGame((s) => s.reviewReady);
+  const openCount = useGame((s) => activeOkrs(s).length);
   const openModal = useGameStore((s) => s.openModal);
-  if (reviewReady) {
+  // Review ready: the KPIs still open can be finished; once none are left, the strip offers the review.
+  if (reviewReady && openCount === 0) {
     return (
       <div style={{ padding: '8px 10px', background: 'var(--strip)', borderBottom: '4px solid var(--topbar-dark)', zoom: 1.25 }}>
         <button type="button" className="chunky gold ol glow" style={{ width: '100%', fontSize: 18, minHeight: 56 }} onClick={() => openModal({ type: 'review' })}>

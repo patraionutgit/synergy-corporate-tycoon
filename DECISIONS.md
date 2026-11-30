@@ -169,3 +169,10 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 - Hiring costs VIS by role and department (hireVisCost = role place + department place): Kitchen Intern 1, Coordinator 2, ...; Emails Junior 2, Senior 3, ...; Controlling starts at 3, Strategy at 4, Meetings at 5. It never grows with buying. This makes Vision matter more and slows hiring; KPIs were not regenerated.
 - Department tabs show their name (COFFEE, EMAILS, CONTROLLING, STRATEGY, MEETINGS), always under the icon (1.0.4: also on the open tab).
 - Tap combo capped at x3.
+
+## 1.1.0: quests from when they appear, work-stock hiring cost, 4 payouts a second, accept promotion (2026-11-30)
+- Quest KPIs (CV upgrades, Insights, folders) count only from the moment they appear in the active slots (`okrBase` holds the stat then). Insights from the folder whose claim made the quest appear do not count. They can't be met while not yet active.
+- Hiring also costs the department's work stock: 2 × 50^tier per unit (Intern 2 Coffee, Coordinator 100, Program 5,000, Partnership 250K, ... the 12th role about 1e19), flat per unit. Tests switch it off in tests/setup.ts except its own test.
+- Automated roles at the 1 s cycle (by CV levels; a tap combo does not count) pay a quarter of their cycle 4 times a second.
+- Review: meeting the required KPIs no longer opens the review. The rank bar shows ACCEPT PROMOTION; the KPIs still open then (usually 2) stay to be finished and paid, but no new KPIs come until you promote (`reviewSlots`). When none are left, the KPI strip shows the review button too.
+- KPIs were not regenerated for these changes.

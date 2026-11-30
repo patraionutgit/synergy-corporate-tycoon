@@ -99,6 +99,13 @@ describe('objectives', () => {
       expect(claimOkr(s, o.id)).not.toBeNull();
     }
     expect(s.reviewReady).toBe(true);
+    // The two KPIs still open stay to be finished; no new ones come in.
+    const left = activeOkrs(s);
+    expect(left).toHaveLength(2);
+    for (const o of left) {
+      s.okrDone.push(o.id);
+      expect(claimOkr(s, o.id)).not.toBeNull();
+    }
     expect(activeOkrs(s)).toHaveLength(0);
   });
 
@@ -618,13 +625,56 @@ describe('CV drops', () => {
 });
 
 describe('yearly quests', () => {
-  it('count folders opened and Insights collected this year', async () => {
-    const { okrProgress } = await import('../src/engine/okrs');
+  it('count folders opened and Insights collected from the moment the quest appears', async () => {
+    const { okrProgress, checkOkrs, activeOkrs: active } = await import('../src/engine/okrs');
     const { openShopFolder } = await import('../src/engine/advisors');
     const s = newGame(1, 0);
-    s.shop.ready = 1;
+    s.shop.ready = 2;
+    openShopFolder(s, Date.now()); // before any quest is on screen
+    const quest = { id: 'x', year: 1, titleKey: '', goal: { type: 'openFolders' as const, count: 1 } };
+    expect(okrProgress(s, quest)).toBe(0);
+    s.okrBase.x = s.stats.foldersOpened;
     openShopFolder(s, Date.now());
-    expect(okrProgress(s, { id: 'x', year: 1, titleKey: '', goal: { type: 'openFolders', count: 1 } })).toBe(1);
+    expect(okrProgress(s, quest)).toBe(1);
     expect(s.stats.insightsEarned).toBeGreaterThan(0);
+    // The real year-1 quest gets its starting point when it becomes active.
+    checkOkrs(s);
+    for (const o of active(s)) if (o.goal.type === 'openFolders') expect(s.okrBase[o.id]).toBe(s.stats.foldersOpened);
+  });
+
+  it('hiring also costs the department work stock, much more for higher roles', async () => {
+    const { BALANCE } = await import('../src/content/balance');
+    const { hireResCost, maxAffordable, buy } = await import('../src/engine/production');
+    const { computeMods } = await import('../src/engine/modifiers');
+    const bal = BALANCE as { hireResBase: number };
+    bal.hireResBase = 2;
+    try {
+      expect([0, 1, 2, 3].map(hireResCost)).toEqual([2, 100, 5000, 250000]);
+      const s = newGame(1, 0);
+      const mods = computeMods(s);
+      s.vis = D(100);
+      s.depts.kitchen.resource = D(7);
+      expect(maxAffordable(s, 'kitchen', 0, mods).toNumber()).toBe(3);
+      buy(s, 'kitchen', 0, 'max', mods);
+      expect(s.depts.kitchen.resource.toNumber()).toBe(1);
+    } finally {
+      bal.hireResBase = 0;
+    }
+  });
+});
+
+describe('fast roles', () => {
+  it('automated roles at the 1 s cycle pay a quarter of their cycle every 0.25 s', async () => {
+    const { stepProduction, perCyclePayout } = await import('../src/engine/production');
+    const { computeMods } = await import('../src/engine/modifiers');
+    const s = newGame(1, 0);
+    s.cvs['kitchen:0'] = { level: 3, cards: 1 };
+    s.depts.kitchen.gens[0].owned = D(8);
+    const mods = computeMods(s);
+    const perCycle = perCyclePayout(s, 'kitchen', 0, mods).toNumber();
+    stepProduction(s, mods, 0.25);
+    expect(s.stats.produced.kitchen.toNumber()).toBeCloseTo(perCycle / 4);
+    stepProduction(s, mods, 0.75);
+    expect(s.stats.produced.kitchen.toNumber()).toBeCloseTo(perCycle);
   });
 });

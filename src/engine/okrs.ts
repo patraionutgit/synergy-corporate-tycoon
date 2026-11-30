@@ -61,12 +61,26 @@ export function folderOf(state: GameState, id: string): FolderKind | undefined {
   return state.folders[id];
 }
 
-/** First N unclaimed OKRs of the current rank (none once the review is ready). */
+/**
+ * First N unclaimed OKRs of the current rank. Once the review is ready no new
+ * ones come in, but the ones still open then can be finished before promoting.
+ */
 export function activeOkrs(state: GameState): OkrConfig[] {
-  if (state.reviewReady) return [];
+  if (state.reviewReady) return rankOkrs(state).filter((o) => (state.reviewSlots ?? []).includes(o.id) && !state.okrClaimed.includes(o.id));
   return rankOkrs(state)
     .filter((o) => !state.okrClaimed.includes(o.id))
     .slice(0, ACTIVE_OKR_SLOTS);
+}
+
+/** Quest KPIs count only what happens after they appear on screen. */
+const QUEST_TYPES = new Set(['genUpgrades', 'earnInsights', 'openFolders']);
+export const isQuestOkr = (okr: OkrConfig) => QUEST_TYPES.has(okr.goal.type);
+
+function questRaw(state: GameState, okr: OkrConfig): number {
+  const s = state.stats;
+  if (okr.goal.type === 'genUpgrades') return s.genUpgrades;
+  if (okr.goal.type === 'earnInsights') return s.insightsEarned ?? 0;
+  return s.foldersOpened ?? 0;
 }
 
 /** Upcoming (not yet active, not claimed) OKRs. */
@@ -79,6 +93,10 @@ export function upcomingOkrs(state: GameState): OkrConfig[] {
 
 /** Current progress value as a plain number (may be large; only used for ratios and display). */
 export function okrProgress(state: GameState, okr: OkrConfig): number {
+  if (isQuestOkr(okr)) {
+    const base = state.okrBase?.[okr.id];
+    return base === undefined ? 0 : Math.max(0, questRaw(state, okr) - base);
+  }
   const g = okr.goal;
   const s = state.stats;
   switch (g.type) {
@@ -112,9 +130,15 @@ export function okrRatio(state: GameState, okr: OkrConfig): number {
 
 /** Latches newly completed OKRs. Every OKR of the rank tracks progress, active or not. */
 export function checkOkrs(state: GameState, out?: GameEvent[]): void {
-  for (const okr of activeOkrs(state)) if (state.okrDone.includes(okr.id) && !state.folders[okr.id]) assignFolder(state, okr.id);
+  state.okrBase ??= {};
+  for (const okr of activeOkrs(state)) {
+    if (state.okrDone.includes(okr.id) && !state.folders[okr.id]) assignFolder(state, okr.id);
+    // A quest starts counting the moment it appears.
+    if (isQuestOkr(okr) && state.okrBase[okr.id] === undefined) state.okrBase[okr.id] = questRaw(state, okr);
+  }
   for (const okr of rankOkrs(state)) {
     if (state.okrDone.includes(okr.id)) continue;
+    if (isQuestOkr(okr) && state.okrBase[okr.id] === undefined) continue;
     if (okrProgress(state, okr) >= okrTarget(okr.goal)) {
       state.okrDone.push(okr.id);
       out?.push({ type: 'okrDone', id: okr.id });
@@ -132,7 +156,8 @@ export interface OkrLetter {
 
 /** Claims a met active KPI by opening its folder: Insights and CV cards (more in gold folders). */
 export function claimOkr(state: GameState, id: string, out?: GameEvent[]): OkrLetter | null {
-  const okr = activeOkrs(state).find((o) => o.id === id);
+  const open = activeOkrs(state);
+  const okr = open.find((o) => o.id === id);
   if (!okr || !state.okrDone.includes(id)) return null;
   const folder = state.folders[id] ?? assignFolder(state, id);
   state.okrClaimed.push(id);
@@ -142,8 +167,10 @@ export function claimOkr(state: GameState, id: string, out?: GameEvent[]): OkrLe
   state.stats.insightsEarned = (state.stats.insightsEarned ?? 0) + insights;
   state.stats.foldersOpened = (state.stats.foldersOpened ?? 0) + 1;
   const letter: OkrLetter = { okrId: id, folder, insights, stockOptions: 0, cvs: folder === 'gold' ? drawGoldCvs(state, FOLDER_CVS.gold) : drawCvs(state, FOLDER_CVS.normal) };
-  if (state.okrClaimed.length >= okrsRequired(state.years)) {
+  if (!state.reviewReady && state.okrClaimed.length >= okrsRequired(state.years)) {
     state.reviewReady = true;
+    // The KPIs still open stay to be finished; no new ones until you promote.
+    state.reviewSlots = open.filter((o) => o.id !== id).map((o) => o.id);
     out?.push({ type: 'reviewReady' });
   }
   return letter;

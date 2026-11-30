@@ -274,7 +274,6 @@ export const useGameStore = create<Store>((set, get) => {
         fx('pack');
         void hapticLight(g().settings.haptics);
         set({ modal: { type: 'letter', okrId, letter } });
-        if (out.some((e) => e.type === 'reviewReady')) pendingReview = true;
       }
       commit();
     },

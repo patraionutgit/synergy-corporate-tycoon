@@ -50,6 +50,8 @@ export function newGame(seed: number, wallNow: number): GameState {
     okrClaimed: [],
     folders: {},
     reviewReady: false,
+    okrBase: {},
+    reviewSlots: [],
     depts: perDept(newDept),
     discovered: perDept(() => 0),
     advisors: {},
@@ -88,6 +90,8 @@ export function resetRun(state: GameState): void {
   state.okrClaimed = [];
   state.folders = {};
   state.reviewReady = false;
+  state.okrBase = {};
+  state.reviewSlots = [];
   state.stats = newRankStats();
   state.buffs = [];
   state.event = null;

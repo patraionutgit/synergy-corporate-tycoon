@@ -10,6 +10,8 @@ export const BALANCE = {
   cycleSec: [1.2, 3, 6, 12, 24, 48, 90, 180, 360, 720, 1440, 2880],
   /** At or below this cycle time (automated jobs) the bar is drawn permanently full and shows "/ SEC". */
   fastCycleSec: 1,
+  /** Roles at the 1 s cycle pay in this many parts per second, so the numbers move smoothly. */
+  fastPayoutsPerSec: 4,
 
   /**
    * Growth of the lower-tier part of the price per unit bought (index = tier; the 1 VIS never grows).
@@ -20,6 +22,9 @@ export const BALANCE = {
   /** VIS every unit costs, whatever the tier (higher tiers also cost units of the tier below). */
   /** VIS per step of hireVisCost: Intern 1, Coordinator 2...; each department starts one higher. */
   hireVis: 1,
+  /** Work stock (Coffee, Emails...) a unit costs: base × growth^tier (Intern 2, Coordinator 100, Program 5,000...). */
+  hireResBase: 2,
+  hireResGrowth: 50,
   /** Base units of the tier below that one unit of tier k costs (index = tier). Tier 2+ costs no VIS. */
   prevTierCost: [0, 10, 15, 20, 25, 30, 40, 50, 60, 75, 90, 100],
   /**
