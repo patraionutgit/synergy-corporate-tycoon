@@ -51,6 +51,7 @@ export function newGame(seed: number, wallNow: number): GameState {
     folders: {},
     reviewReady: false,
     okrBase: {},
+    okrBaseDone: {},
     reviewSlots: [],
     depts: perDept(newDept),
     discovered: perDept(() => 0),
@@ -91,6 +92,7 @@ export function resetRun(state: GameState): void {
   state.folders = {};
   state.reviewReady = false;
   state.okrBase = {};
+  state.okrBaseDone = {};
   state.reviewSlots = [];
   state.stats = newRankStats();
   state.buffs = [];

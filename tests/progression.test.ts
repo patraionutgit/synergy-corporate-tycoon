@@ -643,6 +643,30 @@ describe('yearly quests', () => {
     for (const o of active(s)) if (o.goal.type === 'openFolders') expect(s.okrBase[o.id]).toBe(s.stats.foldersOpened);
   });
 
+  it('a KPI folder already earned when a quest appears does not count for it', async () => {
+    const { okrProgress, checkOkrs, claimOkr, activeOkrs: active, isQuestOkr } = await import('../src/engine/okrs');
+    for (const year of [1, 3]) {
+      const s = newGame(1, 0);
+      s.years = year;
+      // Clear KPIs until the year's quest reaches the screen (without letting it start counting yet).
+      while (!active(s).some(isQuestOkr)) {
+        const o = active(s)[0];
+        s.okrDone.push(o.id);
+        claimOkr(s, o.id);
+      }
+      const quest = active(s).find(isQuestOkr)!;
+      const others = active(s).filter((o) => o !== quest);
+      s.okrDone.push(others[0].id); // met before the quest is on screen, folder not opened yet
+      checkOkrs(s);
+      expect(claimOkr(s, others[0].id)).not.toBeNull();
+      expect(okrProgress(s, quest)).toBe(0);
+      // A folder earned after the quest appeared does count.
+      s.okrDone.push(others[1].id);
+      expect(claimOkr(s, others[1].id)).not.toBeNull();
+      expect(okrProgress(s, quest)).toBeGreaterThan(0);
+    }
+  });
+
   it('hiring also costs the department work stock, much more for higher roles', async () => {
     const { BALANCE } = await import('../src/content/balance');
     const { hireResCost, maxAffordable, buy } = await import('../src/engine/production');

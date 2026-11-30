@@ -134,7 +134,10 @@ export function checkOkrs(state: GameState, out?: GameEvent[]): void {
   for (const okr of activeOkrs(state)) {
     if (state.okrDone.includes(okr.id) && !state.folders[okr.id]) assignFolder(state, okr.id);
     // A quest starts counting the moment it appears.
-    if (isQuestOkr(okr) && state.okrBase[okr.id] === undefined) state.okrBase[okr.id] = questRaw(state, okr);
+    if (isQuestOkr(okr) && state.okrBase[okr.id] === undefined) {
+      state.okrBase[okr.id] = questRaw(state, okr);
+      (state.okrBaseDone ??= {})[okr.id] = state.okrDone.length;
+    }
   }
   for (const okr of rankOkrs(state)) {
     if (state.okrDone.includes(okr.id)) continue;
@@ -166,6 +169,14 @@ export function claimOkr(state: GameState, id: string, out?: GameEvent[]): OkrLe
   state.insights += insights;
   state.stats.insightsEarned = (state.stats.insightsEarned ?? 0) + insights;
   state.stats.foldersOpened = (state.stats.foldersOpened ?? 0) + 1;
+  // A folder earned before a quest appeared doesn't count for that quest.
+  const doneAt = state.okrDone.indexOf(id);
+  for (const q of open) {
+    const seen = state.okrBaseDone?.[q.id];
+    if (q.id === id || state.okrBase[q.id] === undefined || seen === undefined || doneAt >= seen) continue;
+    if (q.goal.type === 'openFolders') state.okrBase[q.id] += 1;
+    else if (q.goal.type === 'earnInsights') state.okrBase[q.id] += insights;
+  }
   const letter: OkrLetter = { okrId: id, folder, insights, stockOptions: 0, cvs: folder === 'gold' ? drawGoldCvs(state, FOLDER_CVS.gold) : drawCvs(state, FOLDER_CVS.normal) };
   if (!state.reviewReady && state.okrClaimed.length >= okrsRequired(state.years)) {
     state.reviewReady = true;

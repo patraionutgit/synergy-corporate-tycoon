@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { InsightIcon, StockIcon } from '../../assets/icons';
 import { BALANCE } from '../../content/balance';
 import { CVS, CV_BY_ID } from '../../content/cvs';
@@ -6,6 +7,7 @@ import { LUCK_MANAGER } from '../../content/advisors';
 import { DEPARTMENTS } from '../../content/departments';
 import { t } from '../../content/strings/i18n';
 import { canUpgradeCv, cvCardsNeeded, cvDropRates, cvState, cvUnlockYear, cvUpgradeInsights, droppableCvs, headhuntCost, isCvAvailable, type CvDraw } from '../../engine/cvs';
+import { formatNumber } from '../../engine/format';
 import { useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, LevelUpBurst, Modal } from '../components/basics';
 import { CV_STYLE, CvCard } from '../components/CvCard';
@@ -25,7 +27,7 @@ function cvEffect(id: string, level: number): string {
   const mult = Math.pow(2, level - 1);
   if (cfg.kind === 'manager') return t('cv.effectManager', { x: mult, dept: deptName(cfg.dept) });
   if (cfg.kind === 'vision') return t('cv.effectVision', { x: mult, dept: deptName(cfg.dept) });
-  if (cfg.kind === 'luck') return t('cv.effectLuck', { pct: +((LUCK_MANAGER[Math.min(level, LUCK_MANAGER.length) - 1] ?? 0) * 100).toFixed(1), dept: deptName(cfg.dept) });
+  if (cfg.kind === 'luck') return t('cv.effectLuck', { pct: luckPct(level), dept: deptName(cfg.dept) });
   const name = genName(cfg.dept, cfg.tier!);
   const out = cfg.tier === 0 ? t(`dept.${cfg.dept}.resource`) : genName(cfg.dept, cfg.tier! - 1);
   // Each level halves the cycle (whole seconds, min 1 s); the rest goes into the amount.
@@ -34,6 +36,61 @@ function cvEffect(id: string, level: number): string {
   const sec = level <= 1 ? base : Math.min(base, Math.max(1, Math.ceil(ideal - 1e-9)));
   const n = +((DEPARTMENTS[cfg.dept].tiers[cfg.tier!].output * sec) / ideal).toFixed(2);
   return t(sec <= 1 ? 'cv.effectEmployeeSec' : 'cv.effectEmployee', { n, name, out, s: +sec.toFixed(1) });
+}
+
+function luckPct(level: number): number {
+  return +((LUCK_MANAGER[Math.min(level, LUCK_MANAGER.length) - 1] ?? 0) * 100).toFixed(1);
+}
+
+/** What a CV gives at a level, as a short big number: x8, 2.5%. */
+function cvGain(id: string, level: number): string {
+  return CV_BY_ID[id].kind === 'luck' ? `${luckPct(level)}%` : `x${formatNumber(Math.pow(2, level - 1))}`;
+}
+
+function cvGainLabel(id: string): string {
+  const cfg = CV_BY_ID[id];
+  const dept = deptName(cfg.dept);
+  if (cfg.kind === 'employee') return t('cv.gainEmployee', { name: genName(cfg.dept, cfg.tier!) });
+  if (cfg.kind === 'manager') return t('cv.gainManager', { dept });
+  if (cfg.kind === 'vision') return t('cv.gainVision', { dept });
+  return t('cv.gainLuck', { dept });
+}
+
+/** Full-screen celebration after a CV upgrade: the card pops and the new multiplier slams in. */
+function CvLevelUpOverlay({ id, level, onDone }: { id: string; level: number; onDone: () => void }) {
+  const [canClose, setCanClose] = useState(false);
+  useEffect(() => {
+    const a = setTimeout(() => setCanClose(true), 700);
+    const b = setTimeout(onDone, 3200);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
+  }, [onDone]);
+  const sparks = ['#F6C343', '#7BD650', '#4AA8F0', '#E58FA6', '#FFFFFF', '#F6C343', '#9E7BEA', '#7FD3F2', '#F6C343', '#FFFFFF', '#7BD650', '#E0402E', '#F6C343', '#4AA8F0', '#FFFFFF', '#7BD650'];
+  const root = document.getElementById('root') ?? document.body;
+  return createPortal(
+    <div className="cvup-overlay" onClick={(e) => { e.stopPropagation(); if (canClose) onDone(); }} role="status">
+      <div className="cvup-stage">
+        <span className="levelup-rays cvup-rays" aria-hidden="true" />
+        {sparks.map((c, i) => (
+          <span key={i} className="levelup-spark cvup-spark" aria-hidden="true" style={{ background: c, ['--a' as string]: `${i * 22.5 + 8}deg`, ['--d' as string]: `${120 + (i % 3) * 40}px` }} />
+        ))}
+        <div className="ol cvup-title">{t('cv.levelUp', { n: level })}</div>
+        <div className="cvup-card">
+          <CvCard id={id} level={level} cards={0} need={null} showProgress={false} height={150} />
+        </div>
+        <div className="cvup-gain">
+          <span className="ol cvup-old">{cvGain(id, level - 1)}</span>
+          <span className="ol cvup-arrow">➜</span>
+          <span className="ol cvup-new">{cvGain(id, level)}</span>
+        </div>
+        <div className="ol ol-sm cvup-label">{cvGainLabel(id)}</div>
+        <div className="cvup-hint" style={{ opacity: canClose ? 1 : 0 }}>{t('cv.tapToContinue')}</div>
+      </div>
+    </div>,
+    root,
+  );
 }
 
 export function CvModal({ id, onClose }: { id: string; onClose?: () => void }) {
@@ -47,9 +104,11 @@ export function CvModal({ id, onClose }: { id: string; onClose?: () => void }) {
   const close = onClose ?? closeModal;
   const hh = headhuntCost(id);
   const [burst, setBurst] = useState(0);
+  const [celebrate, setCelebrate] = useState(0);
   const upgradeCost = cvUpgradeInsights(level, id);
   const available = useGame((s) => isCvAvailable(s, id));
   const yearsUntil = useGame((s) => Math.max(1, cvUnlockYear(id) - s.years));
+  const closeCelebrate = useCallback(() => setCelebrate(0), []);
   return (
     <Modal
       title={cvName(id)}
@@ -85,8 +144,12 @@ export function CvModal({ id, onClose }: { id: string; onClose?: () => void }) {
       </div>
       {need !== null && (
         <ChunkyButton tone={can ? 'green' : 'grey'} disabled={!can} className={can ? 'glow' : ''} onClick={() => {
+            const before = level;
             upgrade(id);
-            setBurst((b) => b + 1);
+            if (cvState(useGameStore.getState().game, id).level > before) {
+              setBurst((b) => b + 1);
+              setCelebrate(before + 1);
+            }
           }} style={{ minHeight: 56, flexDirection: 'column', gap: 2 }}>
           <span>{t('cv.upgrade', { n: level + 1 })}</span>
           <span style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -104,6 +167,7 @@ export function CvModal({ id, onClose }: { id: string; onClose?: () => void }) {
       ) : (
         <div style={{ font: '800 14px var(--font-body)', textAlign: 'center', color: 'var(--text-soft)' }}>{t(yearsUntil === 1 ? 'cv.lockedYearOne' : 'cv.lockedYear', { n: yearsUntil })}</div>
       )}
+      {celebrate > 0 && <CvLevelUpOverlay key={celebrate} id={id} level={celebrate} onDone={closeCelebrate} />}
     </Modal>
   );
 }

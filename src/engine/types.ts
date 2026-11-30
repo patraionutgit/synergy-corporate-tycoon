@@ -124,6 +124,8 @@ export interface GameState {
   reviewReady: boolean;
   /** Quest KPIs (upgrades, Insights, folders) count from when they appear: the stat value at that moment. */
   okrBase: Record<string, number>;
+  /** okrDone.length when each quest appeared: folders of KPIs met before that don't count. */
+  okrBaseDone: Record<string, number>;
   /** KPIs still open when the review became ready: they can be finished before promoting, no new ones come. */
   reviewSlots: string[];
 
