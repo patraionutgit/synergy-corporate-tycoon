@@ -179,3 +179,7 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 
 ## 1.1.1: role info (2026-11-30)
 - Each office row has an "i" button above its CV button. It opens the role info: production (owned, per cycle, cycle, per second, manual or automated), the cost of one more (VIS, work stock, lower role; year or saved work to unlock), its CV (level, cards, next upgrade Insights, bonus), bonuses (manager CV, filled bars x1.1, Production Advisor, luck, live combo) and Insights (per filled bar, waiting).
+
+## 1.1.2: luck is a critical strike x3 (2026-11-30)
+- Luck (Luck Advisor + Luck Manager CVs) is the chance of a critical strike: that payout is x3 (was x2). Offline uses the average (1 + 2 x luck). Every critical strike shows on its own row as red "CRIT x3! +N" with a green glow, also for roles above the first.
+- The role info "i" sits in a blue chunky button like the CV button below it.

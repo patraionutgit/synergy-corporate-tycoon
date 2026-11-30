@@ -407,14 +407,15 @@ describe('advisors, luck and the shop', () => {
     expect(deptLuck(s, 'comms')).toBeCloseTo(0.1);
   });
 
-  it('luck makes some cycles pay double', () => {
+  it('luck is a critical strike: some cycles pay x3', () => {
     const s = automateAll(newGame(3, 0));
     s.advisors.luck = { level: 6, cards: 0 }; // 30 %
     const mods = computeMods(s);
     for (let i = 0; i < 1000; i++) stepProduction(s, mods, 1.2);
     const avg = s.stats.produced.kitchen.toNumber() / 1000;
-    expect(avg).toBeGreaterThan(1.2);
-    expect(avg).toBeLessThan(1.4);
+    // 30 % of cycles pay x3: 1 + 2 × 0.3 = 1.6 on average.
+    expect(avg).toBeGreaterThan(1.45);
+    expect(avg).toBeLessThan(1.75);
   });
 
   it('a free shop folder every 3 hours, at most 2 stored; every 5th gold, every 50th red with an Advisor', () => {

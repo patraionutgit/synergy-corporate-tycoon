@@ -77,14 +77,14 @@ function rateLabel(s: GameState, dept: DeptId, tier: number): string {
 }
 
 /** Floating "+VIS" numbers over the tier 1 row of the visible department. */
-function Floaters({ dept }: { dept: DeptId }) {
+function Floaters({ dept, tier }: { dept: DeptId; tier: number }) {
   const floaters = useGameStore((s) => s.floaters);
   return (
     <>
       {floaters
-        .filter((f) => f.dept === dept)
+        .filter((f) => f.dept === dept && f.tier === tier)
         .map((f) => (
-          <span key={f.id} className="floater floater-short ol" style={{ left: '55%', top: 10, fontSize: 18 }}>
+          <span key={f.id} className={`floater floater-short ol${f.crit ? ' floater-crit' : ''}`} style={{ left: f.crit ? '40%' : '55%', top: 10, fontSize: f.crit ? 20 : 18 }}>
             {f.text}
           </span>
         ))}
@@ -317,7 +317,7 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
           position: 'relative',
         }}
       >
-        {tier === 0 && <Floaters dept={dept} />}
+        <Floaters dept={dept} tier={tier} />
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <div style={{ flexGrow: 1, minWidth: 0 }}>
             {toUnlock ? (
@@ -331,16 +331,15 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
               <CycleBar dept={dept} tier={tier} />
             )}
           </div>
-          <span style={{ width: 44, flexShrink: 0, display: 'flex', justifyContent: 'center' }}>
-            <button
-              type="button"
-              className="info-btn ol ol-sm"
-              onClick={() => openModal({ type: 'roleInfo', dept, tier })}
-              aria-label={t('roleInfo.aria', { name: genShort(dept, tier) })}
-            >
-              i
-            </button>
-          </span>
+          <button
+            type="button"
+            className="chunky blue ol"
+            onClick={() => openModal({ type: 'roleInfo', dept, tier })}
+            aria-label={t('roleInfo.aria', { name: genShort(dept, tier) })}
+            style={{ width: 44, flexShrink: 0, padding: 0, minHeight: 0, height: 28, fontSize: 18, lineHeight: 1 }}
+          >
+            i
+          </button>
         </div>
         <div style={{ display: 'flex', gap: 6, position: 'relative' }}>
           {showCost && <CostBubble dept={dept} tier={tier} unlocking={toUnlock} />}

@@ -4,6 +4,7 @@ import { MANAGER, cvId } from '../content/cvs';
 import { D, Decimal, ZERO, dmin } from './decimal';
 import type { Mods } from './modifiers';
 import { deptLuck, productionAdvisorMult } from './advisors';
+import { CRIT_MULT } from '../content/advisors';
 import { nextFloat } from './rng';
 import { isDeptUnlocked } from './state';
 import type { GameEvent, GameState } from './types';
@@ -179,14 +180,15 @@ export function stepProduction(state: GameState, mods: Mods, dt: number, out?: G
       const cycles = auto ? Math.floor(gen.progress) : 1;
       gen.progress = auto ? gen.progress - cycles : 0;
       if (!auto) gen.running = false;
-      // Luck: a chance that this payout is doubled.
+      // Luck: a chance of a critical strike, x3 this payout.
       const lucky = nextFloat(state.rng) < deptLuck(state, dept);
-      const amount = perCyclePayout(state, dept, tier, mods).mul((cycles / parts) * (lucky ? 2 : 1));
+      const amount = perCyclePayout(state, dept, tier, mods).mul((cycles / parts) * (lucky ? CRIT_MULT : 1));
       if (tier === 0) {
         addWork(state, dept, amount);
-        out?.push({ type: 'payout', dept, units: amount, lucky });
+        out?.push({ type: 'payout', dept, tier, units: amount, lucky });
       } else {
         ds.gens[tier - 1].owned = ds.gens[tier - 1].owned.add(amount);
+        if (lucky) out?.push({ type: 'payout', dept, tier, units: amount, lucky });
       }
     }
   }

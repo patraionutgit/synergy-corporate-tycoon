@@ -33,6 +33,8 @@ export const LUCK_MANAGER = [0, 0.05, 0.075, 0.1, 0.13, 0.16, 0.2, 0.24, 0.28, 0
 
 /** Luck can never make every cycle double. */
 export const MAX_LUCK = 0.9;
+/** Luck is a critical strike: a lucky payout makes this many times the usual amount. */
+export const CRIT_MULT = 3;
 
 /** Free folders in the shop: one every few hours, stored up to a cap. */
 export const SHOP_FOLDER_HOURS = 3;

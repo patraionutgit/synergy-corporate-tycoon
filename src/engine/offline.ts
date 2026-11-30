@@ -6,6 +6,7 @@ import { addVis, addWork, cycleSec, isAutomated, notePeaks, outputPerUnit } from
 import { visPerSec } from './vision';
 import { isDeptUnlocked, perDept } from './state';
 import { deptLuck } from './advisors';
+import { CRIT_MULT } from '../content/advisors';
 import type { GameState } from './types';
 
 /** Polynomial with Decimal coefficients, c[i] * t^i. */
@@ -40,7 +41,7 @@ export function advanceContinuous(state: GameState, mods: Mods, t: number, rateM
     const ds = state.depts[dept];
     // Only generators with a CV work while you are away (manual ones need taps).
     const u = Array.from({ length: TIER_COUNT }, (_, k) =>
-      isAutomated(state, dept, k) ? (outputPerUnit(state, dept, k, mods) / cycleSec(dept, k, mods, state)) * rateMult * (1 + deptLuck(state, dept)) : 0,
+      isAutomated(state, dept, k) ? (outputPerUnit(state, dept, k, mods) / cycleSec(dept, k, mods, state)) * rateMult * (1 + (CRIT_MULT - 1) * deptLuck(state, dept)) : 0,
     );
     let upper: Poly = [ds.gens[TIER_COUNT - 1].owned];
     const polys: Poly[] = new Array(TIER_COUNT);

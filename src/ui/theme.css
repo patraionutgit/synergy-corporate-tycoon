@@ -410,6 +410,13 @@ a:focus-visible {
 }
 
 /* Shorter flight for numbers that pop out of a generator bar. */
+.floater-crit {
+  color: #FF4A3D;
+  -webkit-text-stroke: 0;
+  text-shadow: 0 0 6px #7BD650, 0 0 2px #2F8A2B, 2px 2px 0 #1B1D22, -2px -2px 0 #1B1D22, 2px -2px 0 #1B1D22, -2px 2px 0 #1B1D22;
+  z-index: 21;
+}
+
 .floater-short {
   animation: float-up-short 1.1s ease-out forwards;
 }
