@@ -12,14 +12,29 @@
  */
 import fs from 'node:fs';
 import { BALANCE } from '../src/content/balance';
-import { DEPT_IDS, TIER_COUNT, type DeptId } from '../src/content/departments';
+import { DEPT_IDS, type DeptId } from '../src/content/departments';
 import { FOLDER_CVS, FOLDER_INSIGHTS, folderInsightScale, kpiStep, type FolderKind } from '../src/content/folders';
 import type { Row } from '../src/content/okrs';
 import { applyOffline, createRng, drawCvs, drawGoldCvs, newGame, nextFloat, nextInt, promote, tick, type GameState } from '../src/engine';
 import { STEP_MS, inSession, manage, yearHours } from './policy';
 
 const YEARS = BALANCE.maxYear;
-const STRETCH = 1.3;
+const STRETCH = Number(process.env.KPI_STRETCH ?? 1.3);
+/** Share of what the reference player reached that a KPI asks for (own / produce). */
+const OWN_SHARE = Number(process.env.KPI_OWN ?? 0.9);
+const PRODUCE_SHARE = Number(process.env.KPI_PRODUCE ?? 0.9);
+/**
+ * How much longer than the planned year time the reference player plays before
+ * the KPI targets are read. Real players snowball (a year met early means more
+ * folders and CVs per hour), most of all late in the game, so late years need
+ * far bigger targets. Tuned with `npm run sim`: year 100 in about 79 days, close to the planned curve all the way.
+ */
+const STRETCH_STEPS: [number, number][] = JSON.parse(process.env.KPI_STRETCH_STEPS ?? '[[1,1.9],[51,4],[71,6],[81,10],[91,12]]');
+function stretchFor(year: number): number {
+  let v = STRETCH;
+  for (const [from, s] of STRETCH_STEPS) if (year >= from) v = s;
+  return v;
+}
 
 interface Snapshot {
   produced: Record<DeptId, number>;
@@ -40,21 +55,35 @@ const nice = (n: number) => (n < 100 ? Math.max(1, Math.floor(n)) : Number(n.toP
 
 const PATTERN: ('own' | 'produce' | 'cv')[] = ['own', 'produce', 'own', 'cv', 'produce', 'own', 'produce', 'own', 'cv', 'produce'];
 
-function rowFrom(snap: Snapshot, j: number, used: Set<string>): Row {
+/**
+ * Departments take turns: each KPI goes to the open department used least so far
+ * this year (the newer one first on a tie), so a year mixes Coffee, Emails and
+ * the rest instead of asking only for the newest department.
+ */
+function nextDept(candidates: DeptId[], deptUse: Map<DeptId, number>): DeptId | undefined {
+  return [...candidates].sort((a, b) => (deptUse.get(a) ?? 0) - (deptUse.get(b) ?? 0) || DEPT_IDS.indexOf(b) - DEPT_IDS.indexOf(a))[0];
+}
+
+function rowFrom(snap: Snapshot, j: number, used: Set<string>, deptUse: Map<DeptId, number>): Row {
   let type = PATTERN[j % PATTERN.length];
   // CV upgrades depend on lucky cards: keep these small (headhunting can always finish them).
   if (type === 'cv' && snap.cvUps < 2) type = 'produce';
   if (type === 'cv') return ['cv', Math.min(3, Math.max(1, Math.floor(snap.cvUps / 2)))];
   if (type === 'own' && snap.owned.length) {
-    const byDepth = [...snap.owned].sort((a, b) => DEPT_IDS.indexOf(b.dept) * TIER_COUNT + b.tier - (DEPT_IDS.indexOf(a.dept) * TIER_COUNT + a.tier));
-    const pick = byDepth.find((o) => !used.has(`own:${o.dept}:${o.tier}`)) ?? byDepth[j % Math.min(3, byDepth.length)];
+    const ownDepts = [...new Set(snap.owned.map((o) => o.dept))];
+    const dept = nextDept(ownDepts, deptUse)!;
+    // In that department: the deepest role not asked for yet this year.
+    const inDept = snap.owned.filter((o) => o.dept === dept).sort((a, b) => b.tier - a.tier);
+    const pick = inDept.find((o) => !used.has(`own:${o.dept}:${o.tier}`)) ?? inDept[0];
     used.add(`own:${pick.dept}:${pick.tier}`);
-    return ['own', pick.dept, pick.tier + 1, nice(pick.n * 0.6)];
+    deptUse.set(dept, (deptUse.get(dept) ?? 0) + 1);
+    return ['own', pick.dept, pick.tier + 1, nice(pick.n * OWN_SHARE)];
   }
-  const depts = DEPT_IDS.filter((d) => snap.produced[d] >= 100).reverse();
-  const dept = depts.find((d) => !used.has(`produce:${d}`)) ?? depts[j % Math.max(1, Math.min(2, depts.length))] ?? 'kitchen';
+  const depts = DEPT_IDS.filter((d) => snap.produced[d] >= 100);
+  const dept = nextDept(depts, deptUse) ?? 'kitchen';
   used.add(`produce:${dept}`);
-  return ['produce', dept, nice(Math.max(100, snap.produced[dept] * 0.5))];
+  deptUse.set(dept, (deptUse.get(dept) ?? 0) + 1);
+  return ['produce', dept, nice(Math.max(100, snap.produced[dept] * PRODUCE_SHARE))];
 }
 
 /** Gives a folder the way opening a met KPI does. */
@@ -98,7 +127,7 @@ function playUntil(until: number): void {
 for (let year = 1; year <= YEARS; year++) {
   const start = wall;
   // The player only needs the easiest of the list, so the targets stretch a bit past the year's time.
-  const T = yearHours(year) * 3600_000 * STRETCH;
+  const T = yearHours(year) * 3600_000 * stretchFor(year);
   const { kpis: R, gold: G } = kpiStep(year);
   // KPI difficulty points: the R required ones spread over the year, plus 2 spares in between.
   const points = [
@@ -110,10 +139,11 @@ for (let year = 1; year <= YEARS; year++) {
   while (goldSlots.size < G) goldSlots.add(Math.floor(nextFloat(pick) * R));
   const rows: Row[] = [];
   const used = new Set<string>();
+  const deptUse = new Map<DeptId, number>();
   let claimed = 0;
   points.forEach(({ f, required }, j) => {
     playUntil(start + f * T);
-    rows.push(rowFrom(snapshot(s), j, used));
+    rows.push(rowFrom(snapshot(s), j, used, deptUse));
     // The required ones give their folder as the player meets them.
     if (required) {
       grantFolder(s, goldSlots.has(claimed) ? 'gold' : 'normal');

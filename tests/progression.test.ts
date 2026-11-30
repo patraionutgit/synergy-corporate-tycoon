@@ -86,11 +86,11 @@ describe('objectives', () => {
   it('6 KPIs a year (8 from year 10, 12 from year 25...), always with spares so three stay open', () => {
     expect(OKRS).toHaveLength(100);
     for (let y = 1; y <= 100; y++) expect(OKRS[y - 1].length - OKR_EXTRA).toBe(okrsRequired(y));
-    expect(okrsRequired(1)).toBe(6);
-    expect(okrsRequired(10)).toBe(8);
-    expect(okrsRequired(25)).toBe(12);
-    expect(okrsRequired(50)).toBe(14);
-    expect(okrsRequired(75)).toBe(16);
+    expect(okrsRequired(1)).toBe(9);
+    expect(okrsRequired(10)).toBe(12);
+    expect(okrsRequired(25)).toBe(16);
+    expect(okrsRequired(50)).toBe(20);
+    expect(okrsRequired(75)).toBe(24);
     const s = newGame(1, 0);
     for (let i = 0; i < okrsRequired(1); i++) {
       expect(activeOkrs(s)).toHaveLength(3);

@@ -20,11 +20,11 @@ export function folderInsightScale(years: number): number {
 
 /** KPIs needed for the yearly review, and how many of their folders are gold, by years in the corporation. */
 export const KPI_STEPS: { fromYear: number; kpis: number; gold: number }[] = [
-  { fromYear: 1, kpis: 6, gold: 1 },
-  { fromYear: 10, kpis: 8, gold: 2 },
-  { fromYear: 25, kpis: 12, gold: 3 },
-  { fromYear: 50, kpis: 14, gold: 4 },
-  { fromYear: 75, kpis: 16, gold: 5 },
+  { fromYear: 1, kpis: 9, gold: 1 },
+  { fromYear: 10, kpis: 12, gold: 2 },
+  { fromYear: 25, kpis: 16, gold: 3 },
+  { fromYear: 50, kpis: 20, gold: 4 },
+  { fromYear: 75, kpis: 24, gold: 5 },
 ];
 
 export function kpiStep(years: number) {

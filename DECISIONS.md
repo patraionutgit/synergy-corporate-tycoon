@@ -183,3 +183,8 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 ## 1.1.2: luck is a critical strike x3 (2026-11-30)
 - Luck (Luck Advisor + Luck Manager CVs) is the chance of a critical strike: that payout is x3 (was x2). Offline uses the average (1 + 2 x luck). Every critical strike shows on its own row as red "CRIT x3! +N" with a green glow, also for roles above the first.
 - The role info "i" sits in a blue chunky button like the CV button below it.
+
+## 1.2.0: more KPIs, mixed departments, KPIs recalibrated (2026-11-30)
+- KPIs per year: 9 (1 gold) until year 9, 12 (2 gold) from 10, 16 (3) from 25, 20 (4) from 50, 24 (5) from 75 (about 50 % more than before).
+- The generator spreads KPIs over the open departments: each one goes to the department used least so far that year (newest first on a tie), so a year mixes Coffee, Emails, Controlling... instead of only the newest department.
+- Recalibration: with the new boosts (x1.1 per filled bar, collections, x3 crits, faster first cards) the old KPIs let the reference player reach year 100 in about 17 days. Real players snowball: a year met early means more folders and CVs per hour. KPI targets now ask for 90 % of what the reference player reached (was 60 % / 50 %), and the reference player plays longer than the planned year before targets are read, more so late in the game (x1.9 up to year 50, x4 from 51, x6 from 71, x10 from 81, x12 from 91). `npm run sim` (idle, seed 1234): year 10 at 2.5 days, 30 at 22, 50 at 33, 70 at 60, 90 at 73, 100 at about 79 days, close to the planned curve. Env vars KPI_OWN, KPI_PRODUCE, KPI_STRETCH_STEPS let it be retuned.
