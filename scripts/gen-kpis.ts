@@ -27,9 +27,9 @@ const PRODUCE_SHARE = Number(process.env.KPI_PRODUCE ?? 0.9);
  * How much longer than the planned year time the reference player plays before
  * the KPI targets are read. Real players snowball (a year met early means more
  * folders and CVs per hour), most of all late in the game, so late years need
- * far bigger targets. Tuned with `npm run sim`: year 100 in about 79 days, close to the planned curve all the way.
+ * far bigger targets. Tuned with `npm run sim`: year 100 in about 82 days, close to the planned curve all the way (very sensitive: x1.35 on every step gave 187 days).
  */
-const STRETCH_STEPS: [number, number][] = JSON.parse(process.env.KPI_STRETCH_STEPS ?? '[[1,1.9],[51,4],[71,6],[81,10],[91,12]]');
+const STRETCH_STEPS: [number, number][] = JSON.parse(process.env.KPI_STRETCH_STEPS ?? '[[1,2.2],[51,4.45],[71,6.6],[81,10.9],[91,13.2]]');
 function stretchFor(year: number): number {
   let v = STRETCH;
   for (const [from, s] of STRETCH_STEPS) if (year >= from) v = s;
