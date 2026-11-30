@@ -318,16 +318,30 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
         }}
       >
         {tier === 0 && <Floaters dept={dept} />}
-        {toUnlock ? (
-          <div className="striped" role="progressbar" aria-label={saveText}>
-            <div style={{ height: '100%', width: `${saveRatio * 100}%`, background: 'var(--gold)', borderRadius: 999 }} />
-            <span className="striped-label ol" style={{ fontSize: saveText.length > 24 ? 12 : 14 }}>
-              {isNextLock ? saveText : t('office.unlockPrevFirst', { name: genName(dept, tier - 1) })}
-            </span>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <div style={{ flexGrow: 1, minWidth: 0 }}>
+            {toUnlock ? (
+              <div className="striped" role="progressbar" aria-label={saveText}>
+                <div style={{ height: '100%', width: `${saveRatio * 100}%`, background: 'var(--gold)', borderRadius: 999 }} />
+                <span className="striped-label ol" style={{ fontSize: saveText.length > 24 ? 12 : 14 }}>
+                  {isNextLock ? saveText : t('office.unlockPrevFirst', { name: genName(dept, tier - 1) })}
+                </span>
+              </div>
+            ) : (
+              <CycleBar dept={dept} tier={tier} />
+            )}
           </div>
-        ) : (
-          <CycleBar dept={dept} tier={tier} />
-        )}
+          <span style={{ width: 44, flexShrink: 0, display: 'flex', justifyContent: 'center' }}>
+            <button
+              type="button"
+              className="info-btn ol ol-sm"
+              onClick={() => openModal({ type: 'roleInfo', dept, tier })}
+              aria-label={t('roleInfo.aria', { name: genShort(dept, tier) })}
+            >
+              i
+            </button>
+          </span>
+        </div>
         <div style={{ display: 'flex', gap: 6, position: 'relative' }}>
           {showCost && <CostBubble dept={dept} tier={tier} unlocking={toUnlock} />}
           <button

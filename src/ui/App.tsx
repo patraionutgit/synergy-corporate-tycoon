@@ -9,6 +9,7 @@ import { EventScreen, SettingsScreen } from './screens/Misc';
 import { ShopScreen } from './screens/Shop';
 import { ShopFolderModal } from './modals/CvModals';
 import { KpiModal } from './modals/KpiModal';
+import { RoleInfoModal } from './modals/RoleInfoModal';
 import { NewCvsScreen } from './modals/NewCvsScreen';
 import { AttendanceModal, AttendanceRewardModal } from './modals/AttendanceModal';
 import { CoworkersScreen } from './screens/Coworkers';
@@ -38,6 +39,8 @@ function Modals() {
       return <KpiModal okrId={modal.okrId} />;
     case 'newCvs':
       return <NewCvsScreen ids={modal.ids} year={modal.year} />;
+    case 'roleInfo':
+      return <RoleInfoModal dept={modal.dept} tier={modal.tier} />;
     case 'attendance':
       return <AttendanceModal />;
     case 'attendanceReward':

@@ -475,6 +475,19 @@ a:focus-visible {
   box-shadow: 0 5px 0 rgba(0, 0, 0, 0.45);
 }
 
+.info-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 999px;
+  border: 3px solid var(--outline);
+  background: #fff;
+  color: var(--blue);
+  font: 400 16px var(--font-display);
+  line-height: 18px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
 .buy-menu {
   position: absolute;
   right: calc(100% - 14px);

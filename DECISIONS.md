@@ -176,3 +176,6 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 - Automated roles at the 1 s cycle (by CV levels; a tap combo does not count) pay a quarter of their cycle 4 times a second.
 - Review: meeting the required KPIs no longer opens the review. The rank bar shows ACCEPT PROMOTION; the KPIs still open then (usually 2) stay to be finished and paid, but no new KPIs come until you promote (`reviewSlots`). When none are left, the KPI strip shows the review button too.
 - KPIs were not regenerated for these changes.
+
+## 1.1.1: role info (2026-11-30)
+- Each office row has an "i" button above its CV button. It opens the role info: production (owned, per cycle, cycle, per second, manual or automated), the cost of one more (VIS, work stock, lower role; year or saved work to unlock), its CV (level, cards, next upgrade Insights, bonus), bonuses (manager CV, filled bars x1.1, Production Advisor, luck, live combo) and Insights (per filled bar, waiting).

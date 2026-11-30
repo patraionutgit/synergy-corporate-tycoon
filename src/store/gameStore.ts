@@ -60,6 +60,7 @@ export type Modal =
   | { type: 'pack'; draws: CvDraw[] }
   | { type: 'shopFolder'; folder: ShopFolder }
   | { type: 'attendance' }
+  | { type: 'roleInfo'; dept: DeptId; tier: number }
   | { type: 'newCvs'; ids: string[]; year: number }
   | { type: 'attendanceReward'; claim: AttendanceClaim }
   | { type: 'kpi'; okrId: string }
