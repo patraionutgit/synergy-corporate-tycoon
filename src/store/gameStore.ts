@@ -14,8 +14,6 @@ import {
   upgradeVision,
   jobHop,
   activeOkrs,
-  addVis,
-  D,
   openPack,
   promote,
   tapGenerator,
@@ -113,7 +111,6 @@ interface Store {
   openLetter(okrId: string): void;
   closeModal(): void;
   restoreBackup(state: GameState): void;
-  debugAddVis(amount: number): void;
   upgradeVisionLevel(dept: DeptId): void;
   claim(id: string): void;
   acceptPromotion(): void;
@@ -287,10 +284,6 @@ export const useGameStore = create<Store>((set, get) => {
       set({ game: state, modal: null, screen: 'office', dept: 'kitchen', floaters: [] });
       void saveGame(state);
       get().toast(t('settings.backupRestored'));
-      commit();
-    },
-    debugAddVis: (amount) => {
-      addVis(g(), D(amount));
       commit();
     },
     acceptPromotion: () => {

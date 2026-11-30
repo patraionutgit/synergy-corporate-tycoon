@@ -49,7 +49,7 @@ Places where the brief was ambiguous or conflicted with itself, and what was cho
 - **OKR letters.** Completing an active OKR pops up a letter; opening it claims the OKR and pulls out coworker CVs (1 card, or 1 + a full pack of 3 for OKRs that used to reward a pack) plus the Insights / Stock Options. Letters queue one at a time.
 - **Python Intern** can no longer automate presenting, so "Start overtime" now triples Controlling's speed for 15 min, then the card leaves for a competitor for 6 h.
 - **Backup** = export/import of progress as a `.json` file (Settings → Backup). On Android the file goes to the share sheet (Drive, Files, email…); import uses the system file picker and asks before replacing progress.
-- **Hidden debug cheat:** hold the profile picture for 0.6 s → +1M VIS, then VIS keeps flowing at a rate that ramps from 1M/s to 10M/s over 10 s. Only compiled into builds with `VITE_DEBUG_TOOLS=1` (`npm run dev` via `.env.development`, `npm run android`); `npm run android:release` strips it.
+- **Player avatar** evolves with the rank: from an intern with a lanyard to a CEO with a crown (see `PLAYER_PORTRAITS`).
 - Save format v3: a v2 save's leftover department stock is converted once into VIS (10 % of the units), presents become taps.
 - Rebalanced with `npm run sim`: first promotion ~9 min of active play; Manager after ~2 days 4 h with 10-minute sessions every 2 hours (~2 days 8 h non-stop).
 

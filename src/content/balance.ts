@@ -106,11 +106,6 @@ export const BALANCE = {
   /** OKR letters: cards inside every letter, plus a full pack for OKRs that reward one. */
   letterCards: 3,
 
-  /** Hidden debug cheat (debug builds only): hold the profile picture. */
-  debugHoldMs: 600,
-  debugVisStart: 1_000_000,
-  debugVisRampSec: 10,
-  debugVisMaxPerSec: 10_000_000,
 
   /** Coworker packs. */
   packSize: 5,

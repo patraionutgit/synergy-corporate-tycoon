@@ -29,7 +29,15 @@ export const Portrait = memo(function Portrait({ p, height = 118, bg }: { p: Por
       )}
       <path d="M10 118 C12 90 30 82 50 82 C70 82 88 90 90 118Z" fill={p.suit} stroke={O} strokeWidth="3" />
       <path d="M40 83 L50 102 L60 83Z" fill="#FFFFFF" stroke={O} strokeWidth="2" />
-      <path d="M47 86 L53 86 L55 106 L50 112 L45 106Z" fill={p.tie} stroke={O} strokeWidth="2" />
+      {!p.noTie && <path d="M47 86 L53 86 L55 106 L50 112 L45 106Z" fill={p.tie} stroke={O} strokeWidth="2" />}
+      {p.badge && (
+        <>
+          <path d="M43 84 L47 101 M57 84 L53 101" stroke="#4AA8F0" strokeWidth="2.6" fill="none" />
+          <rect x="43" y="100" width="14" height="10" rx="1.5" fill="#FFFFFF" stroke={O} strokeWidth="2" />
+          <path d="M46 104 H54" stroke="#4AA8F0" strokeWidth="2" />
+        </>
+      )}
+      {p.pocket && <path d="M64 99 H74 L72 92 L69 96 L66 92Z" fill="#FFFFFF" stroke={O} strokeWidth="2" strokeLinejoin="round" />}
       {p.extra === 'antenna' ? (
         <>
           <path d="M50 29 V16" stroke={O} strokeWidth="3" />
@@ -55,12 +63,14 @@ export const Portrait = memo(function Portrait({ p, height = 118, bg }: { p: Por
         </>
       )}
       <path d={MOUTH[p.mouth]} fill="none" stroke={O} strokeWidth="2.6" strokeLinecap="round" />
+      {p.crown && (
+        <path d="M33 33 L35 15 L43 24 L50 11 L57 24 L65 15 L67 33Z" fill="#F6C343" stroke={O} strokeWidth="2.6" strokeLinejoin="round" />
+      )}
     </svg>
   );
 });
 
-/** The player's avatar ("boss" box top-left). */
-export const PLAYER_PORTRAIT: PortraitData = {
+const PLAYER_BASE: PortraitData = {
   hair: 'short',
   hairColor: '#5A3A22',
   skin: '#F2C9A0',
@@ -69,3 +79,35 @@ export const PLAYER_PORTRAIT: PortraitData = {
   glasses: false,
   mouth: 'smile',
 };
+
+/** The player's avatar ("boss" box top-left), one look per rank: it dresses up as you climb. */
+export const PLAYER_PORTRAITS: { bg: string; p: PortraitData }[] = [
+  // Intern: shirt, no tie, visitor lanyard.
+  { bg: '#BFD3EA', p: { ...PLAYER_BASE, suit: '#8FB8E8', noTie: true, badge: true, mouth: 'tired' } },
+  // Junior Associate: cardigan and a first (clip-on) tie.
+  { bg: '#BFD3EA', p: { ...PLAYER_BASE, suit: '#8A8F99', tie: '#4AA8F0', badge: true } },
+  // Associate: first real suit.
+  { bg: '#C6DDF0', p: { ...PLAYER_BASE, suit: '#4A5A80', tie: '#4AA8F0' } },
+  // Senior Associate: power-red tie.
+  { bg: '#C6DDF0', p: { ...PLAYER_BASE, suit: '#2E3A55', tie: '#D94C3D' } },
+  // Team Lead: always on a call.
+  { bg: '#CDE8D2', p: { ...PLAYER_BASE, suit: '#2E3A55', tie: '#D94C3D', extra: 'headset' } },
+  // Manager: glasses for reading dashboards.
+  { bg: '#CDE8D2', p: { ...PLAYER_BASE, suit: '#3A3A48', tie: '#9E7BEA', glasses: true, mouth: 'flat' } },
+  // Senior Manager: gold tie.
+  { bg: '#E3D6F5', p: { ...PLAYER_BASE, suit: '#26304A', tie: '#F6C343', glasses: true } },
+  // Director: black suit and a pocket square.
+  { bg: '#E3D6F5', p: { ...PLAYER_BASE, suit: '#22252C', tie: '#D94C3D', glasses: true, pocket: true, mouth: 'smirk' } },
+  // VP: sunglasses indoors.
+  { bg: '#F5DDC4', p: { ...PLAYER_BASE, suit: '#22252C', tie: '#F6C343', extra: 'sunglasses', pocket: true, mouth: 'smirk' } },
+  // SVP: burgundy suit, first grey hairs.
+  { bg: '#F5DDC4', p: { ...PLAYER_BASE, hairColor: '#7A6A5E', suit: '#6B2737', tie: '#F6C343', glasses: true, pocket: true, mouth: 'smirk' } },
+  // C-level: silver fox.
+  { bg: '#F7E7A6', p: { ...PLAYER_BASE, hairColor: '#B8B8BE', suit: '#1E1E24', tie: '#F6C343', extra: 'sunglasses', pocket: true, mouth: 'smirk' } },
+  // CEO: the crown.
+  { bg: '#F6C343', p: { ...PLAYER_BASE, hairColor: '#B8B8BE', suit: '#14141A', tie: '#F6C343', glasses: true, pocket: true, crown: true, mouth: 'smile' } },
+];
+
+export function playerPortrait(rank: number): { bg: string; p: PortraitData } {
+  return PLAYER_PORTRAITS[Math.max(0, Math.min(rank, PLAYER_PORTRAITS.length - 1))];
+}

@@ -9,8 +9,7 @@ import { okrTitle, rankShort } from '../helpers';
 import { okrProgress } from '../../engine/okrs';
 import { okrTarget } from '../../content/okrs';
 import { CurrencyPill, SegmentedBar } from './basics';
-import { PLAYER_PORTRAIT, Portrait } from './Portrait';
-import { useDebugHold } from '../debug';
+import { playerPortrait, Portrait } from './Portrait';
 import { OkrIcon } from './OkrIcon';
 import { Folder } from './Folder';
 
@@ -28,7 +27,6 @@ export function TopBar() {
   const lowMorale = useGame((s) => s.morale < 50);
   const setScreen = useGameStore((s) => s.setScreen);
   const openModal = useGameStore((s) => s.openModal);
-  const debug = useDebugHold(() => setScreen('settings'));
   void notation;
 
   return (
@@ -43,13 +41,13 @@ export function TopBar() {
     >
       <button
         type="button"
-        {...debug.handlers}
+        onClick={() => setScreen('settings')}
         aria-label={t('common.boss')}
         style={{
           width: 74,
           height: 82,
           flexShrink: 0,
-          background: '#BFD3EA',
+          background: playerPortrait(rank).bg,
           border: '4px solid var(--outline)',
           borderRadius: 8,
           position: 'relative',
@@ -58,13 +56,8 @@ export function TopBar() {
         }}
       >
         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'flex-end' }}>
-          <Portrait p={PLAYER_PORTRAIT} height={74} />
+          <Portrait p={playerPortrait(rank).p} height={74} />
         </div>
-        {debug.rate > 0 && (
-          <span className="ol ol-sm" style={{ position: 'absolute', left: 0, right: 0, bottom: 2, textAlign: 'center', fontSize: 11, color: 'var(--gold)', background: 'rgba(27,29,34,0.75)' }}>
-            +{formatNumber(debug.rate)}/s
-          </span>
-        )}
         {lowMorale && (
           <span
             style={{

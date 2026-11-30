@@ -33,6 +33,11 @@ export interface Portrait {
   mouth: 'smile' | 'flat' | 'smirk' | 'tired';
   /** Optional extras, drawn by <Portrait>. */
   extra?: 'headset' | 'sunglasses' | 'antenna' | 'dogears';
+  /** Player avatar details that change with the rank. */
+  noTie?: boolean;
+  badge?: boolean;
+  pocket?: boolean;
+  crown?: boolean;
 }
 
 export interface CoworkerConfig {
