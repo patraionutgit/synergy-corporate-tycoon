@@ -62,7 +62,7 @@ npm run android      # build web, cap sync, install debug APK on the running emu
 
 Versions: compileSdk 37, **targetSdk 36** (Google Play requires API 36 for new apps and updates since 31 Aug 2026; check https://developer.android.com/google/play/requirements/target-sdk before each release and bump `android/variables.gradle`), minSdk 24, AGP 9.2.1, Gradle 9.4.1.
 
-App id: `com.yourstudio.synergy` is a **placeholder**. Change it in `capacitor.config.ts`, `android/app/build.gradle` (`namespace`, `applicationId`), the Java package folder under `android/app/src/main/java/` and `scripts/android.mjs` before the first upload — it can never change afterwards.
+App id: `com.yourstudio.synergycorporatetycoon`. The `yourstudio` part is a **placeholder** (use your own developer or studio name). Change it in `capacitor.config.ts`, `android/app/build.gradle` (`namespace`, `applicationId`), the Java package folder under `android/app/src/main/java/` and `scripts/android.mjs` before the first upload — it can never change afterwards.
 
 ### Icons and splash
 

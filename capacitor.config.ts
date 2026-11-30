@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 // Placeholder app id: change it before the first Play Store upload (it can never change afterwards).
-export const APP_ID = 'com.yourstudio.synergy';
+export const APP_ID = 'com.yourstudio.synergycorporatetycoon';
 
 const config: CapacitorConfig = {
   appId: APP_ID,

@@ -7,10 +7,10 @@ def env = System.getenv()
 def releaseKeystore = env['SYNERGY_KEYSTORE_PATH']
 
 android {
-    namespace "com.yourstudio.synergy"
+    namespace "com.yourstudio.synergycorporatetycoon"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.yourstudio.synergy"
+        applicationId "com.yourstudio.synergycorporatetycoon"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Version comes from package.json: 1.0.1 → versionName "1.0.1", versionCode 10001.

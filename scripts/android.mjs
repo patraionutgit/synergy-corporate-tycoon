@@ -8,7 +8,7 @@ import { join } from 'node:path';
 const mode = process.argv[2] ?? 'run';
 const root = process.cwd();
 const isWin = process.platform === 'win32';
-const APP_ID = 'com.yourstudio.synergy';
+const APP_ID = 'com.yourstudio.synergycorporatetycoon';
 
 const env = { ...process.env };
 // Use Android Studio's bundled JDK when JAVA_HOME is not set.

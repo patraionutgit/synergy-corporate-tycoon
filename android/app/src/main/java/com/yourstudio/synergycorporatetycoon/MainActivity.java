@@ -1,4 +1,4 @@
-package com.yourstudio.synergy;
+package com.yourstudio.synergycorporatetycoon;
 
 import com.getcapacitor.BridgeActivity;
 
