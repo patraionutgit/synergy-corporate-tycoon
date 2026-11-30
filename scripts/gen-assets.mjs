@@ -55,8 +55,8 @@ const bgSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024
 const files = {
   'logo.svg': logo(),
   'icon-only.svg': logo({ scale: 0.92, withBg: true }),
-  // Adaptive icon foreground must keep the art inside the central 66% safe zone.
-  'icon-foreground.svg': logo({ scale: 0.62 }),
+  // Adaptive icon foreground: launchers show the central ~66%; 0.72 fills it without clipping in a squircle.
+  'icon-foreground.svg': logo({ scale: 0.72 }),
   'icon-background.svg': bgSvg,
 };
 
