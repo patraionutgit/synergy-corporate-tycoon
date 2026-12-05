@@ -368,6 +368,12 @@ export function buyCount(state: GameState, dept: DeptId, tier: number, amount: B
   return dmin(max, D(amount));
 }
 
+/** A purchase that adds under 0.1 % to a stack of at least 1,000 (e.g. 600 more on top of 1M). */
+export function isPointlessBuy(state: GameState, dept: DeptId, tier: number, n: Decimal): boolean {
+  const owned = state.depts[dept].gens[tier].owned;
+  return owned.gte(1000) && n.gt(0) && n.div(owned).lt(0.001);
+}
+
 /** Buys up to `amount` units; returns how many were bought (0 if unaffordable). */
 export function buy(state: GameState, dept: DeptId, tier: number, amount: BuyAmount | Decimal, mods: Mods, out?: GameEvent[]): Decimal {
   const n = buyCount(state, dept, tier, amount, mods);

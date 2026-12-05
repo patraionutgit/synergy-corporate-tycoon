@@ -6,6 +6,8 @@ import type { AdvisorId } from '../content/advisors';
 import {
   applyOffline,
   buy,
+  buyCount,
+  isPointlessBuy,
   chooseEvent,
   claimOkr,
   computeMods,
@@ -66,6 +68,7 @@ export type Modal =
   | { type: 'headhunt' }
   | { type: 'cv'; id: string }
   | { type: 'boost' }
+  | { type: 'confirmBuy'; dept: DeptId; tier: number }
   /** OKR letter: closed until opened (then `letter` holds the rewards). */
   | { type: 'letter'; okrId: string; letter?: OkrLetter };
 
@@ -99,7 +102,9 @@ interface Store {
   setBuyAmount(a: BuyAmount): void;
   openModal(m: Modal | null): void;
 
-  hire(dept: DeptId, tier: number): void;
+  hire(dept: DeptId, tier: number, force?: boolean): void;
+  /** "Yes" on the pointless-purchase warning: buys and keeps the warning quiet for an hour. */
+  confirmPointlessBuy(dept: DeptId, tier: number): void;
   unlockTier(dept: DeptId, tier: number): void;
   openShopFolder(): void;
   claimAttendance(): void;
@@ -239,7 +244,13 @@ export const useGameStore = create<Store>((set, get) => {
       if (ok) void hapticLight(g().settings.haptics);
       commit();
     },
-    hire: (dept, tier) => {
+    hire: (dept, tier, force) => {
+      if (!force && get().modal) return;
+      const want = buyCount(g(), dept, tier, get().buyAmount, getMods());
+      if (!force && Date.now() >= (g().buyWarnUntil ?? 0) && isPointlessBuy(g(), dept, tier, want)) {
+        set({ modal: { type: 'confirmBuy', dept, tier } });
+        return;
+      }
       const events: GameEvent[] = [];
       const n = buy(g(), dept, tier, get().buyAmount, getMods(), events);
       handleEvents(events);
@@ -249,6 +260,11 @@ export const useGameStore = create<Store>((set, get) => {
         if (g().tutorialStep === 3 && dept === 'kitchen') get().advanceTutorial(4);
       } else fx('error');
       commit();
+    },
+    confirmPointlessBuy: (dept, tier) => {
+      g().buyWarnUntil = Date.now() + 3600_000;
+      set({ modal: null });
+      get().hire(dept, tier, true);
     },
     tap: (dept, tier) => {
       if (tapGenerator(g(), dept, tier, getMods())) {

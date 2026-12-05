@@ -146,6 +146,8 @@ export interface GameState {
   morale: number;
   buffs: ActiveBuff[];
   boostUntil: number;
+  /** Wall time (ms) until which the "pointless purchase" warning stays quiet. */
+  buyWarnUntil: number;
   nextEventAt: number;
   event: PendingEvent | null;
 

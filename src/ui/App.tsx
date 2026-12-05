@@ -17,7 +17,7 @@ import { CvModal, HeadhuntModal, PackModal, RecruitModal } from './modals/CvModa
 import { VisionScreen } from './screens/Vision';
 import { JobHopModal, ReviewModal } from './modals/ReviewModal';
 import { LetterModal } from './modals/LetterModal';
-import { BoostModal, EventToast, WelcomeModal } from './modals/OfficeModals';
+import { BoostModal, ConfirmBuyModal, EventToast, WelcomeModal } from './modals/OfficeModals';
 
 function Modals() {
   const modal = useGameStore((s) => s.modal);
@@ -25,6 +25,8 @@ function Modals() {
   switch (modal.type) {
     case 'boost':
       return <BoostModal />;
+    case 'confirmBuy':
+      return <ConfirmBuyModal dept={modal.dept} tier={modal.tier} />;
     case 'review':
       return <ReviewModal />;
     case 'jobhop':

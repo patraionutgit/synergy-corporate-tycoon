@@ -8,7 +8,7 @@ import { t } from '../../content/strings/i18n';
 import { D } from '../../engine/decimal';
 import { formatInt, formatNumber } from '../../engine/format';
 import { bulkPrevCost, bulkResCost, bulkVisCost, buyCount, canUnlockTier, isTierOpened, isTierRankOpen, tierUnlockCost, isAutomated, ownedBarFill, cycleSec, isTierUnlocked, tierRatePerSec, perCyclePayout, comboMult, type BuyAmount } from '../../engine/production';
-import { usePress } from '../hooks';
+import { usePress, useReleasePress } from '../hooks';
 import { getMods, useGame, useGameStore } from '../../store/gameStore';
 import { genName, genShort } from '../helpers';
 import type { GameState } from '../../engine/types';
@@ -214,12 +214,12 @@ export const GeneratorRow = memo(function GeneratorRow({ dept, tier }: { dept: D
     }
   };
 
-  // Hold the hire button to keep hiring the chosen amount every 0.4 s.
-  const hirePress = usePress(() => {
+  // Hires when the finger lifts (a scroll starting on it does nothing); hold it to keep hiring every 0.4 s.
+  const hirePress = useReleasePress(() => {
     if (toUnlock ? !canUnlock : !canHire) flashCost();
     if (toUnlock) unlock(dept, tier);
     else onHire();
-  }, 400);
+  });
   const tapPress = usePress(onTap);
   const collectPress = usePress(() => collect(dept, tier));
 

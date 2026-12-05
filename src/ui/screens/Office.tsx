@@ -25,6 +25,8 @@ function DeptTab({ dept }: { dept: DeptId }) {
     const n = s.depts[dept].gens.reduce((a, g) => a + (g.pendingInsights ?? 0), 0);
     return n > 0 ? formatNumber(n, s.settings.notation) : '';
   });
+  // "!" on a department that just opened, until its first role reaches 2.
+  const fresh = useGame((s) => dept !== DEPT_IDS[0] && isDeptUnlocked(s, dept) && s.depts[dept].gens[0].owned.lt(2));
   const on = current === dept;
   return (
     <button
@@ -64,6 +66,11 @@ function DeptTab({ dept }: { dept: DeptId }) {
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
           <Icon spec={DEPT_ICONS[dept]} size={24} />
           <span className="ol ol-sm" style={{ fontSize: 8.5, whiteSpace: 'nowrap', letterSpacing: '-0.02em' }}>{t(`dept.${dept}.tab`)}</span>
+        </span>
+      )}
+      {fresh && (
+        <span className="badge ol bounce" aria-label={t('office.newDept')} style={{ top: -4, left: 2, right: 'auto', background: 'var(--red)', color: '#fff', minWidth: 20, height: 20, fontSize: 15, lineHeight: '15px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
+          !
         </span>
       )}
       {badge && (
@@ -151,19 +158,37 @@ function BuyAmountPicker() {
   );
 }
 
+/** Active event production bonus, with its countdown. */
+function BuffTimer() {
+  const info = useGame((s) => {
+    const b = s.buffs.filter((x) => x.prodMult && x.prodMult > 1 && s.time < x.until).sort((a, c) => c.until - a.until)[0];
+    return b ? JSON.stringify({ x: +b.prodMult!.toFixed(2), dept: b.dept ?? '', left: formatDuration(b.until - s.time) }) : '';
+  });
+  if (!info) return null;
+  const b = JSON.parse(info) as { x: number; dept: DeptId | ''; left: string };
+  return (
+    <div
+      role="timer"
+      aria-label={t('office.buffAria', { x: b.x, time: b.left })}
+      className="ol ol-sm"
+      style={{ display: 'flex', alignItems: 'center', gap: 4, background: '#9E7BEA', border: '3px solid var(--outline)', borderRadius: 8, padding: '2px 6px', minHeight: 32, fontSize: 14, whiteSpace: 'nowrap' }}
+    >
+      {b.dept && <Icon spec={DEPT_ICONS[b.dept]} size={18} />}
+      ⚡ x{b.x} {b.left}
+    </div>
+  );
+}
+
 function Controls() {
   const openModal = useGameStore((s) => s.openModal);
   const boostLeft = useGame((s) => (s.time < s.boostUntil ? formatDuration(s.boostUntil - s.time) : ''));
   const dept = useGameStore((s) => s.dept);
   return (
-    <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, padding: '8px 10px 4px', position: 'relative' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px 6px', position: 'relative', zIndex: 5 }}>
       <button
         type="button"
         onClick={() => openModal({ type: 'boost' })}
         style={{
-          position: 'absolute',
-          left: 10,
-          top: 10,
           background: '#fff',
           color: '#2F8A2B',
           border: '3px solid var(--outline)',
@@ -171,22 +196,16 @@ function Controls() {
           font: '400 15px var(--font-display)',
           padding: '2px 8px',
           minHeight: 32,
-          zIndex: 2,
+          flexShrink: 0,
         }}
       >
         {boostLeft ? t('office.coffeeBreakActive', { time: boostLeft }) : t('office.coffeeBreak')}
       </button>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'center' }}>
+        <BuffTimer />
+      </div>
       <ManagerCvButton dept={dept} />
       <BuyAmountPicker />
-      <ChunkyButton
-        tone={boostLeft ? 'gold' : 'dark'}
-        size={18}
-        onClick={() => openModal({ type: 'boost' })}
-        ariaLabel={t('office.boostAria')}
-        style={{ color: boostLeft ? '#fff' : 'var(--green)', padding: '4px 10px' }}
-      >
-        x2
-      </ChunkyButton>
     </div>
   );
 }
@@ -258,8 +277,9 @@ export function Office() {
       <TopBar />
       <OkrStrip />
       <DeptBar />
+      {/* Stays put while the roles scroll under it. */}
+      <Controls />
       <div ref={scroller} className="scroll">
-        <Controls />
         <Tutorial />
         {unlocked ? (
           <>

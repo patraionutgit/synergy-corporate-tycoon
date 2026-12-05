@@ -62,6 +62,7 @@ export function newGame(seed: number, wallNow: number): GameState {
     morale: 100,
     buffs: [],
     boostUntil: 0,
+    buyWarnUntil: 0,
     nextEventAt: BALANCE.eventMinGapSec * 1000,
     event: null,
     stats: newRankStats(),

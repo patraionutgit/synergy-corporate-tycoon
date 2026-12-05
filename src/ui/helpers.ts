@@ -25,7 +25,7 @@ export function cvName(id: string): string {
 }
 
 /** "BIZ PARTNERS" → "Biz Partners", "STAND-UPS" → "Stand-ups". */
-const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s"])([a-z])/g, (_, p: string, c: string) => p + c.toUpperCase());
+export const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s"])([a-z])/g, (_, p: string, c: string) => p + c.toUpperCase());
 
 export function okrTitle(okr: OkrConfig, notation: Notation): string {
   const n = okrTarget(okr.goal);

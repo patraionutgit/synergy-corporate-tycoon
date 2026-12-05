@@ -1,20 +1,52 @@
 import { BALANCE } from '../../content/balance';
-import { DEPT_IDS } from '../../content/departments';
+import { DEPARTMENTS, DEPT_IDS, type DeptId } from '../../content/departments';
 import { GEN_ICONS, Icon } from '../../assets/icons';
 import { t } from '../../content/strings/i18n';
-import { formatDuration, formatNumber } from '../../engine/format';
+import { formatDuration, formatInt, formatNumber } from '../../engine/format';
+import { buyCount } from '../../engine/production';
 import type { OfflineReport } from '../../engine/offline';
 import { EVENT_BY_ID } from '../../engine/events';
 import { boostAdGainMs, boostAdWaitMs, canWatchBoostAd } from '../../engine/modifiers';
-import { useGame, useGameStore } from '../../store/gameStore';
+import { getMods, useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, Modal, OutlinedText, SpeechBubble } from '../components/basics';
-import { resName } from '../helpers';
+import { resName, titleCase } from '../helpers';
 
 /** "4H", "3H 57M", "45M". */
 function hoursMinutes(ms: number): string {
   const m = Math.floor(ms / 60000);
   const h = Math.floor(m / 60);
   return h && m % 60 ? `${h}H ${m % 60}M` : h ? `${h}H` : `${m}M`;
+}
+
+/** Warning before a purchase that barely changes anything (e.g. 600 more on top of 1M). */
+export function ConfirmBuyModal({ dept, tier }: { dept: DeptId; tier: number }) {
+  const notation = useGame((s) => s.settings.notation);
+  const info = useGame((s) => {
+    const n = buyCount(s, dept, tier, useGameStore.getState().buyAmount, getMods());
+    const owned = s.depts[dept].gens[tier].owned;
+    const pct = owned.gt(0) ? n.div(owned).toNumber() * 100 : 0;
+    return JSON.stringify({ n: formatInt(n, notation), owned: formatInt(owned, notation), pct: pct < 0.01 ? '<0.01' : pct.toFixed(2) });
+  });
+  const { n, owned, pct } = JSON.parse(info) as { n: string; owned: string; pct: string };
+  const confirm = useGameStore((s) => s.confirmPointlessBuy);
+  const close = useGameStore((s) => () => s.openModal(null));
+  return (
+    <Modal title={t('confirmBuy.title')} onClose={close} headBg="var(--gold)" headColor="var(--outline)">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <Icon spec={GEN_ICONS[DEPARTMENTS[dept].tiers[tier].icon]} size={56} />
+        <div style={{ font: '800 15px/1.35 var(--font-body)' }}>{t('confirmBuy.body', { owned, n, pct, name: titleCase(t(`gen.${dept}.${tier}.plural`)) })}</div>
+      </div>
+      <div style={{ display: 'flex', gap: 10 }}>
+        <ChunkyButton tone="grey" onClick={close} style={{ flex: 1 }}>
+          {t('confirmBuy.no')}
+        </ChunkyButton>
+        <ChunkyButton tone="green" onClick={() => confirm(dept, tier)} style={{ flex: 1 }}>
+          {t('confirmBuy.yes')}
+        </ChunkyButton>
+      </div>
+      <div style={{ font: '800 13px/1.35 var(--font-body)', color: 'var(--text-soft)', textAlign: 'center' }}>{t('confirmBuy.note')}</div>
+    </Modal>
+  );
 }
 
 export function BoostModal() {

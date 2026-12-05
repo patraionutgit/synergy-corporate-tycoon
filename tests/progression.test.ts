@@ -703,3 +703,15 @@ describe('fast roles', () => {
     expect(s.stats.produced.kitchen.toNumber()).toBeCloseTo(perCycle);
   });
 });
+
+describe('pointless purchases', () => {
+  it('flags buying under 0.1 % more of a stack of at least 1,000', async () => {
+    const { isPointlessBuy } = await import('../src/engine/production');
+    const s = newGame(1, 0);
+    s.depts.kitchen.gens[0].owned = D(1_000_000);
+    expect(isPointlessBuy(s, 'kitchen', 0, D(600))).toBe(true);
+    expect(isPointlessBuy(s, 'kitchen', 0, D(5000))).toBe(false);
+    s.depts.kitchen.gens[0].owned = D(500);
+    expect(isPointlessBuy(s, 'kitchen', 0, D(0.1))).toBe(false);
+  });
+});
