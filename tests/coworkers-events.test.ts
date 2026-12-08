@@ -41,9 +41,9 @@ describe('CV cards', () => {
     s.cvs['kitchen:crit'] = { level: 4, cards: 0 };
     expect(deptCritMult(s, 'kitchen')).toBe(48);
     expect(deptCritMult(s, 'comms')).toBe(3);
-    // Vision and Crisis managers upgrade at the epic (manager) price; Luck managers and employees at the common one.
-    for (const id of ['kitchen:mgr', 'kitchen:vis', 'kitchen:crit']) expect([1, 5, 10].map((l) => cvUpgradeInsights(l, id))).toEqual([100, 6000, 500000]);
-    for (const id of ['kitchen:0', 'kitchen:luck']) expect([1, 5, 10].map((l) => cvUpgradeInsights(l, id))).toEqual([50, 800, 20000]);
+    // Vision, Luck and Crisis managers upgrade at the epic (manager) price; employees at the common one.
+    for (const id of ['kitchen:mgr', 'kitchen:vis', 'kitchen:luck', 'kitchen:crit']) expect([1, 5, 10].map((l) => cvUpgradeInsights(l, id))).toEqual([100, 6000, 500000]);
+    for (const id of ['kitchen:0']) expect([1, 5, 10].map((l) => cvUpgradeInsights(l, id))).toEqual([50, 800, 20000]);
   });
 
   it('drop rates match the odds shown in the game (seeded statistical test)', () => {

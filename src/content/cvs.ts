@@ -70,7 +70,7 @@ export const CV_LEVEL_NEED = [2, 4, 10, 25, 50, 100, 250, 500, 1000, 2000];
 /** Insights every upgrade also costs (index 0 = level 1 → 2), so CVs are not upgraded the moment cards arrive. */
 export const CV_UPGRADE_INSIGHTS = [50, 100, 200, 500, 800, 1000, 2000, 4000, 8000, 20000];
 export const CV_MAX_LEVEL = CV_LEVEL_NEED.length + 1;
-/** Epic managers (manager, Vision and Crisis CVs) cost more Insights per upgrade: 100, 500, 1000, 2500, 6000, then about ×2.5 a level. */
+/** Epic managers (manager, Vision, Luck and Crisis CVs) cost more Insights per upgrade: 100, 500, 1000, 2500, 6000, then about ×2.5 a level. */
 export const MANAGER_UPGRADE_INSIGHTS = [100, 500, 1000, 2500, 6000, 15000, 35000, 80000, 200000, 500000];
 
 /**
@@ -81,7 +81,7 @@ export const MANAGER_UPGRADE_INSIGHTS = [100, 500, 1000, 2500, 6000, 15000, 3500
 export const CV_DROP_WEIGHTS: Record<CvKind, number> = { employee: 78, manager: 12, vision: 6, luck: 4, crit: 4 };
 
 /** CV kinds that upgrade at the epic manager price (MANAGER_UPGRADE_INSIGHTS). */
-export const EPIC_KINDS: CvKind[] = ['manager', 'vision', 'crit'];
+export const EPIC_KINDS: CvKind[] = ['manager', 'vision', 'luck', 'crit'];
 
 /** Insights to headhunt one specific CV. */
 export const CV_HEADHUNT_COST: Record<CvKind, number> = { employee: 30, manager: 150, vision: 200, luck: 200, crit: 200 };
