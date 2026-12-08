@@ -409,6 +409,7 @@ describe('advisors, luck and the shop', () => {
 
   it('luck is a critical strike: some cycles pay x3', () => {
     const s = automateAll(newGame(3, 0));
+    s.depts.kitchen.tiersOpen = 1; // the Intern is the newest role: x3
     s.advisors.luck = { level: 6, cards: 0 }; // 30 %
     const mods = computeMods(s);
     for (let i = 0; i < 1000; i++) stepProduction(s, mods, 1.2);
@@ -416,6 +417,14 @@ describe('advisors, luck and the shop', () => {
     // 30 % of cycles pay x3: 1 + 2 × 0.3 = 1.6 on average.
     expect(avg).toBeGreaterThan(1.45);
     expect(avg).toBeLessThan(1.75);
+  });
+
+  it('crits are x3 on the newest role of a department, +1 for each older one', async () => {
+    const { critMult } = await import('../src/engine/production');
+    const s = newGame(1, 0);
+    s.depts.kitchen.tiersOpen = 3;
+    expect([0, 1, 2].map((t) => critMult(s, 'kitchen', t))).toEqual([5, 4, 3]);
+    expect(critMult(s, 'comms', 0)).toBe(3);
   });
 
   it('a free shop folder every 3 hours, at most 2 stored; every 5th gold, every 50th red with an Advisor', () => {
@@ -713,5 +722,26 @@ describe('pointless purchases', () => {
     expect(isPointlessBuy(s, 'kitchen', 0, D(5000))).toBe(false);
     s.depts.kitchen.gens[0].owned = D(500);
     expect(isPointlessBuy(s, 'kitchen', 0, D(0.1))).toBe(false);
+  });
+});
+
+describe('previous-role cost cap', () => {
+  it('a unit never costs more than 1,000 of the role below', async () => {
+    const { unitCost, bulkPrevCost, maxAffordable } = await import('../src/engine/production');
+    const s = automateAll(newGame(1, 0));
+    const mods = computeMods(s);
+    s.depts.kitchen.gens[1].bought = 5000; // way past the cap
+    expect(unitCost('kitchen', 1, mods, s).prev.toNumber()).toBe(1000);
+    expect(bulkPrevCost(s, 'kitchen', 1, D(3), mods).toNumber()).toBe(3000);
+    s.depts.kitchen.gens[0].owned = D(10_500);
+    s.vis = D(1e9);
+    s.depts.kitchen.resource = D(1e9);
+    expect(maxAffordable(s, 'kitchen', 1, mods).toNumber()).toBe(10);
+    // Below the cap the price still grows, then flattens.
+    s.depts.kitchen.gens[1].bought = 0;
+    const first = unitCost('kitchen', 1, mods, s).prev.toNumber();
+    const many = bulkPrevCost(s, 'kitchen', 1, D(1000), mods).toNumber();
+    expect(many).toBeGreaterThan(first * 1000);
+    expect(many).toBeLessThanOrEqual(1000 * 1000);
   });
 });

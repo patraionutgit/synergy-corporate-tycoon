@@ -19,6 +19,8 @@ export const BALANCE = {
    * Units made by the tier above are free and do not raise the price.
    */
   costGrowth: [1, 1.02, 1.02, 1.025, 1.03, 1.03, 1.035, 1.035, 1.04, 1.04, 1.045, 1.05],
+  /** A unit never costs more than this many units of the role below, however many you bought. */
+  prevCostCap: 1000,
   /** VIS every unit costs, whatever the tier (higher tiers also cost units of the tier below). */
   /** VIS per step of hireVisCost: Intern 1, Coordinator 2...; each department starts one higher. */
   hireVis: 1,

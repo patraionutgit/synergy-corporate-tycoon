@@ -180,19 +180,29 @@ export function stepProduction(state: GameState, mods: Mods, dt: number, out?: G
       const cycles = auto ? Math.floor(gen.progress) : 1;
       gen.progress = auto ? gen.progress - cycles : 0;
       if (!auto) gen.running = false;
-      // Luck: a chance of a critical strike, x3 this payout.
+      // Luck: a chance of a critical strike (x3 on the newest role, more on older ones).
       const lucky = nextFloat(state.rng) < deptLuck(state, dept);
-      const amount = perCyclePayout(state, dept, tier, mods).mul((cycles / parts) * (lucky ? CRIT_MULT : 1));
+      const mult = lucky ? critMult(state, dept, tier) : 1;
+      const amount = perCyclePayout(state, dept, tier, mods).mul((cycles / parts) * mult);
       if (tier === 0) {
         addWork(state, dept, amount);
-        out?.push({ type: 'payout', dept, tier, units: amount, lucky });
+        out?.push({ type: 'payout', dept, tier, units: amount, lucky, mult });
       } else {
         ds.gens[tier - 1].owned = ds.gens[tier - 1].owned.add(amount);
-        if (lucky) out?.push({ type: 'payout', dept, tier, units: amount, lucky });
+        if (lucky) out?.push({ type: 'payout', dept, tier, units: amount, lucky, mult });
       }
     }
   }
   notePeaks(state, out);
+}
+
+/**
+ * Critical strike multiplier of a role: x3 on the newest role unlocked in its
+ * department, x4 on the one before, x5 before that, and so on.
+ */
+export function critMult(state: GameState, dept: DeptId, tier: number): number {
+  const newest = Math.max(0, (state.depts[dept].tiersOpen ?? 1) - 1);
+  return CRIT_MULT + Math.max(0, newest - tier);
 }
 
 /**
@@ -260,16 +270,29 @@ export function hireVisCost(dept: DeptId, tier: number): number {
 /** Price of the next unit (× card discounts on the lower-tier part). */
 export function unitCost(dept: DeptId, tier: number, mods: Mods, state?: GameState): UnitCost {
   const n = state ? bought(state, dept, tier) : 0;
-  const prev = tier === 0 ? ZERO : D(BALANCE.costGrowth[tier]).pow(n).mul(prevBase(dept, tier, mods));
+  const prev = tier === 0 ? ZERO : dmin(D(BALANCE.costGrowth[tier]).pow(n).mul(prevBase(dept, tier, mods)), D(BALANCE.prevCostCap));
   return { vis: D(hireVisCost(dept, tier)), prev, res: D(hireResCost(tier)) };
 }
 
-/** Units of the tier below that the next `n` units cost (geometric series; 0 for tier 1). */
+/**
+ * How many more units still pay the growing price before the unit price hits
+ * the cap (prevCostCap); after that every unit costs the cap.
+ */
+function unitsBeforeCap(first: Decimal, g: number): Decimal | null {
+  if (first.gte(BALANCE.prevCostCap)) return ZERO;
+  if (g === 1) return null; // never reaches the cap
+  return D(Math.ceil(Math.log10(BALANCE.prevCostCap / first.toNumber()) / Math.log10(g)));
+}
+
+/** Units of the tier below that the next `n` units cost (geometric series up to the cap, then flat; 0 for tier 1). */
 export function bulkPrevCost(state: GameState, dept: DeptId, tier: number, n: Decimal, mods: Mods): Decimal {
   if (tier === 0) return ZERO;
   const g = BALANCE.costGrowth[tier];
   const first = unitCost(dept, tier, mods, state).prev;
-  return g === 1 ? first.mul(n) : first.mul(D(g).pow(n).sub(1)).div(g - 1);
+  const before = unitsBeforeCap(first, g);
+  const growing = before === null ? n : dmin(n, before);
+  const geo = g === 1 ? first.mul(growing) : first.mul(D(g).pow(growing).sub(1)).div(g - 1);
+  return geo.add(n.sub(growing).mul(BALANCE.prevCostCap));
 }
 
 /** VIS that the next `n` units of a role cost. */
@@ -345,7 +368,11 @@ export function maxAffordable(state: GameState, dept: DeptId, tier: number, mods
   const money = state.depts[dept].gens[tier - 1].owned.mul(share);
   if (money.lt(first)) return ZERO;
   const g = BALANCE.costGrowth[tier];
-  let n = g === 1 ? money.div(first).floor() : D(money.mul(g - 1).div(first).add(1).log10() / Math.log10(g)).floor();
+  const growing = unitsBeforeCap(first, g);
+  const growingCost = growing === null ? null : bulkPrevCost(state, dept, tier, growing, mods);
+  let n: Decimal;
+  if (growing !== null && growingCost !== null && money.gte(growingCost)) n = growing.add(money.sub(growingCost).div(BALANCE.prevCostCap).floor());
+  else n = g === 1 ? money.div(first).floor() : D(money.mul(g - 1).div(first).add(1).log10() / Math.log10(g)).floor();
   while (n.gt(0) && bulkPrevCost(state, dept, tier, n, mods).gt(money)) n = n.sub(1); // float guard
   return dmin(byVis, n.max(0));
 }

@@ -396,7 +396,7 @@ function handleEvents(events: GameEvent[]): void {
         if (!e.lucky && now - lastFloater < 450) break;
         if (!e.lucky) lastFloater = now;
         const id = ++floaterId;
-        const text = e.lucky ? `${t('office.crit')} +${formatNumber(e.units, s.settings.notation)}` : `+${formatNumber(e.units, s.settings.notation)}`;
+        const text = e.lucky ? `${t('office.crit', { x: e.mult ?? 3 })} +${formatNumber(e.units, s.settings.notation)}` : `+${formatNumber(e.units, s.settings.notation)}`;
         useGameStore.setState((st) => ({ floaters: [...st.floaters.slice(-7), { id, dept: e.dept, tier: e.tier ?? 0, text, crit: e.lucky }] }));
         setTimeout(() => useGameStore.setState((st) => ({ floaters: st.floaters.filter((f) => f.id !== id) })), 1300);
         break;

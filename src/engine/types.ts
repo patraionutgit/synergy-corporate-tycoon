@@ -166,7 +166,7 @@ export interface GameState {
 /** Notifications the engine emits for the UI (floating numbers, toasts...). */
 export type GameEvent =
   /** Tier 1 finished a cycle and added work to the stock (UI shows a floating number). */
-  | { type: 'payout'; dept: DeptId; tier?: number; units: Decimal; lucky?: boolean }
+  | { type: 'payout'; dept: DeptId; tier?: number; units: Decimal; lucky?: boolean; mult?: number }
   | { type: 'okrDone'; id: string }
   /** A role reached a new power of ten (`count` = exponent) and paid Insights. */
   | { type: 'levelUp'; dept: DeptId; tier: number; count: number; insights: number }
