@@ -19,7 +19,7 @@ import { applyOffline, createRng, drawCvs, drawGoldCvs, newGame, nextFloat, next
 import { STEP_MS, inSession, manage, yearHours } from './policy';
 
 const YEARS = BALANCE.maxYear;
-const STRETCH = Number(process.env.KPI_STRETCH ?? 1.3);
+const STRETCH = Number(process.env.KPI_STRETCH ?? 1);
 /** Share of what the reference player reached that a KPI asks for (own / produce). */
 const OWN_SHARE = Number(process.env.KPI_OWN ?? 0.9);
 const PRODUCE_SHARE = Number(process.env.KPI_PRODUCE ?? 0.9);
@@ -29,7 +29,7 @@ const PRODUCE_SHARE = Number(process.env.KPI_PRODUCE ?? 0.9);
  * folders and CVs per hour), most of all late in the game, so late years need
  * far bigger targets. Tuned with `npm run sim`: year 100 in about 82 days, close to the planned curve all the way (very sensitive: x1.35 on every step gave 187 days).
  */
-const STRETCH_STEPS: [number, number][] = JSON.parse(process.env.KPI_STRETCH_STEPS ?? '[[1,2.2],[51,4.45],[71,6.6],[81,10.9],[91,13.2]]');
+const STRETCH_STEPS: [number, number][] = JSON.parse(process.env.KPI_STRETCH_STEPS ?? '[[1,1]]');
 function stretchFor(year: number): number {
   let v = STRETCH;
   for (const [from, s] of STRETCH_STEPS) if (year >= from) v = s;
@@ -57,11 +57,11 @@ const PATTERN: ('own' | 'produce' | 'cv')[] = ['own', 'produce', 'own', 'cv', 'p
 
 /**
  * Departments take turns: each KPI goes to the open department used least so far
- * this year (the newer one first on a tie), so a year mixes Coffee, Emails and
- * the rest instead of asking only for the newest department.
+ * this year (the older one first on a tie), so a year starts with Coffee, Emails
+ * and the rest, and the newest department comes last.
  */
 function nextDept(candidates: DeptId[], deptUse: Map<DeptId, number>): DeptId | undefined {
-  return [...candidates].sort((a, b) => (deptUse.get(a) ?? 0) - (deptUse.get(b) ?? 0) || DEPT_IDS.indexOf(b) - DEPT_IDS.indexOf(a))[0];
+  return [...candidates].sort((a, b) => (deptUse.get(a) ?? 0) - (deptUse.get(b) ?? 0) || DEPT_IDS.indexOf(a) - DEPT_IDS.indexOf(b))[0];
 }
 
 function rowFrom(snap: Snapshot, j: number, used: Set<string>, deptUse: Map<DeptId, number>): Row {

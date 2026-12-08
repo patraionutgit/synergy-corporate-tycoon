@@ -136,6 +136,8 @@ export interface GameState {
   shop: { ready: number; since: number; opened: number };
   /** Perfect attendance: days in a row the game was opened, and the local day last claimed. */
   attendance: { streak: number; lastDay: number };
+  /** Personal Brand level (bought with VIS; never resets). */
+  brand: number;
   /** Highest role ever unlocked per department (0-based), kept across years and job-hops. */
   discovered: Record<DeptId, number>;
   /** CV collection (kept across promotions and job-hops). */

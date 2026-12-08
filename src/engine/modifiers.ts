@@ -157,6 +157,10 @@ export function computeMods(state: GameState, opts: { coworkers?: boolean } = {}
   // CV collections: a permanent bonus per department.
   for (const d of DEPT_IDS) m.prod[d] *= 1 + collectionBonus(state, d);
 
+  // Personal Brand (bought with VIS, kept across years): +5 % production per level.
+  const brand = 1 + BALANCE.brandBonusPerLevel * (state.brand ?? 0);
+  for (const d of DEPT_IDS) m.prod[d] *= brand;
+
   const rm = yearMultiplier(state.years);
   for (const d of DEPT_IDS) m.vis[d] *= rm;
   m.visGlobal *= rm;

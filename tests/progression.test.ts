@@ -341,24 +341,24 @@ describe('100 years', () => {
     expect(s.insights).toBeGreaterThan(0);
   });
 
-  it('every department has 12 roles; higher ones open with the years', () => {
+  it('every department has 22 roles; higher ones open with the years', () => {
     const s = newGame(1, 0);
-    expect(s.depts.kitchen.gens).toHaveLength(12);
+    expect(s.depts.kitchen.gens).toHaveLength(22);
     s.depts.kitchen.resource = D('1e30');
     for (let t = 1; t <= 3; t++) expect(unlockTier(s, 'kitchen', t)).toBe(true);
-    expect(unlockTier(s, 'kitchen', 4)).toBe(false); // year 3
-    s.years = 3;
+    expect(unlockTier(s, 'kitchen', 4)).toBe(false); // year 2
+    s.years = 2;
     expect(unlockTier(s, 'kitchen', 4)).toBe(true);
   });
 
-  it('old saves get 12 roles and a title that fits their year', () => {
+  it('old saves get all 22 roles and a title that fits their year', () => {
     const raw = JSON.parse(serialize(newGame(1, 0)));
     raw.version = 7;
     raw.years = 4;
     raw.rank = 3;
     for (const d of Object.values<any>(raw.depts)) d.gens = d.gens.slice(0, 5);
     const loaded = deserialize(JSON.stringify(raw));
-    expect(loaded.depts.comms.gens).toHaveLength(12);
+    expect(loaded.depts.comms.gens).toHaveLength(22);
     expect(loaded.rank).toBe(1);
   });
 });
@@ -555,14 +555,14 @@ describe('perfect attendance', () => {
 });
 
 describe('CV collections', () => {
-  it('finding CVs of a department raises its production: 5 → +5 %, 10 → +10 %, all 15 → +25 %', async () => {
+  it('finding CVs of a department raises its production: 5 → +5 %, 10 → +10 %, all 25 → +40 %', async () => {
     const { COLLECTION_STEPS } = await import('../src/content/collections');
     const { collectionBonus, collectionSize } = await import('../src/engine/collections');
     const { computeMods } = await import('../src/engine/modifiers');
-    COLLECTION_STEPS.push({ found: 5, bonus: 0.05 }, { found: 10, bonus: 0.1 }, { found: 15, bonus: 0.25 });
+    COLLECTION_STEPS.push({ found: 5, bonus: 0.05 }, { found: 10, bonus: 0.1 }, { found: 25, bonus: 0.4 });
     try {
       const s = newGame(1, 0);
-      expect(collectionSize('kitchen')).toBe(15);
+      expect(collectionSize('kitchen')).toBe(25);
       const base = computeMods(s).prod.kitchen;
       const ids = CVS.filter((c) => c.dept === 'kitchen').map((c) => c.id);
       ids.slice(0, 5).forEach((id) => (s.cvs[id] = { level: 1, cards: 1 }));
@@ -570,7 +570,7 @@ describe('CV collections', () => {
       expect(computeMods(s).prod.kitchen).toBeCloseTo(base * 1.05);
       expect(computeMods(s).prod.comms).toBeCloseTo(base);
       ids.forEach((id) => (s.cvs[id] = { level: 2, cards: 0 }));
-      expect(collectionBonus(s, 'kitchen')).toBe(0.25);
+      expect(collectionBonus(s, 'kitchen')).toBe(0.4);
     } finally {
       COLLECTION_STEPS.splice(0, COLLECTION_STEPS.length);
     }
@@ -743,5 +743,36 @@ describe('previous-role cost cap', () => {
     const many = bulkPrevCost(s, 'kitchen', 1, D(1000), mods).toNumber();
     expect(many).toBeGreaterThan(first * 1000);
     expect(many).toBeLessThanOrEqual(1000 * 1000);
+  });
+});
+
+describe('Visibility sinks', () => {
+  it('Personal Brand costs growing VIS, adds 5 % production per level and survives promotions', async () => {
+    const { brandCost, buyBrand } = await import('../src/engine/brand');
+    const { resetRun } = await import('../src/engine/state');
+    const s = newGame(1, 0);
+    const before = computeMods(s).prod.kitchen;
+    s.vis = D(500);
+    expect(buyBrand(s)).toBe(true);
+    expect(s.vis.toNumber()).toBe(0);
+    expect(brandCost(1).toNumber()).toBe(1250);
+    expect(buyBrand(s)).toBe(false);
+    expect(computeMods(s).prod.kitchen).toBeCloseTo(before * 1.05);
+    resetRun(s);
+    expect(s.brand).toBe(1);
+  });
+
+  it('a campaign costs 30 minutes of VIS income and doubles one department for 15 minutes', async () => {
+    const { campaignCost, launchCampaign, campaignLeft } = await import('../src/engine/brand');
+    const s = newGame(1, 0);
+    const mods = computeMods(s);
+    expect(campaignCost(s, mods).toNumber()).toBe(1800); // 1 VIS/s x 1800 s
+    s.vis = D(5000);
+    expect(launchCampaign(s, 'kitchen', mods)).toBe(true);
+    expect(s.vis.toNumber()).toBe(3200);
+    expect(launchCampaign(s, 'kitchen', mods)).toBe(false); // one at a time
+    expect(campaignLeft(s, 'kitchen')).toBe(900_000);
+    expect(computeMods(s).prod.kitchen).toBeCloseTo(mods.prod.kitchen * 2);
+    expect(computeMods(s).prod.comms).toBeCloseTo(mods.prod.comms);
   });
 });

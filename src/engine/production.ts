@@ -373,7 +373,8 @@ export function maxAffordable(state: GameState, dept: DeptId, tier: number, mods
   let n: Decimal;
   if (growing !== null && growingCost !== null && money.gte(growingCost)) n = growing.add(money.sub(growingCost).div(BALANCE.prevCostCap).floor());
   else n = g === 1 ? money.div(first).floor() : D(money.mul(g - 1).div(first).add(1).log10() / Math.log10(g)).floor();
-  while (n.gt(0) && bulkPrevCost(state, dept, tier, n, mods).gt(money)) n = n.sub(1); // float guard
+  // Float guard. Steps down by at least a billionth of n: above ~1e16, n - 1 === n and the loop would never end.
+  while (n.gt(0) && bulkPrevCost(state, dept, tier, n, mods).gt(money)) n = n.sub(D(1).max(n.mul(1e-9).floor()));
   return dmin(byVis, n.max(0));
 }
 

@@ -1,4 +1,5 @@
 import type { Portrait } from './coworkers';
+import { TIER_COUNT } from './departments';
 
 const SKIN = ['#F2C9A0', '#E0AC7E', '#C68A5C', '#8D5A3B', '#F7D7B5', '#A86F48', '#5E3B26'];
 const HAIR_COLOR = ['#2B1D14', '#5A3A22', '#C9822B', '#E8C35A', '#7A7F88', '#B23A2E', '#1B1D22', '#D9D9D9'];
@@ -31,7 +32,8 @@ const DEPTS = ['kitchen', 'comms', 'controlling', 'strategy', 'meetings'];
 
 export const CV_PORTRAITS: Record<string, Portrait> = Object.fromEntries(
   DEPTS.flatMap((dept, d) => [
-    ...Array.from({ length: 12 }, (_, tier) => [`${dept}:${tier}`, character(d * 14 + tier, 'employee', tier)] as const),
+    // Roles 13-22 came later: their own index range so the first 12 keep their faces.
+    ...Array.from({ length: TIER_COUNT }, (_, tier) => [`${dept}:${tier}`, character(tier < 12 ? d * 14 + tier : 200 + d * 10 + tier, 'employee', tier)] as const),
     [`${dept}:mgr`, character(d * 14 + 12, 'manager', 0)] as const,
     [`${dept}:vis`, character(d * 14 + 13, 'vision', 0)] as const,
     [`${dept}:luck`, { ...character(d * 14 + 7, 'luck', 0), tie: '#7BD650', mouth: 'smile' }] as const,

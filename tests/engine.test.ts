@@ -167,6 +167,18 @@ describe('hiring and costs', () => {
     expect(maxAffordable(s, 'comms', 1, mods).toNumber()).toBe(0); // no VIS, no hire
   });
 
+  it('max affordable ends with huge stacks of the tier below (no endless float guard)', () => {
+    const s = withComms();
+    const mods = computeMods(s);
+    s.vis = D('1e40');
+    for (const owned of ['1e19', '1e25', '3.7e33', '1e60']) {
+      s.depts.comms.gens[0].owned = D(owned);
+      const n = maxAffordable(s, 'comms', 1, mods);
+      expect(n.gt(0)).toBe(true);
+      expect(bulkCost(s, 'comms', 1, n, mods).lte(s.depts.comms.gens[0].owned)).toBe(true);
+    }
+  });
+
   it('x10 buys fewer when that is all you can afford', () => {
     const s = fresh();
     const mods = computeMods(s);
@@ -232,9 +244,9 @@ describe('OKRs and promotion', () => {
 
   it('OKRs complete from stats; the letter grants Insights and CV cards', () => {
     const s = fresh();
-    const first = OKRS[0][0]; // year 1 starts with "have N Coordinators"
+    const first = OKRS[0][0]; // year 1 starts with "have N <role>"
     expect(first.goal.type).toBe('own');
-    s.depts.kitchen.gens[1].owned = D(1000);
+    if (first.goal.type === 'own') s.depts[first.goal.dept].gens[first.goal.tier - 1].owned = D(1e6);
     tick(s, 100);
     expect(s.okrDone).toContain(first.id);
     const before = s.insights;

@@ -7,7 +7,7 @@ export const BALANCE = {
   tickMs: 100,
 
   /** Base cycle duration per tier (index 0 = tier 1). */
-  cycleSec: [1.2, 3, 6, 12, 24, 48, 90, 180, 360, 720, 1440, 2880],
+  cycleSec: [1.2, 3, 6, 12, 24, 48, 90, 180, 360, 720, 1440, 2880, 3600, 4500, 5400, 7200, 9000, 10800, 14400, 18000, 21600, 28800],
   /** At or below this cycle time (automated jobs) the bar is drawn permanently full and shows "/ SEC". */
   fastCycleSec: 1,
   /** Roles at the 1 s cycle pay in this many parts per second, so the numbers move smoothly. */
@@ -18,7 +18,7 @@ export const BALANCE = {
    * Flat lower-tier prices make the chain grow exponentially (the sim overflowed in ~3 h).
    * Units made by the tier above are free and do not raise the price.
    */
-  costGrowth: [1, 1.02, 1.02, 1.025, 1.03, 1.03, 1.035, 1.035, 1.04, 1.04, 1.045, 1.05],
+  costGrowth: [1, 1.02, 1.02, 1.025, 1.03, 1.03, 1.035, 1.035, 1.04, 1.04, 1.045, 1.05, 1.05, 1.05, 1.055, 1.055, 1.06, 1.06, 1.065, 1.065, 1.07, 1.07],
   /** A unit never costs more than this many units of the role below, however many you bought. */
   prevCostCap: 1000,
   /** VIS every unit costs, whatever the tier (higher tiers also cost units of the tier below). */
@@ -28,16 +28,16 @@ export const BALANCE = {
   hireResBase: 2,
   hireResGrowth: 50,
   /** Base units of the tier below that one unit of tier k costs (index = tier). Tier 2+ costs no VIS. */
-  prevTierCost: [0, 10, 15, 20, 25, 30, 40, 50, 60, 75, 90, 100],
+  prevTierCost: [0, 10, 15, 20, 25, 30, 40, 50, 60, 75, 90, 100, 100, 100, 120, 120, 150, 150, 200, 200, 250, 250],
   /**
    * Work of the department you must have saved to unlock a tier for the year
    * (index = tier; tier 1 is always open). Unlocking spends it.
    */
-  tierUnlockCost: [0, 500, 5e4, 5e6, 5e8, 5e10, 5e12, 5e14, 5e16, 5e18, 5e20, 5e22],
+  tierUnlockCost: [0, 500, 5e4, 5e6, 5e8, 5e10, 5e12, 5e14, 5e16, 5e18, 5e20, 5e22, 5e24, 5e26, 5e28, 5e30, 5e32, 5e34, 5e36, 5e38, 5e40, 5e42],
   /** Year in the corporation from which a tier can be unlocked at all (index = tier). */
-  tierUnlockYear: [1, 1, 1, 1, 3, 6, 10, 16, 24, 35, 50, 70],
+  tierUnlockYear: [1, 1, 1, 1, 2, 4, 6, 9, 12, 16, 20, 25, 30, 35, 40, 46, 52, 58, 65, 72, 80, 90],
   /** Tier k (k ≥ 2) output: units of tier k-1 per unit per cycle (index = tier; tier 1 is per department). */
-  tierOutput: [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  tierOutput: [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
 
   /**
    * Insights for every new power of ten a role reaches (10, 100, 1000...):
@@ -65,6 +65,16 @@ export const BALANCE = {
   comboStep: 0.2,
   comboMax: 3,
   comboWindowMs: 1000,
+
+  /** Personal Brand: level L costs brandCostBase × brandCostGrowth^L VIS and adds brandBonusPerLevel production. */
+  brandCostBase: 500,
+  brandCostGrowth: 2.5,
+  brandBonusPerLevel: 0.05,
+  /** Campaigns: cost campaignIncomeSec seconds of VIS income (at least campaignMinCost), x campaignMult production in one department for campaignSec. */
+  campaignIncomeSec: 1800,
+  campaignMinCost: 100,
+  campaignMult: 2,
+  campaignSec: 900,
 
   /** VIS per second you always get (before Vision upgrades and the rank multiplier). */
   visBasePerSec: 1,

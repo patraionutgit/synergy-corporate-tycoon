@@ -1,4 +1,5 @@
 import { CVS } from '../content/cvs';
+import { buyBrand, launchCampaign } from '../engine/brand';
 import { create } from 'zustand';
 import { BALANCE } from '../content/balance';
 import type { DeptId } from '../content/departments';
@@ -105,6 +106,8 @@ interface Store {
   hire(dept: DeptId, tier: number, force?: boolean): void;
   /** "Yes" on the pointless-purchase warning: buys and keeps the warning quiet for an hour. */
   confirmPointlessBuy(dept: DeptId, tier: number): void;
+  buyBrandLevel(): void;
+  launchCampaign(dept: DeptId): void;
   unlockTier(dept: DeptId, tier: number): void;
   openShopFolder(): void;
   claimAttendance(): void;
@@ -259,6 +262,18 @@ export const useGameStore = create<Store>((set, get) => {
         void hapticLight(g().settings.haptics);
         if (g().tutorialStep === 3 && dept === 'kitchen') get().advanceTutorial(4);
       } else fx('error');
+      commit();
+    },
+    buyBrandLevel: () => {
+      const ok = buyBrand(g());
+      fx(ok ? 'promote' : 'error');
+      if (ok) void hapticLight(g().settings.haptics);
+      commit();
+    },
+    launchCampaign: (dept) => {
+      const ok = launchCampaign(g(), dept, getMods());
+      fx(ok ? 'claim' : 'error');
+      if (ok) void hapticLight(g().settings.haptics);
       commit();
     },
     confirmPointlessBuy: (dept, tier) => {

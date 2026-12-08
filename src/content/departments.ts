@@ -43,28 +43,28 @@ export const DEPARTMENTS: Record<DeptId, DeptConfig> = {
   kitchen: {
     id: 'kitchen',
     unlock: null,
-    tiers: tiers(1, ['mug', 'badge', 'gradcap', 'university', 'coffeemachine', 'wrench', 'cloche', 'heart', 'sack', 'plant', 'rocket', 'factory']),
+    tiers: tiers(1, ['mug', 'badge', 'gradcap', 'university', 'coffeemachine', 'wrench', 'cloche', 'heart', 'sack', 'plant', 'rocket', 'factory', 'fedora', 'futures', 'robotarm', 'spacestation', 'dome', 'mars', 'portal', 'beanking', 'supernova', 'bigbean']),
   },
   comms: {
     id: 'comms',
     unlock: { after: 'kitchen', amount: 5e6 },
-    tiers: tiers(6, ['laptop', 'envelope', 'clipboard', 'briefcase', 'director', 'megaphone', 'starbadge', 'newspaper', 'papers', 'server', 'satellite', 'cloud']),
+    tiers: tiers(6, ['laptop', 'envelope', 'clipboard', 'briefcase', 'director', 'megaphone', 'starbadge', 'newspaper', 'papers', 'server', 'satellite', 'cloud', 'fishhook', 'mindwave', 'sleep', 'hologram', 'shades', 'notes', 'ringplanet', 'alien', 'wormhole', 'thermometer']),
   },
   controlling: {
     id: 'controlling',
     unlock: { after: 'comms', amount: 1e9 },
-    tiers: tiers(3, ['calculator', 'sheet', 'bubble', 'trophy', 'globe', 'magnifier', 'drop', 'robot', 'atom', 'gavel', 'moon', 'eye']),
+    tiers: tiers(3, ['calculator', 'sheet', 'bubble', 'trophy', 'globe', 'magnifier', 'drop', 'robot', 'atom', 'gavel', 'moon', 'eye', 'hood', 'rewind', 'ledger', 'dyson', 'asteroid', 'stamp', 'scroll', 'cubegrid', 'telescope', 'scales']),
   },
   strategy: {
     id: 'strategy',
     unlock: { after: 'controlling', amount: 1e12 },
-    tiers: tiers(2, ['projector', 'consultant', 'tower', 'bigfour', 'butterfly', 'bulb', 'mic', 'book', 'pyramid', 'mountain', 'crystal', 'spiral']),
+    tiers: tiers(2, ['projector', 'consultant', 'tower', 'bigfour', 'butterfly', 'bulb', 'mic', 'book', 'pyramid', 'mountain', 'crystal', 'spiral', 'candle', 'zodiac', 'mirror', 'reactor', 'sun', 'gear', 'matrix4', 'galaxybrain', 'flame', 'tablet']),
   },
   meetings: {
     id: 'meetings',
     unlock: { after: 'strategy', amount: 1e15 },
-    tiers: tiers(1, ['stopwatch', 'calendar', 'postit', 'palm', 'yacht', 'podium', 'ticket', 'tent', 'pie', 'flags', 'vr', 'hourglass']),
+    tiers: tiers(1, ['stopwatch', 'calendar', 'postit', 'palm', 'yacht', 'podium', 'ticket', 'tent', 'pie', 'flags', 'vr', 'hourglass', 'nestedcal', 'door', 'lizard', 'vat', 'bunker', 'hollowearth', 'clapper', 'ufo', 'loop', 'raisedhand']),
   },
 };
 
-export const TIER_COUNT = 12;
+export const TIER_COUNT = 22;

@@ -119,6 +119,16 @@ export const MIGRATIONS: Record<number, (raw: any) => any> = {
   9: (raw) => ({ ...raw, version: 10, advisors: {}, shop: { ready: 1, since: Date.now(), opened: 0 } }),
   // v10 → v11: perfect attendance streak and the notifications setting.
   10: (raw) => ({ ...raw, version: 11, attendance: { streak: 0, lastDay: 0 }, settings: { ...raw.settings, notifications: true } }),
+  // v11 → v12: 22 roles per department (10 new ones on top).
+  11: (raw) => {
+    const depts: any = {};
+    for (const [id, d] of Object.entries<any>(raw.depts ?? {})) {
+      const gens = [...(d.gens ?? [])];
+      while (gens.length < TIER_COUNT) gens.push({ owned: { $d: '0' }, progress: 0, peakExp: 0 });
+      depts[id] = { ...d, gens };
+    }
+    return { ...raw, version: 12, depts };
+  },
 };
 
 export function migrate(raw: any): any {
