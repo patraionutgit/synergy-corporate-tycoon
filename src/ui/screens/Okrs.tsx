@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { okrTarget, type OkrConfig } from '../../content/okrs';
 import { t, tList } from '../../content/strings/i18n';
 import { formatNumber } from '../../engine/format';
+import { dmin } from '../../engine/decimal';
 import { activeOkrs, okrCount, okrProgress, okrRatio, rankOkrs, upcomingOkrs } from '../../engine/okrs';
 import { isTopRank } from '../../engine/rank';
 import { useGame, useGameStore } from '../../store/gameStore';
@@ -16,7 +17,7 @@ function ActiveOkr({ okr }: { okr: OkrConfig }) {
   const ratio = useGame((s) => okrRatio(s, okr));
   const prog = useGame((s) => {
     const target = okrTarget(okr.goal);
-    return `${formatNumber(Math.min(okrProgress(s, okr), target), s.settings.notation)} / ${formatNumber(target, s.settings.notation)}`;
+    return `${formatNumber(dmin(okrProgress(s, okr), target), s.settings.notation)} / ${formatNumber(target, s.settings.notation)}`;
   });
   const claim = useGameStore((s) => s.claim);
   const folder = useGame((s) => s.folders[okr.id] ?? 'normal');

@@ -7,7 +7,7 @@ import type { GameState } from './types';
 
 export const isTopRank = (rank: number) => rank >= RANK_COUNT - 1;
 
-/** Rank title for a year in the corporation: Intern years 1–2, Junior Associate 3–5 ... CEO from year 85. */
+/** Rank title for a year in the corporation: Intern years 1–2 ... CEO from year 85, Reptilian Intern from 101 ... Reptilian CEO from 185. */
 export function rankForYear(years: number): number {
   let rank = 0;
   BALANCE.rankStartYear.forEach((start, i) => {

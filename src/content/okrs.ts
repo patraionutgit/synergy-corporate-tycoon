@@ -1,3 +1,4 @@
+import { D, ONE, dmax, type Decimal, type DecimalSource } from '../engine/decimal';
 import type { DeptId } from './departments';
 import { folderInsightScale, kpiStep } from './folders';
 import { KPI_ROWS } from './kpis.generated';
@@ -10,8 +11,8 @@ import { KPI_ROWS } from './kpis.generated';
  * The other goal types still work in the engine for future content.
  */
 export type OkrGoal =
-  | { type: 'produce'; dept: DeptId; amount: number }
-  | { type: 'own'; dept: DeptId; tier: number; count: number }
+  | { type: 'produce'; dept: DeptId; amount: Decimal }
+  | { type: 'own'; dept: DeptId; tier: number; count: Decimal }
   | { type: 'taps'; dept?: DeptId; count: number }
   | { type: 'earnVis'; amount: number }
   | { type: 'visRate'; amount: number }
@@ -31,11 +32,12 @@ export interface OkrConfig {
 
 /**
  * Rows: ['own', dept, tier (1-based), count] · ['produce', dept, amount] · ['cv', count].
- * The rows for years 1–100 live in kpis.generated.ts, written by `npm run gen-kpis`
+ * The rows for years 1–200 live in kpis.generated.ts, written by `npm run gen-kpis`
  * (a reference player plays every year for its target time; the targets come
  * from what it reached, so every year is doable and the pace adds up to ~3 months).
  */
-export type Row = ['own', DeptId, number, number] | ['produce', DeptId, number] | ['cv', number];
+/** Huge amounts (past ~1e300) are written as strings like '4.1e450'. */
+export type Row = ['own', DeptId, number, number | string] | ['produce', DeptId, number | string] | ['cv', number];
 
 const PRODUCE_TITLE: Record<DeptId, string> = {
   kitchen: 'okr.coffeesBefore9',
@@ -50,12 +52,18 @@ function niceRound(n: number): number {
   return n < 100 ? Math.round(n) : Number(n.toPrecision(2));
 }
 
+/** niceRound for amounts past what a JS number holds. */
+function niceRoundD(n: DecimalSource): Decimal {
+  const d = D(n);
+  return d.lt(100) ? d.round() : D(d.toPrecision(2));
+}
+
 function toGoal(r: Row): { goal: OkrGoal; titleKey: string } {
   switch (r[0]) {
     case 'own':
-      return { goal: { type: 'own', dept: r[1], tier: r[2], count: Math.max(1, Math.round(r[3])) }, titleKey: 'okr.own' };
+      return { goal: { type: 'own', dept: r[1], tier: r[2], count: dmax(ONE, D(r[3]).round()) }, titleKey: 'okr.own' };
     case 'produce':
-      return { goal: { type: 'produce', dept: r[1], amount: niceRound(r[2]) }, titleKey: PRODUCE_TITLE[r[1]] };
+      return { goal: { type: 'produce', dept: r[1], amount: niceRoundD(r[2]) }, titleKey: PRODUCE_TITLE[r[1]] };
     case 'cv':
       return { goal: { type: 'genUpgrades', count: r[1] }, titleKey: r[1] === 1 ? 'okr.genUpgradesOne' : 'okr.genUpgrades' };
   }
@@ -113,14 +121,14 @@ export function okrsRequired(years: number): number {
   return Math.min(kpiStep(years).kpis, yearKpis(years).length - OKR_EXTRA);
 }
 
-export function okrTarget(goal: OkrGoal): number {
+export function okrTarget(goal: OkrGoal): Decimal {
   switch (goal.type) {
     case 'produce':
     case 'earnVis':
     case 'visRate':
     case 'earnInsights':
-      return goal.amount;
+      return D(goal.amount);
     default:
-      return goal.count;
+      return D(goal.count);
   }
 }

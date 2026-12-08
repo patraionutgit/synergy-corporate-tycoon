@@ -1,5 +1,5 @@
 /**
- * Writes src/content/kpis.generated.ts: the KPI list of every year, 1 to 100.
+ * Writes src/content/kpis.generated.ts: the KPI list of every year, 1 to 200.
  *
  *   npm run gen-kpis
  *
@@ -15,6 +15,7 @@ import { BALANCE } from '../src/content/balance';
 import { DEPT_IDS, type DeptId } from '../src/content/departments';
 import { FOLDER_CVS, FOLDER_INSIGHTS, folderInsightScale, kpiStep, type FolderKind } from '../src/content/folders';
 import type { Row } from '../src/content/okrs';
+import { D, type Decimal } from '../src/engine/decimal';
 import { applyOffline, createRng, drawCvs, drawGoldCvs, newGame, nextFloat, nextInt, promote, tick, type GameState } from '../src/engine';
 import { STEP_MS, inSession, manage, yearHours } from './policy';
 
@@ -37,21 +38,25 @@ function stretchFor(year: number): number {
 }
 
 interface Snapshot {
-  produced: Record<DeptId, number>;
-  owned: { dept: DeptId; tier: number; n: number }[];
+  produced: Record<DeptId, Decimal>;
+  owned: { dept: DeptId; tier: number; n: Decimal }[];
   cvUps: number;
 }
 
 function snapshot(s: GameState): Snapshot {
-  const produced = Object.fromEntries(DEPT_IDS.map((d) => [d, s.stats.produced[d].toNumber()])) as Record<DeptId, number>;
+  const produced = Object.fromEntries(DEPT_IDS.map((d) => [d, s.stats.produced[d]])) as Record<DeptId, Decimal>;
   const owned = DEPT_IDS.flatMap((dept) =>
-    s.depts[dept].gens.map((g, tier) => ({ dept, tier, n: g.owned.floor().toNumber() })).filter((o) => o.n >= 5),
+    s.depts[dept].gens.map((g, tier) => ({ dept, tier, n: g.owned.floor() })).filter((o) => o.n.gte(5)),
   );
   return { produced, owned, cvUps: s.stats.genUpgrades };
 }
 
-/** Two significant digits, so titles read "Send 25B Emails". */
-const nice = (n: number) => (n < 100 ? Math.max(1, Math.floor(n)) : Number(n.toPrecision(2)));
+/** Two significant digits, so titles read "Send 25B Emails"; past 1e300 a string like '4.1e450' (a JS number would overflow). */
+function nice(n: Decimal): number | string {
+  if (n.lt(100)) return Math.max(1, Math.floor(n.toNumber()));
+  const p = n.toPrecision(2);
+  return n.lt(1e300) ? Number(p) : p.replace('e+', 'e');
+}
 
 const PATTERN: ('own' | 'produce' | 'cv')[] = ['own', 'produce', 'own', 'cv', 'produce', 'own', 'produce', 'own', 'cv', 'produce'];
 
@@ -77,13 +82,13 @@ function rowFrom(snap: Snapshot, j: number, used: Set<string>, deptUse: Map<Dept
     const pick = inDept.find((o) => !used.has(`own:${o.dept}:${o.tier}`)) ?? inDept[0];
     used.add(`own:${pick.dept}:${pick.tier}`);
     deptUse.set(dept, (deptUse.get(dept) ?? 0) + 1);
-    return ['own', pick.dept, pick.tier + 1, nice(pick.n * OWN_SHARE)];
+    return ['own', pick.dept, pick.tier + 1, nice(pick.n.mul(OWN_SHARE))];
   }
-  const depts = DEPT_IDS.filter((d) => snap.produced[d] >= 100);
+  const depts = DEPT_IDS.filter((d) => snap.produced[d].gte(100));
   const dept = nextDept(depts, deptUse) ?? 'kitchen';
   used.add(`produce:${dept}`);
   deptUse.set(dept, (deptUse.get(dept) ?? 0) + 1);
-  return ['produce', dept, nice(Math.max(100, snap.produced[dept] * PRODUCE_SHARE))];
+  return ['produce', dept, nice(D(100).max(snap.produced[dept].mul(PRODUCE_SHARE)))];
 }
 
 /** Gives a folder the way opening a met KPI does. */

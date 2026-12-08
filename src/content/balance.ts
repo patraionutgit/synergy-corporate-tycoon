@@ -50,10 +50,10 @@ export const BALANCE = {
 
   /** yearMultiplier = yearMultBase ^ (years − 1) (multiplies all VIS income). */
   yearMultBase: 1.15,
-  /** First year of each rank title (Intern, Junior Associate ... CEO): titles spread over 100 years. */
-  rankStartYear: [1, 3, 6, 10, 15, 21, 28, 36, 45, 56, 70, 85],
+  /** First year of each rank title: Intern ... CEO over years 1–100, then Reptilian Intern ... Reptilian CEO over 101–200. */
+  rankStartYear: [1, 3, 6, 10, 15, 21, 28, 36, 45, 56, 70, 85, 101, 103, 106, 110, 115, 121, 128, 136, 145, 156, 170, 185],
   /** The game is designed up to this year. */
-  maxYear: 100,
+  maxYear: 200,
 
   /** Starting kit after every reset (promotion or job-hop). */
   startVis: 20,

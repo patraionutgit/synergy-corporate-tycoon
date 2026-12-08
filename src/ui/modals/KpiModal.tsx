@@ -3,6 +3,7 @@ import { FOLDER_CVS, FOLDER_INSIGHTS, folderInsightScale } from '../../content/f
 import { OKRS, okrTarget } from '../../content/okrs';
 import { t } from '../../content/strings/i18n';
 import { formatNumber } from '../../engine/format';
+import { dmin } from '../../engine/decimal';
 import { kpiFolder, okrProgress, okrRatio } from '../../engine/okrs';
 import { useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, Modal } from '../components/basics';
@@ -18,7 +19,7 @@ export function KpiModal({ okrId }: { okrId: string }) {
   const title = useGame((s) => (okr ? okrTitle(okr, s.settings.notation) : ''));
   const ratio = useGame((s) => (okr ? okrRatio(s, okr) : 0));
   const progress = useGame((s) =>
-    okr ? `${formatNumber(Math.min(okrProgress(s, okr), okrTarget(okr.goal)), s.settings.notation)} / ${formatNumber(okrTarget(okr.goal), s.settings.notation)}` : '',
+    okr ? `${formatNumber(dmin(okrProgress(s, okr), okrTarget(okr.goal)), s.settings.notation)} / ${formatNumber(okrTarget(okr.goal), s.settings.notation)}` : '',
   );
   const years = useGame((s) => s.years);
   const kind = useGame((s) => kpiFolder(s, okrId));

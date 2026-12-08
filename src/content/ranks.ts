@@ -8,7 +8,8 @@ export interface RankConfig {
   feedbackKey: string;
 }
 
-export const RANKS: RankConfig[] = [
+/** The corporate ladder, Intern to CEO (years 1–100). */
+const HUMAN_RANKS: RankConfig[] = [
   { id: 'intern', promoInsights: 0, promoPacks: 0, promoStockOptions: 0, feedbackKey: 'fb.intern' },
   { id: 'junior_associate', promoInsights: 60, promoPacks: 1, promoStockOptions: 5, feedbackKey: 'fb.jr' },
   { id: 'associate', promoInsights: 150, promoPacks: 2, promoStockOptions: 5, feedbackKey: 'fb.assoc' },
@@ -22,6 +23,20 @@ export const RANKS: RankConfig[] = [
   { id: 'c_level', promoInsights: 1300, promoPacks: 5, promoStockOptions: 25, feedbackKey: 'fb.c' },
   { id: 'ceo', promoInsights: 2000, promoPacks: 6, promoStockOptions: 50, feedbackKey: 'fb.ceo' },
 ];
+
+/**
+ * After CEO (year 100) the real board takes over: the same ladder again as a
+ * Reptilian (years 101–200), with bigger promotion rewards.
+ */
+const REPTILIAN_RANKS: RankConfig[] = HUMAN_RANKS.map((r) => ({
+  id: `rep_${r.id}`,
+  promoInsights: 2500 + r.promoInsights * 2,
+  promoPacks: 6 + r.promoPacks,
+  promoStockOptions: 50 + r.promoStockOptions,
+  feedbackKey: `${r.feedbackKey}Rep`,
+}));
+
+export const RANKS: RankConfig[] = [...HUMAN_RANKS, ...REPTILIAN_RANKS];
 
 export const RANK_COUNT = RANKS.length;
 

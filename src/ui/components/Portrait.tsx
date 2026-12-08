@@ -108,6 +108,12 @@ export const PLAYER_PORTRAITS: { bg: string; p: PortraitData }[] = [
   { bg: '#F6C343', p: { ...PLAYER_BASE, hairColor: '#B8B8BE', suit: '#14141A', tie: '#F6C343', glasses: true, pocket: true, crown: true, mouth: 'smile' } },
 ];
 
+/** Reptilian ranks (after CEO) reuse the same outfits, with scales. */
+const REPTILIAN_SKIN = '#8CC66A';
+const REPTILIAN_BG = '#B9E3A4';
+
 export function playerPortrait(rank: number): { bg: string; p: PortraitData } {
-  return PLAYER_PORTRAITS[Math.max(0, Math.min(rank, PLAYER_PORTRAITS.length - 1))];
+  const r = Math.max(0, rank);
+  const look = PLAYER_PORTRAITS[Math.min(r % PLAYER_PORTRAITS.length, PLAYER_PORTRAITS.length - 1)];
+  return r < PLAYER_PORTRAITS.length ? look : { bg: REPTILIAN_BG, p: { ...look.p, skin: REPTILIAN_SKIN } };
 }

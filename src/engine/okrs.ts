@@ -2,6 +2,7 @@ import { ACTIVE_OKR_SLOTS, okrTarget, okrsRequired, yearKpis, type OkrConfig } f
 import { FOLDER_CVS, FOLDER_INSIGHTS, folderInsightScale, kpiStep, type FolderKind } from '../content/folders';
 import { DEPT_IDS } from '../content/departments';
 import { drawCvs, drawGoldCvs, type CvDraw } from './cvs';
+import { D, type Decimal } from './decimal';
 import { nextInt } from './rng';
 import type { GameEvent, GameState } from './types';
 
@@ -91,8 +92,12 @@ export function upcomingOkrs(state: GameState): OkrConfig[] {
     .slice(ACTIVE_OKR_SLOTS);
 }
 
-/** Current progress value as a plain number (may be large; only used for ratios and display). */
-export function okrProgress(state: GameState, okr: OkrConfig): number {
+/** Current progress value (a Decimal: produced work goes far past what a JS number holds). */
+export function okrProgress(state: GameState, okr: OkrConfig): Decimal {
+  return D(okrProgressRaw(state, okr));
+}
+
+function okrProgressRaw(state: GameState, okr: OkrConfig): Decimal | number {
   if (isQuestOkr(okr)) {
     const base = state.okrBase?.[okr.id];
     return base === undefined ? 0 : Math.max(0, questRaw(state, okr) - base);
@@ -101,15 +106,15 @@ export function okrProgress(state: GameState, okr: OkrConfig): number {
   const s = state.stats;
   switch (g.type) {
     case 'produce':
-      return s.produced[g.dept].toNumber();
+      return s.produced[g.dept];
     case 'own':
-      return state.depts[g.dept].gens[g.tier - 1].owned.floor().toNumber();
+      return state.depts[g.dept].gens[g.tier - 1].owned.floor();
     case 'taps':
       return g.dept ? s.taps[g.dept] : DEPT_IDS.reduce((a, d) => a + s.taps[d], 0);
     case 'earnVis':
-      return s.visEarned.toNumber();
+      return s.visEarned;
     case 'visRate':
-      return s.bestVisRate.toNumber();
+      return s.bestVisRate;
     case 'openPacks':
       return s.packsOpened;
     case 'genUpgrades':
@@ -125,7 +130,7 @@ export function okrProgress(state: GameState, okr: OkrConfig): number {
 
 export function okrRatio(state: GameState, okr: OkrConfig): number {
   if (state.okrDone.includes(okr.id)) return 1;
-  return Math.max(0, Math.min(1, okrProgress(state, okr) / okrTarget(okr.goal)));
+  return Math.max(0, Math.min(1, okrProgress(state, okr).div(okrTarget(okr.goal)).toNumber()));
 }
 
 /** Latches newly completed OKRs. Every OKR of the rank tracks progress, active or not. */
@@ -142,7 +147,7 @@ export function checkOkrs(state: GameState, out?: GameEvent[]): void {
   for (const okr of rankOkrs(state)) {
     if (state.okrDone.includes(okr.id)) continue;
     if (isQuestOkr(okr) && state.okrBase[okr.id] === undefined) continue;
-    if (okrProgress(state, okr) >= okrTarget(okr.goal)) {
+    if (okrProgress(state, okr).gte(okrTarget(okr.goal))) {
       state.okrDone.push(okr.id);
       out?.push({ type: 'okrDone', id: okr.id });
     }

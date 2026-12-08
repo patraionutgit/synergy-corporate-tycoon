@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, expect, it } from 'vitest';
-import { OKRS, OKR_EXTRA, okrsRequired, yearQuest } from '../src/content/okrs';
+import { OKRS, OKR_EXTRA, okrTarget, okrsRequired, yearQuest } from '../src/content/okrs';
+import { RANKS } from '../src/content/ranks';
+import { okrRatio } from '../src/engine/okrs';
 import { FOLDER_CVS, FOLDER_INSIGHTS, folderInsightScale } from '../src/content/folders';
 import { automateAll } from './helpers';
 import { ADVISOR_CARD_COST, ADVISOR_LEVEL_NEED, yearlyStockOptions } from '../src/content/advisors';
@@ -84,7 +86,7 @@ describe('departments open by production', () => {
 
 describe('objectives', () => {
   it('6 KPIs a year (8 from year 10, 12 from year 25...), always with spares so three stay open', () => {
-    expect(OKRS).toHaveLength(100);
+    expect(OKRS).toHaveLength(200);
     for (let y = 1; y <= 100; y++) expect(OKRS[y - 1].length - OKR_EXTRA).toBe(okrsRequired(y));
     expect(okrsRequired(1)).toBe(9);
     expect(okrsRequired(10)).toBe(12);
@@ -320,7 +322,7 @@ describe('level Insights', () => {
   });
 });
 
-describe('100 years', () => {
+describe('200 years', () => {
   it('rank titles are spread over the years', () => {
     expect(rankForYear(1)).toBe(0);
     expect(rankForYear(2)).toBe(0);
@@ -328,6 +330,22 @@ describe('100 years', () => {
     expect(rankForYear(84)).toBe(10);
     expect(rankForYear(85)).toBe(11);
     expect(rankForYear(100)).toBe(11);
+    // After CEO: the reptilian ladder, years 101-200.
+    expect(t(`rank.${RANKS[rankForYear(101)].id}`)).toBe('Reptilian Intern');
+    expect(t(`rank.${RANKS[rankForYear(184)].id}`)).toBe('Reptilian C-Level');
+    expect(t(`rank.${RANKS[rankForYear(200)].id}`)).toBe('Reptilian CEO');
+  });
+
+  it('late KPI targets past 1e308 stay finite and reachable', () => {
+    const late = OKRS.flat().filter((o) => o.goal.type === 'produce' && okrTarget(o.goal).gt('1e308'));
+    expect(late.length).toBeGreaterThan(0);
+    for (const o of late) expect(Number.isFinite(okrTarget(o.goal).exponent)).toBe(true);
+    const s = newGame(1, 0);
+    const o = late[0];
+    if (o.goal.type !== 'produce') throw new Error('produce KPI expected');
+    s.years = o.year;
+    s.stats.produced[o.goal.dept] = okrTarget(o.goal).mul(0.5);
+    expect(okrRatio(s, o)).toBeCloseTo(0.5, 5);
   });
 
   it('a review pays promotion rewards only when the title changes', () => {
@@ -642,10 +660,10 @@ describe('yearly quests', () => {
     s.shop.ready = 2;
     openShopFolder(s, Date.now()); // before any quest is on screen
     const quest = { id: 'x', year: 1, titleKey: '', goal: { type: 'openFolders' as const, count: 1 } };
-    expect(okrProgress(s, quest)).toBe(0);
+    expect(okrProgress(s, quest).toNumber()).toBe(0);
     s.okrBase.x = s.stats.foldersOpened;
     openShopFolder(s, Date.now());
-    expect(okrProgress(s, quest)).toBe(1);
+    expect(okrProgress(s, quest).toNumber()).toBe(1);
     expect(s.stats.insightsEarned).toBeGreaterThan(0);
     // The real year-1 quest gets its starting point when it becomes active.
     checkOkrs(s);
@@ -668,11 +686,11 @@ describe('yearly quests', () => {
       s.okrDone.push(others[0].id); // met before the quest is on screen, folder not opened yet
       checkOkrs(s);
       expect(claimOkr(s, others[0].id)).not.toBeNull();
-      expect(okrProgress(s, quest)).toBe(0);
+      expect(okrProgress(s, quest).toNumber()).toBe(0);
       // A folder earned after the quest appeared does count.
       s.okrDone.push(others[1].id);
       expect(claimOkr(s, others[1].id)).not.toBeNull();
-      expect(okrProgress(s, quest)).toBeGreaterThan(0);
+      expect(okrProgress(s, quest).toNumber()).toBeGreaterThan(0);
     }
   });
 

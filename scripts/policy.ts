@@ -98,11 +98,13 @@ export function manage(s: GameState, manual: boolean, wallMs = 0): void {
   open.forEach((d, i) => buy(s, d, 0, maxAffordable(s, d, 0, mods, 1 / (open.length - i)), mods));
 }
 
-/** Target play time of each year (hours, wall clock, playing 10 minutes every 2 hours): ~3 months to year 100. */
+/**
+ * Target time of each year (hours, wall clock, playing 10 minutes every 2 hours):
+ * ~3 months to year 200 (year 10 after ~1.5 days, year 100 after ~41 days).
+ */
 export function yearHours(year: number): number {
-  if (year <= 10) return 0.125 * Math.pow(year, 2.2);
-  if (year <= 50) return 19.2;
-  return 19.2 + ((year - 50) / 50) * 14.4;
+  if (year <= 10) return 0.0625 * Math.pow(year, 2.2);
+  return 10 + ((year - 10) / 190) * 2.4;
 }
 
 export const SESSION_MIN = 10;
