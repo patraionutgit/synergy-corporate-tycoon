@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { InsightIcon, StockIcon } from '../../assets/icons';
 import { BALANCE } from '../../content/balance';
 import { CVS, CV_BY_ID } from '../../content/cvs';
-import { LUCK_MANAGER } from '../../content/advisors';
+import { CRIT_MULT, LUCK_MANAGER } from '../../content/advisors';
 import { DEPARTMENTS } from '../../content/departments';
 import { t } from '../../content/strings/i18n';
 import { canUpgradeCv, cvCardsNeeded, cvDropRates, cvState, cvUnlockYear, cvUpgradeInsights, droppableCvs, headhuntCost, isCvAvailable, type CvDraw } from '../../engine/cvs';
@@ -28,6 +28,7 @@ function cvEffect(id: string, level: number): string {
   if (cfg.kind === 'manager') return t('cv.effectManager', { x: mult, dept: deptName(cfg.dept) });
   if (cfg.kind === 'vision') return t('cv.effectVision', { x: mult, dept: deptName(cfg.dept) });
   if (cfg.kind === 'luck') return t('cv.effectLuck', { pct: luckPct(level), dept: deptName(cfg.dept) });
+  if (cfg.kind === 'crit') return t('cv.effectCrit', { x: formatNumber(critX(level)), dept: deptName(cfg.dept) });
   const name = genName(cfg.dept, cfg.tier!);
   const out = cfg.tier === 0 ? t(`dept.${cfg.dept}.resource`) : genName(cfg.dept, cfg.tier! - 1);
   // Each level halves the cycle (whole seconds, min 1 s); the rest goes into the amount.
@@ -38,13 +39,21 @@ function cvEffect(id: string, level: number): string {
   return t(sec <= 1 ? 'cv.effectEmployeeSec' : 'cv.effectEmployee', { n, name, out, s: +sec.toFixed(1) });
 }
 
+/** Critical strike size with a Crisis Manager CV at this level: x3 × 2^L. */
+function critX(level: number): number {
+  return CRIT_MULT * Math.pow(2, level);
+}
+
 function luckPct(level: number): number {
   return +((LUCK_MANAGER[Math.min(level, LUCK_MANAGER.length) - 1] ?? 0) * 100).toFixed(1);
 }
 
 /** What a CV gives at a level, as a short big number: x8, 2.5%. */
 function cvGain(id: string, level: number): string {
-  return CV_BY_ID[id].kind === 'luck' ? `${luckPct(level)}%` : `x${formatNumber(Math.pow(2, level - 1))}`;
+  const kind = CV_BY_ID[id].kind;
+  if (kind === 'luck') return `${luckPct(level)}%`;
+  if (kind === 'crit') return `x${formatNumber(critX(level))}`;
+  return `x${formatNumber(Math.pow(2, level - 1))}`;
 }
 
 function cvGainLabel(id: string): string {
@@ -53,6 +62,7 @@ function cvGainLabel(id: string): string {
   if (cfg.kind === 'employee') return t('cv.gainEmployee', { name: genName(cfg.dept, cfg.tier!) });
   if (cfg.kind === 'manager') return t('cv.gainManager', { dept });
   if (cfg.kind === 'vision') return t('cv.gainVision', { dept });
+  if (cfg.kind === 'crit') return t('cv.gainCrit', { dept });
   return t('cv.gainLuck', { dept });
 }
 
@@ -178,7 +188,7 @@ function Odds() {
   return (
     <div className="card-white" style={{ padding: '8px 10px' }}>
       <div style={{ font: '900 13px var(--font-body)', marginBottom: 2 }}>{t('coworkers.oddsTitle')}</div>
-      <div style={{ font: '700 13px/1.4 var(--font-body)' }}>{t('cv.odds', { employee: r.employee, manager: r.manager, vision: r.vision, luck: r.luck })}</div>
+      <div style={{ font: '700 13px/1.4 var(--font-body)' }}>{t('cv.odds', { employee: r.employee, manager: r.manager, vision: r.vision, luck: r.luck, crit: r.crit })}</div>
       <div style={{ font: '700 13px/1.4 var(--font-body)', marginTop: 4 }}>{t('cv.goldNote')}</div>
     </div>
   );

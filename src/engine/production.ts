@@ -3,8 +3,7 @@ import { DEPARTMENTS, DEPT_IDS, TIER_COUNT, type DeptId } from '../content/depar
 import { MANAGER, cvId } from '../content/cvs';
 import { D, Decimal, ZERO, dmin } from './decimal';
 import type { Mods } from './modifiers';
-import { deptLuck, productionAdvisorMult } from './advisors';
-import { CRIT_MULT } from '../content/advisors';
+import { deptCritMult, deptLuck, productionAdvisorMult } from './advisors';
 import { nextFloat } from './rng';
 import { isDeptUnlocked } from './state';
 import type { GameEvent, GameState } from './types';
@@ -180,9 +179,9 @@ export function stepProduction(state: GameState, mods: Mods, dt: number, out?: G
       const cycles = auto ? Math.floor(gen.progress) : 1;
       gen.progress = auto ? gen.progress - cycles : 0;
       if (!auto) gen.running = false;
-      // Luck: a chance of a critical strike (x3).
+      // Luck: a chance of a critical strike (x3, more with the Crisis Manager CV).
       const lucky = nextFloat(state.rng) < deptLuck(state, dept);
-      const mult = lucky ? CRIT_MULT : 1;
+      const mult = lucky ? deptCritMult(state, dept) : 1;
       const amount = perCyclePayout(state, dept, tier, mods).mul((cycles / parts) * mult);
       if (tier === 0) {
         addWork(state, dept, amount);

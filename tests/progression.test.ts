@@ -133,7 +133,7 @@ describe('Vision manager CV', () => {
     s.depts.kitchen.vision = 3; // +4 VIS/s
     const before = visPerSec(s, computeMods(s)).toNumber();
     addCvCard(s, 'kitchen:vis', 2);
-    s.insights = 50;
+    s.insights = 100; // epic manager price
     expect(upgradeCv(s, 'kitchen:vis')).toBe(true);
     expect(visPerSec(s, computeMods(s)).toNumber()).toBeCloseTo(before + 4);
   });
@@ -586,10 +586,10 @@ describe('CV collections', () => {
     const { COLLECTION_STEPS } = await import('../src/content/collections');
     const { collectionBonus, collectionSize } = await import('../src/engine/collections');
     const { computeMods } = await import('../src/engine/modifiers');
-    COLLECTION_STEPS.push({ found: 5, bonus: 0.05 }, { found: 10, bonus: 0.1 }, { found: 25, bonus: 0.4 });
+    COLLECTION_STEPS.push({ found: 5, bonus: 0.05 }, { found: 10, bonus: 0.1 }, { found: 26, bonus: 0.4 });
     try {
       const s = newGame(1, 0);
-      expect(collectionSize('kitchen')).toBe(25);
+      expect(collectionSize('kitchen')).toBe(26);
       const base = computeMods(s).prod.kitchen;
       const ids = CVS.filter((c) => c.dept === 'kitchen').map((c) => c.id);
       ids.slice(0, 5).forEach((id) => (s.cvs[id] = { level: 1, cards: 1 }));

@@ -13,7 +13,7 @@ const MOUTH: Portrait['mouth'][] = ['smile', 'smirk', 'flat', 'tired', 'smile'];
  * two CVs in a department look alike. Interns wear headsets, Vision managers
  * wear sunglasses (they see the big picture), managers wear glasses.
  */
-function character(index: number, kind: 'employee' | 'manager' | 'vision' | 'luck', tier: number): Portrait {
+function character(index: number, kind: 'employee' | 'manager' | 'vision' | 'luck' | 'crit', tier: number): Portrait {
   const p: Portrait = {
     hair: HAIR[(index * 3 + 1) % HAIR.length],
     hairColor: HAIR_COLOR[(index * 5 + 2) % HAIR_COLOR.length],
@@ -37,5 +37,6 @@ export const CV_PORTRAITS: Record<string, Portrait> = Object.fromEntries(
     [`${dept}:mgr`, character(d * 14 + 12, 'manager', 0)] as const,
     [`${dept}:vis`, character(d * 14 + 13, 'vision', 0)] as const,
     [`${dept}:luck`, { ...character(d * 14 + 7, 'luck', 0), tie: '#7BD650', mouth: 'smile' }] as const,
+    [`${dept}:crit`, { ...character(300 + d * 7, 'crit', 0), tie: '#E5533D', extra: 'headset' }] as const,
   ]),
 );

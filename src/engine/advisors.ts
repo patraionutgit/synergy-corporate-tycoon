@@ -5,6 +5,7 @@ import {
   ADVISOR_LEVEL_NEED,
   ADVISOR_LUCK,
   ADVISOR_MAX_LEVEL,
+  CRIT_MULT,
   INSIGHT_PACKS,
   LUCK_MANAGER,
   MAX_LUCK,
@@ -16,7 +17,7 @@ import {
   insightPackAmount,
   type AdvisorId,
 } from '../content/advisors';
-import { cvId, LUCK } from '../content/cvs';
+import { cvId, CRIT, LUCK } from '../content/cvs';
 import type { DeptId } from '../content/departments';
 import { FOLDER_CVS, FOLDER_INSIGHTS, folderInsightScale } from '../content/folders';
 import { drawCvs, drawGoldCvs, type CvDraw } from './cvs';
@@ -93,6 +94,15 @@ export function deptLuck(state: GameState, dept: DeptId): number {
   const cv = state.cvs[cvId(dept, LUCK)];
   const manager = cv && (cv.cards > 0 || cv.level > 1) ? (LUCK_MANAGER[Math.min(cv.level, LUCK_MANAGER.length) - 1] ?? 0) : 0;
   return Math.min(MAX_LUCK, advisor + manager);
+}
+
+/**
+ * Size of a department's critical strike: x3, times 2^L once its Crisis Manager
+ * CV is found (level 1 x6, level 2 x12 ... level 11 x6,144).
+ */
+export function deptCritMult(state: GameState, dept: DeptId): number {
+  const cv = state.cvs[cvId(dept, CRIT)];
+  return cv && (cv.cards > 0 || cv.level > 1) ? CRIT_MULT * Math.pow(2, cv.level) : CRIT_MULT;
 }
 
 // ── Free shop folders ────────────────────────────────────────────────

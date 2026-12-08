@@ -1,5 +1,5 @@
 import { BALANCE } from '../content/balance';
-import { CVS, CV_BY_ID, CV_DROP_WEIGHTS, CV_HEADHUNT_COST, CV_LEVEL_NEED, CV_MAX_LEVEL, CV_UNLOCK_YEAR, CV_UPGRADE_INSIGHTS, MANAGER_UPGRADE_INSIGHTS, type CvConfig, type CvKind } from '../content/cvs';
+import { CVS, CV_BY_ID, CV_DROP_WEIGHTS, CV_HEADHUNT_COST, CV_LEVEL_NEED, CV_MAX_LEVEL, CV_UNLOCK_YEAR, CV_UPGRADE_INSIGHTS, EPIC_KINDS, MANAGER_UPGRADE_INSIGHTS, type CvConfig, type CvKind } from '../content/cvs';
 import { nextFloat, pick, weighted } from './rng';
 import type { CvState, GameState } from './types';
 
@@ -81,7 +81,7 @@ function weightedIndex(state: GameState, weights: number[]): number {
 
 /** Draws one manager or Vision manager CV (their own relative odds), or null if none can drop yet. */
 export function drawSpecialCv(state: GameState): CvDraw | null {
-  const kinds = (['manager', 'vision', 'luck'] as CvKind[]).filter((k) => droppableCvs(state, k).length > 0);
+  const kinds = (['manager', 'vision', 'luck', 'crit'] as CvKind[]).filter((k) => droppableCvs(state, k).length > 0);
   if (!kinds.length) return null;
   const kind = weighted(state.rng, Object.fromEntries(kinds.map((k) => [k, CV_DROP_WEIGHTS[k]])) as Record<CvKind, number>);
   return addCvCard(state, pick(state.rng, droppableCvs(state, kind)).id);
@@ -141,7 +141,8 @@ export function isCvFound(state: { cvs: Record<string, { level: number; cards: n
 
 export function cvUpgradeInsights(level: number, id?: string): number | null {
   if (level >= CV_MAX_LEVEL) return null;
-  return (id && CV_BY_ID[id]?.kind === 'manager' ? MANAGER_UPGRADE_INSIGHTS : CV_UPGRADE_INSIGHTS)[level - 1];
+  const epic = !!id && EPIC_KINDS.includes(CV_BY_ID[id]?.kind);
+  return (epic ? MANAGER_UPGRADE_INSIGHTS : CV_UPGRADE_INSIGHTS)[level - 1];
 }
 
 /** Enough cards for the next level (Insights not checked). */

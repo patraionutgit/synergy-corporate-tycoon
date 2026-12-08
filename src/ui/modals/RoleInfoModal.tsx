@@ -4,8 +4,7 @@ import { BALANCE } from '../../content/balance';
 import { cvId, MANAGER } from '../../content/cvs';
 import { DEPARTMENTS, type DeptId } from '../../content/departments';
 import { t } from '../../content/strings/i18n';
-import { CRIT_MULT } from '../../content/advisors';
-import { productionAdvisorMult, deptLuck } from '../../engine/advisors';
+import { productionAdvisorMult, deptCritMult, deptLuck } from '../../engine/advisors';
 import { cvCardsNeeded, cvState, cvUpgradeInsights } from '../../engine/cvs';
 import { formatInt, formatNumber } from '../../engine/format';
 import {
@@ -84,7 +83,7 @@ export function RoleInfoModal({ dept, tier }: { dept: DeptId; tier: number }) {
       boostMult: +Math.pow(BALANCE.levelBoost, gen.boosts ?? 0).toFixed(2),
       advisor: productionAdvisorMult(s),
       luck: Math.round(deptLuck(s, dept) * 100),
-      crit: CRIT_MULT,
+      crit: deptCritMult(s, dept),
       comboMax: comboMaxFor(s, dept, tier),
       combo: comboMult(s, dept, tier),
       insightsPerLevel: levelInsights(dept, tier),

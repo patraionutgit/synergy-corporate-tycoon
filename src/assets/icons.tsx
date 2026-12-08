@@ -191,6 +191,15 @@ export function CloverIcon({ size = 18 }: { size?: number }) {
   );
 }
 
+/** Critical strike (Crisis Manager CVs). */
+export function BoltIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M14 2 L4 14 H11 L9 22 L20 9 H13 Z" fill="#E5533D" stroke={O} strokeWidth="1.8" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function CardsIcon({ size = 18 }: { size?: number }) {
   return (
     <svg width={size * (20 / 24)} height={size} viewBox="0 0 20 24" aria-hidden="true">

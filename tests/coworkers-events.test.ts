@@ -30,11 +30,27 @@ describe('CV cards', () => {
     expect(CVS.filter((c) => c.kind === 'vision')).toHaveLength(5);
   });
 
+  it('Crisis Manager CVs: one per department, x3 crits become x3 × 2^level once found', async () => {
+    const { deptCritMult } = await import('../src/engine/advisors');
+    const { cvUpgradeInsights } = await import('../src/engine/cvs');
+    expect(CVS.filter((c) => c.kind === 'crit')).toHaveLength(5);
+    const s = newGame(3, 0);
+    expect(deptCritMult(s, 'kitchen')).toBe(3);
+    s.cvs['kitchen:crit'] = { level: 1, cards: 1 };
+    expect(deptCritMult(s, 'kitchen')).toBe(6);
+    s.cvs['kitchen:crit'] = { level: 4, cards: 0 };
+    expect(deptCritMult(s, 'kitchen')).toBe(48);
+    expect(deptCritMult(s, 'comms')).toBe(3);
+    // Vision and Crisis managers upgrade at the epic (manager) price; Luck managers and employees at the common one.
+    for (const id of ['kitchen:mgr', 'kitchen:vis', 'kitchen:crit']) expect([1, 5, 10].map((l) => cvUpgradeInsights(l, id))).toEqual([100, 6000, 500000]);
+    for (const id of ['kitchen:0', 'kitchen:luck']) expect([1, 5, 10].map((l) => cvUpgradeInsights(l, id))).toEqual([50, 800, 20000]);
+  });
+
   it('drop rates match the odds shown in the game (seeded statistical test)', () => {
     const s = newGame(12345, 0);
     s.years = 12; // everything can drop
     const rates = cvDropRates(s);
-    const counts: Record<CvKind, number> = { employee: 0, manager: 0, vision: 0, luck: 0 };
+    const counts: Record<CvKind, number> = { employee: 0, manager: 0, vision: 0, luck: 0, crit: 0 };
     const N = 50_000;
     for (let i = 0; i < N; i++) counts[CV_BY_ID[drawCv(s).id].kind] += 1;
     for (const k of Object.keys(rates) as CvKind[]) {
@@ -47,7 +63,7 @@ describe('CV cards', () => {
   it('year 1 drops only Intern and Coordinator CVs; year 2 adds the Kitchen manager, year 4 its Vision manager', () => {
     const s = newGame(7, 0);
     for (let i = 0; i < 500; i++) expect(['kitchen:0', 'kitchen:1']).toContain(drawCv(s).id);
-    expect(cvDropRates(s)).toEqual({ employee: 100, manager: 0, vision: 0, luck: 0 });
+    expect(cvDropRates(s)).toEqual({ employee: 100, manager: 0, vision: 0, luck: 0, crit: 0 });
     s.years = 2;
     expect(droppableCvs(s, 'manager').map((c) => c.id)).toEqual(['kitchen:mgr']);
     expect(droppableCvs(s, 'vision')).toHaveLength(0);

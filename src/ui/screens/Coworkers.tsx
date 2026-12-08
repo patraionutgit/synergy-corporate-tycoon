@@ -18,7 +18,7 @@ function CvSlot({ id }: { id: string }) {
   return <CvCard id={id} level={level} cards={cards} need={cvCardsNeeded(level)} onClick={() => openModal({ type: 'cv', id })} />;
 }
 
-const KIND_ORDER = { manager: 0, vision: 1, luck: 2, employee: 3 };
+const KIND_ORDER = { manager: 0, vision: 1, luck: 2, crit: 3, employee: 4 };
 
 /** A CV you have never found: dark silhouette, the year it starts dropping. */
 function NotFoundSlot({ id }: { id: string }) {
@@ -111,9 +111,9 @@ export function CoworkersScreen() {
   const packs = useGame((s) => s.packs);
   const setScreen = useGameStore((s) => s.setScreen);
   const openModal = useGameStore((s) => s.openModal);
-  const order: (CvKind | 'all')[] = ['all', 'employee', 'manager', 'vision', 'luck'];
+  const order: (CvKind | 'all')[] = ['all', 'employee', 'manager', 'vision', 'luck', 'crit'];
   const cycleFilter = () => setFilter((f) => order[(order.indexOf(f) + 1) % order.length]);
-  const filterLabel = t({ all: 'cv.filterAll', employee: 'cv.filterEmployee', manager: 'cv.filterManager', vision: 'cv.filterVision', luck: 'cv.filterLuck' }[filter]);
+  const filterLabel = t({ all: 'cv.filterAll', employee: 'cv.filterEmployee', manager: 'cv.filterManager', vision: 'cv.filterVision', luck: 'cv.filterLuck', crit: 'cv.filterCrit' }[filter]);
 
   return (
     <div className="screen cork">
