@@ -4,12 +4,13 @@ import { BALANCE } from '../../content/balance';
 import { cvId, MANAGER } from '../../content/cvs';
 import { DEPARTMENTS, type DeptId } from '../../content/departments';
 import { t } from '../../content/strings/i18n';
+import { CRIT_MULT } from '../../content/advisors';
 import { productionAdvisorMult, deptLuck } from '../../engine/advisors';
 import { cvCardsNeeded, cvState, cvUpgradeInsights } from '../../engine/cvs';
 import { formatInt, formatNumber } from '../../engine/format';
 import {
+  comboMaxFor,
   comboMult,
-  critMult,
   cycleSec,
   hireResCost,
   hireVisCost,
@@ -83,7 +84,8 @@ export function RoleInfoModal({ dept, tier }: { dept: DeptId; tier: number }) {
       boostMult: +Math.pow(BALANCE.levelBoost, gen.boosts ?? 0).toFixed(2),
       advisor: productionAdvisorMult(s),
       luck: Math.round(deptLuck(s, dept) * 100),
-      crit: critMult(s, dept, tier),
+      crit: CRIT_MULT,
+      comboMax: comboMaxFor(s, dept, tier),
       combo: comboMult(s, dept, tier),
       insightsPerLevel: levelInsights(dept, tier),
       pending: gen.pendingInsights ?? 0,
@@ -136,6 +138,7 @@ export function RoleInfoModal({ dept, tier }: { dept: DeptId; tier: number }) {
         <Line label={t('roleInfo.boosts', { n: i.boosts })} value={`x${i.boostMult}`} />
         <Line label={t('roleInfo.advisor')} value={`x${i.advisor}`} />
         <Line label={t('roleInfo.luck', { x: i.crit })} value={`${i.luck}%`} />
+        <Line label={t('roleInfo.comboMax')} value={`x${i.comboMax}`} />
         {i.combo > 1 && <Line label={t('roleInfo.combo')} value={`x${i.combo.toFixed(1)}`} />}
       </Section>
 

@@ -180,9 +180,9 @@ export function stepProduction(state: GameState, mods: Mods, dt: number, out?: G
       const cycles = auto ? Math.floor(gen.progress) : 1;
       gen.progress = auto ? gen.progress - cycles : 0;
       if (!auto) gen.running = false;
-      // Luck: a chance of a critical strike (x3 on the newest role, more on older ones).
+      // Luck: a chance of a critical strike (x3).
       const lucky = nextFloat(state.rng) < deptLuck(state, dept);
-      const mult = lucky ? critMult(state, dept, tier) : 1;
+      const mult = lucky ? CRIT_MULT : 1;
       const amount = perCyclePayout(state, dept, tier, mods).mul((cycles / parts) * mult);
       if (tier === 0) {
         addWork(state, dept, amount);
@@ -197,12 +197,12 @@ export function stepProduction(state: GameState, mods: Mods, dt: number, out?: G
 }
 
 /**
- * Critical strike multiplier of a role: x3 on the newest role unlocked in its
+ * Highest tap combo of a role: x3 on the newest role unlocked in its
  * department, x4 on the one before, x5 before that, and so on.
  */
-export function critMult(state: GameState, dept: DeptId, tier: number): number {
+export function comboMaxFor(state: GameState, dept: DeptId, tier: number): number {
   const newest = Math.max(0, (state.depts[dept].tiersOpen ?? 1) - 1);
-  return CRIT_MULT + Math.max(0, newest - tier);
+  return BALANCE.comboMax + Math.max(0, newest - tier);
 }
 
 /**
@@ -218,8 +218,8 @@ export function tapGenerator(state: GameState, dept: DeptId, tier: number, mods:
   } else {
     gen.progress = Math.min(gen.progress + BALANCE.tapSkipSec / cycleSec(dept, tier, mods, state), 1);
   }
-  // Combo: taps less than a second apart add x0.2, up to x5.
-  gen.combo = Math.min(BALANCE.comboMax, comboMult(state, dept, tier) + BALANCE.comboStep);
+  // Combo: taps less than a second apart add x0.2, up to x3 on the newest role (x4, x5... on older ones).
+  gen.combo = Math.min(comboMaxFor(state, dept, tier), comboMult(state, dept, tier) + BALANCE.comboStep);
   gen.comboAt = state.time;
   state.stats.taps[dept] += 1;
   state.life.taps += 1;

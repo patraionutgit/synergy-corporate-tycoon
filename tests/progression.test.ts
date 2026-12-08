@@ -437,12 +437,21 @@ describe('advisors, luck and the shop', () => {
     expect(avg).toBeLessThan(1.75);
   });
 
-  it('crits are x3 on the newest role of a department, +1 for each older one', async () => {
-    const { critMult } = await import('../src/engine/production');
+  it('max tap combo is x3 on the newest role of a department, +1 for each older one', async () => {
+    const { comboMaxFor, comboMult, tapGenerator } = await import('../src/engine/production');
     const s = newGame(1, 0);
     s.depts.kitchen.tiersOpen = 3;
-    expect([0, 1, 2].map((t) => critMult(s, 'kitchen', t))).toEqual([5, 4, 3]);
-    expect(critMult(s, 'comms', 0)).toBe(3);
+    expect([0, 1, 2].map((t) => comboMaxFor(s, 'kitchen', t))).toEqual([5, 4, 3]);
+    expect(comboMaxFor(s, 'comms', 0)).toBe(3);
+    // Tapping fast: the Intern climbs to x5, the newest role stops at x3.
+    s.depts.kitchen.gens[2].owned = D(1);
+    const mods = computeMods(s);
+    for (let i = 0; i < 40; i++) {
+      tapGenerator(s, 'kitchen', 0, mods);
+      tapGenerator(s, 'kitchen', 2, mods);
+    }
+    expect(comboMult(s, 'kitchen', 0)).toBeCloseTo(5);
+    expect(comboMult(s, 'kitchen', 2)).toBeCloseTo(3);
   });
 
   it('a free shop folder every 3 hours, at most 2 stored; every 5th gold, every 50th red with an Advisor', () => {
