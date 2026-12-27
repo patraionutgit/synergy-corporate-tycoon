@@ -2,15 +2,13 @@ import { useRef, useState } from 'react';
 import { EndorseIcon } from '../../assets/icons';
 import { BALANCE } from '../../content/balance';
 import { t } from '../../content/strings/i18n';
-import { formatDuration, formatNumber } from '../../engine/format';
+import { formatNumber } from '../../engine/format';
 import { canJobHop } from '../../engine/rank';
 import { exportBackup, parseBackup } from '../../services/backup';
 import type { GameState } from '../../engine/types';
 import { useGame, useGameStore } from '../../store/gameStore';
 import { askNotificationPermission } from '../../services/notifications';
 import { ChunkyButton, Modal, OutlinedText } from '../components/basics';
-import { liveEventStartsIn } from '../components/TabBar';
-import { useNow } from '../hooks';
 import { rankName } from '../helpers';
 
 /** Bundled copy of the privacy policy (also host it publicly for the Play listing). */
@@ -41,9 +39,6 @@ export function ScreenHeader({ title, bg = 'var(--topbar)' }: { title: string; b
 // ── Live event stub ───────────────────────────────────────────────────
 
 export function EventScreen() {
-  const now = useNow(1000);
-  const created = useGame((s) => s.createdWall);
-  const left = liveEventStartsIn(created, now);
   return (
     <div className="screen" style={{ background: 'linear-gradient(#9FD0F5, #E58FA6)' }}>
       <ScreenHeader title={t('event.title')} bg="#C96F88" />
@@ -58,9 +53,10 @@ export function EventScreen() {
         <div className="card-white" style={{ font: '700 15px/1.4 var(--font-body)' }}>
           {t('event.body')}
         </div>
-        <OutlinedText size={22} color="var(--green)">
-          {left > 0 ? t('event.soon', { time: formatDuration(left) }) : 'LIVE'}
-        </OutlinedText>
+        <div className="event-banner">
+          <OutlinedText size={38}>{t('event.banner')}</OutlinedText>
+          <span>{t('event.bannerNote')}</span>
+        </div>
         <div style={{ font: '800 13px var(--font-body)', color: 'var(--outline)' }}>{t('event.note')}</div>
       </div>
     </div>

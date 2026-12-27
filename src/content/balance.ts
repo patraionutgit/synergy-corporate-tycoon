@@ -112,8 +112,6 @@ export const BALANCE = {
   shopGiftHours: 24,
   shopGiftPacks: 1,
   shopGiftStockOptions: 5,
-  /** Live event stub: starts this many days after the first launch of a save. */
-  liveEventStartDays: 5,
 
   /** OKR letters: cards inside every letter, plus a full pack for OKRs that reward one. */
   letterCards: 3,

@@ -1,5 +1,4 @@
 import { TabIcon } from '../../assets/icons';
-import { BALANCE } from '../../content/balance';
 import { DEPT_IDS, TIER_COUNT } from '../../content/departments';
 import { t } from '../../content/strings/i18n';
 import { upgradableCvCount } from '../../engine/cvs';
@@ -11,11 +10,6 @@ import { shopFolderStatus } from '../../engine/advisors';
 import { attendanceStatus } from '../../engine/attendance';
 import { getMods, useGame, useGameStore, type Screen } from '../../store/gameStore';
 import { useNow } from '../hooks';
-
-export function liveEventStartsIn(createdWall: number, now: number): number {
-  return createdWall + BALANCE.liveEventStartDays * 86400_000 - now;
-}
-
 
 function Tab({
   screen,
@@ -82,12 +76,10 @@ export function TabBar() {
   });
   const cardsBadge = useGame((s) => s.packs + upgradableCvCount(s));
   const visionBadge = useGame((s) => DEPT_IDS.filter((d) => canUpgradeVision(s, d)).length);
-  const createdWall = useGame((s) => s.createdWall);
   const folderReady = useGame((s) => shopFolderStatus(s, now).ready);
   const clockIn = useGame((s) => attendanceStatus(s, now).canClaim);
   const shopReady = folderReady + (clockIn ? 1 : 0);
   const shopNext = useGame((s) => shopFolderStatus(s, now).nextIn);
-  const eventIn = liveEventStartsIn(createdWall, now);
 
   return (
     <nav
@@ -134,7 +126,7 @@ export function TabBar() {
       </Tab>
       <Tab screen="event" label={t('tabs.event')} current={current} bg="var(--pink)">
         <TabIcon name="event" />
-        {timer(eventIn > 0 ? formatDuration(eventIn) : 'LIVE', 'var(--green)')}
+        {timer(t('tabs.soon'), 'var(--gold)')}
       </Tab>
       <Tab screen="shop" label={t('tabs.shop')} current={current} bg="var(--gold)">
         <TabIcon name="shop" />

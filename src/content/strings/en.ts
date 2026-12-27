@@ -260,6 +260,7 @@ export const en = {
     coworkers: 'CVs',
     okrs: 'KPIs',
     event: 'Event',
+    soon: 'SOON',
     shop: 'Shop',
     claim: 'CLAIM',
     free: 'FREE',
@@ -1020,7 +1021,8 @@ export const en = {
     title: 'LIVE EVENT',
     name: 'Team Building in the Mountains',
     body: 'Mandatory fun! Hike to the summit with your team, build a raft out of flip-chart paper and trust-fall into the arms of HR.',
-    soon: 'Starts in {time}',
+    banner: "IT'S BEING ORGANIZED",
+    bannerNote: 'HR has booked a meeting to plan the meeting.',
     note: 'Live events will have their own departments, KPIs and rewards.',
   },
   settings: {
