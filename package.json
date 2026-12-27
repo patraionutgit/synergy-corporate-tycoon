@@ -1,7 +1,7 @@
 {
   "name": "synergy-idle",
   "private": true,
-  "version": "1.7.3",
+  "version": "1.7.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -14,6 +14,7 @@
     "sim": "vite-node scripts/sim.ts",
     "postinstall": "node scripts/patch-capacitor-gradle.mjs",
     "assets": "node scripts/gen-assets.mjs && capacitor-assets generate --android --iconBackgroundColor \"#22385C\" --splashBackgroundColor \"#22385C\"",
+    "store": "vite-node scripts/store-assets.tsx",
     "android": "node scripts/android.mjs run",
     "android:release": "node scripts/android.mjs release",
     "gen-kpis": "vite-node scripts/gen-kpis.ts"

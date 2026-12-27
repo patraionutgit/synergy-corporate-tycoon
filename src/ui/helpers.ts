@@ -25,8 +25,11 @@ export function cvName(id: string): string {
   return genName(cfg.dept, cfg.tier!);
 }
 
-/** "BIZ PARTNERS" → "Biz Partners", "STAND-UPS" → "Stand-ups". */
-export const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s"])([a-z])/g, (_, p: string, c: string) => p + c.toUpperCase());
+const ACRONYMS: Record<string, string> = { Ai: 'AI', Ted: 'TED', Vps: 'VPs', Sscs: 'SSCs' };
+
+/** "BIZ PARTNERS" → "Biz Partners", "STAND-UPS" → "Stand-ups", "AI COPILOTS" → "AI Copilots". */
+export const titleCase = (s: string) =>
+  s.toLowerCase().replace(/(^|[\s"])([a-z])/g, (_, p: string, c: string) => p + c.toUpperCase()).replace(/\b(Ai|Ted|Vps|Sscs)\b/g, (w) => ACRONYMS[w]);
 
 export function okrTitle(okr: OkrConfig, notation: Notation): string {
   const n = okrTarget(okr.goal);
