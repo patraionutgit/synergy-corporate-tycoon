@@ -742,7 +742,6 @@ export const en = {
     produced: 'Work produced',
     morale: 'Morale restored to 100%',
     collect: 'BACK TO WORK',
-    double: 'DOUBLE IT (AD)',
   },
   roleInfo: {
     aria: 'About {name}',
@@ -808,7 +807,7 @@ export const en = {
     folderTitle: 'A free folder is on your desk',
     folderBody: 'The Company Store left you a free folder of CVs. Come grab it!',
     boostAdTitle: 'Coffee Break refill available',
-    boostAdBody: 'Watch an ad to top your Coffee Break back up to 12 hours.',
+    boostAdBody: 'Top your Coffee Break back up to 12 hours.',
     boostOverTitle: 'Coffee Break is over',
     boostOverBody: 'Production is back to normal speed. Another coffee, maybe?',
     attendanceTitle: 'HR is taking attendance',
@@ -836,12 +835,12 @@ export const en = {
   },
   boost: {
     title: 'COFFEE BREAK!',
-    body: 'Watch a short ad to double all production for 4 hours.',
-    watch: 'WATCH AD · x2 FOR {time}',
+    body: 'Take a coffee break to double all production for 4 hours.',
+    watch: 'DRINK UP · x2 FOR {time}',
     active: 'Coffee Break active: {time} left',
     max: 'Coffee Break stacks up to 12 hours.',
-    full: 'Next ad when less than 10 h are left (in {time}).',
-    adFailed: 'The ad did not load. Have a free coffee break anyway.',
+    full: 'Next coffee when less than 10 h are left (in {time}).',
+    adFailed: 'The coffee machine is out of order. Have a free coffee break anyway.',
   },
   /** One résumé-style joke per CV, shown in the CV window. */
   cvQuote: {
@@ -1039,7 +1038,7 @@ export const en = {
     backupImport: 'IMPORT PROGRESS',
     backupSaved: 'Backup file created.',
     backupFailed: 'Could not create the backup file.',
-    backupInvalid: 'That file is not a SYNERGY! backup.',
+    backupInvalid: 'That file is not a Synergy: Corporate Tycoon backup.',
     backupConfirm: 'Replace your current progress with this backup? ({rank}, {vis} VIS). Your current progress will be lost.',
     backupRestore: 'RESTORE BACKUP',
     backupRestored: 'Backup restored. Welcome back!',

@@ -1,31 +1,40 @@
 # Google Play notes
 
-## Data safety form (current MVP)
+App ID: `app.synergycorporatetycoon.game`. Privacy policy source: `public/privacy.html` (also bundled in the app).
+
+## Data safety form (this version)
 
 | Question | Answer |
 |---|---|
 | Does your app collect or share any of the required user data types? | **No** |
-| Is all user data encrypted in transit? | Not applicable (no data leaves the device) |
-| Do you provide a way for users to request that their data is deleted? | Yes: Settings → Reset save, or uninstall (data is local only) |
 | Account creation | None |
-| Ads | **No** in this version (the `AdService` is a stub). Update this form and the privacy policy before enabling AdMob: advertising ID, app interactions and diagnostics become "collected/shared". |
-| In-app purchases | None in this version (`PurchaseService` stub). When billing ships, purchase history is handled by Google Play. |
+| Ads | **No** (`AdService` is a stub) |
+| Advertising ID | **No** |
+| In-app purchases | None (`PurchaseService` is a stub; the paid items are hidden) |
 
-## Loot boxes
+Before enabling AdMob, analytics or billing: update this form (approximate location, app interactions, crash logs, diagnostics, device IDs), the advertising ID declaration, the ads declaration and the privacy policy, and add the Google UMP consent message.
 
-Recruitment packs contain random coworker cards. The odds per card are shown in-game on the Recruit dialog (Freelancer 70 %, Full-Timer 22 %, Key Talent 7 %, The Boss's Nephew 1 %), as Google Play's policy for randomised items requires. They are defined in `src/content/balance.ts` (`dropRates`) and the UI reads them from there, so the published odds always match the code. Every card can also be headhunted directly with Insights (no randomness).
+## Random items
 
-## Content rating (IARC questionnaire hints)
+CV folders and packs contain random CV cards. They are bought only with currencies earned in the game. The real odds for the player's current year are shown in the game (`cvDropRates`, from `CV_DROP_WEIGHTS` in `src/content/cvs.ts`). Every available CV can also be headhunted directly with Insights.
 
-No violence, no gambling with real money, no user-generated content, no chat, no location. Random items purchasable with an in-game currency (Stock Options) → answer "yes" to "random items / loot boxes" once Stock Options can be bought with real money.
+## Content rating (IARC)
 
-## Store listing checklist
+Category: game. No violence, no gambling, no user-generated content, no chat, no location, no digital purchases. If Stock Options can later be bought with real money, declare purchases and random items.
+
+## Target audience
+
+13–15, 16–17, 18+ (not under 13).
+
+## Store listing
 
 - App name: Synergy: Corporate Tycoon
-- Short description (80 chars): e.g. "Climb from Intern to CEO. Present your work. Get promoted. Synergise."
+- Category: Games → Simulation
+- Short description (80 characters at most): Climb from Intern to CEO in this office idle game. Then things get reptilian.
 - Icon 512×512: `assets/play-store-icon-512.png`
 - Feature graphic 1024×500: still to make
-- Phone screenshots: at least 2 (take them from the emulator: `adb exec-out screencap -p > shot.png`)
-- Privacy policy URL: host `public/privacy.html` (it is also bundled in the app at `/privacy.html`)
-- Target audience: 13+ (satire of office life)
-- Category: Games → Simulation (or Casual)
+- Phone screenshots, at least 2: still to make
+
+## Testing
+
+Internal testing first, then closed testing. New personal accounts need at least 12 testers opted in for 14 days in a row before asking for production access.

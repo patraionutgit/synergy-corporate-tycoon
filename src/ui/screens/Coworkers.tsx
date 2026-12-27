@@ -66,7 +66,7 @@ function CollectionBar({ dept }: { dept: DeptId }) {
       <div style={{ height: 12, borderRadius: 999, border: '2px solid var(--outline)', background: '#D7DCE4', overflow: 'hidden' }}>
         <div style={{ height: '100%', width: `${Math.min(100, (found / target) * 100)}%`, background: step ? 'var(--blue)' : 'var(--green)' }} />
       </div>
-      <div style={{ font: '800 11px var(--font-body)', color: 'var(--text-soft)' }}>
+      <div style={{ font: '800 11px var(--font-body)', color: '#4A5568' }}>
         {step ? t('collection.next', { need: step.found, pct: Math.round(step.bonus * 100) }) : t('collection.complete')}
       </div>
     </div>

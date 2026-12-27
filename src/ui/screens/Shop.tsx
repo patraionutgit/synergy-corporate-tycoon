@@ -191,6 +191,9 @@ export function ShopScreen() {
         </div>
         <div style={{ font: '800 12px var(--font-body)', color: 'var(--text-soft)', textAlign: 'center' }}>{t('shop.packsGrow')}</div>
 
+        {/* Real-money items stay hidden until billing exists. */}
+        {purchaseService.isAvailable() && (
+        <>
         <OutlinedText size={20}>{t('shop.cosmetics')}</OutlinedText>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginBottom: 6 }}>
           {products
@@ -205,6 +208,8 @@ export function ShopScreen() {
               </div>
             ))}
         </div>
+        </>
+        )}
         <div style={{ font: '800 12px var(--font-body)', color: 'var(--text-soft)', textAlign: 'center', marginTop: 8 }}>{t('shop.version', { v: __APP_VERSION__ })}</div>
       </div>
     </div>

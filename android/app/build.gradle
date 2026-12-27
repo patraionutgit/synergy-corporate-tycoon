@@ -1,16 +1,20 @@
 apply plugin: 'com.android.application'
 
-// Release signing comes from environment variables, never from files in git:
+// Release signing comes from keystore.properties in the project root (ignored by git, see
+// keystore.properties.example) or from environment variables, which win when set:
 //   SYNERGY_KEYSTORE_PATH, SYNERGY_KEYSTORE_PASSWORD, SYNERGY_KEY_ALIAS, SYNERGY_KEY_PASSWORD
 // Version: SYNERGY_VERSION_CODE (integer, must grow with every upload), SYNERGY_VERSION_NAME.
 def env = System.getenv()
-def releaseKeystore = env['SYNERGY_KEYSTORE_PATH']
+def keystoreProps = new Properties()
+def keystorePropsFile = file('../../keystore.properties')
+if (keystorePropsFile.exists()) keystorePropsFile.withInputStream { keystoreProps.load(it) }
+def releaseKeystore = env['SYNERGY_KEYSTORE_PATH'] ?: keystoreProps['storeFile']
 
 android {
-    namespace "com.yourstudio.synergycorporatetycoon"
+    namespace "app.synergycorporatetycoon.game"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.yourstudio.synergycorporatetycoon"
+        applicationId "app.synergycorporatetycoon.game"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Version comes from package.json: 1.0.1 → versionName "1.0.1", versionCode 10001.
@@ -29,9 +33,9 @@ android {
         release {
             if (releaseKeystore) {
                 storeFile file(releaseKeystore)
-                storePassword env['SYNERGY_KEYSTORE_PASSWORD']
-                keyAlias env['SYNERGY_KEY_ALIAS']
-                keyPassword env['SYNERGY_KEY_PASSWORD']
+                storePassword env['SYNERGY_KEYSTORE_PASSWORD'] ?: keystoreProps['storePassword']
+                keyAlias env['SYNERGY_KEY_ALIAS'] ?: keystoreProps['keyAlias']
+                keyPassword env['SYNERGY_KEY_PASSWORD'] ?: keystoreProps['keyPassword']
             }
         }
     }

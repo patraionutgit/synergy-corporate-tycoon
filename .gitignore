@@ -7,6 +7,7 @@ dist
 *.keystore
 *.jks
 keystore.properties
+*.aab
 android/app/release
 android/.gradle
 android/build

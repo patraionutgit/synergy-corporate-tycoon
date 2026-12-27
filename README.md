@@ -13,8 +13,6 @@ npm run dev          # http://localhost:5173 — use the browser's phone view (3
 
 In dev builds the store is on `window.synergy` (e.g. `synergy.getState().game`) for debugging.
 
-**Debug cheat** (only in `npm run dev` and `npm run android` builds, never in release): hold the profile picture → +1M VIS, ramping to 10M VIS/s after 10 seconds.
-
 ## Test, typecheck, lint
 
 ```bash
@@ -62,7 +60,7 @@ npm run android      # build web, cap sync, install debug APK on the running emu
 
 Versions: compileSdk 37, **targetSdk 36** (Google Play requires API 36 for new apps and updates since 31 Aug 2026; check https://developer.android.com/google/play/requirements/target-sdk before each release and bump `android/variables.gradle`), minSdk 24, AGP 9.2.1, Gradle 9.4.1.
 
-App id: `com.yourstudio.synergycorporatetycoon`. The `yourstudio` part is a **placeholder** (use your own developer or studio name). Change it in `capacitor.config.ts`, `android/app/build.gradle` (`namespace`, `applicationId`), the Java package folder under `android/app/src/main/java/` and `scripts/android.mjs` before the first upload — it can never change afterwards.
+App id: `app.synergycorporatetycoon.game`. It can never change after the first upload to Google Play. It is set in `capacitor.config.ts`, `android/app/build.gradle` (`namespace`, `applicationId`), `strings.xml`, the Java package folder and `scripts/android.mjs`.
 
 ### Icons and splash
 
@@ -74,31 +72,22 @@ npm run assets
 
 ### Release build (signed .aab)
 
-1. Create an upload key once and keep it **outside** the repo (back it up; losing it means you need Google support to reset it):
+1. Create an upload key once and keep it **outside** the repo (back up the file and its password):
    ```bash
    keytool -genkeypair -v -keystore ~/keys/synergy-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
    ```
-2. Export the secrets as environment variables (never commit them):
-   ```bash
-   export SYNERGY_KEYSTORE_PATH=~/keys/synergy-upload.jks
-   export SYNERGY_KEYSTORE_PASSWORD=...
-   export SYNERGY_KEY_ALIAS=upload
-   export SYNERGY_KEY_PASSWORD=...
-   export SYNERGY_VERSION_CODE=2      # must increase with every upload
-   export SYNERGY_VERSION_NAME=0.1.1
-   ```
-   PowerShell: `$env:SYNERGY_KEYSTORE_PATH="C:\keys\synergy-upload.jks"` etc.
-3. Build:
+2. Copy `keystore.properties.example` to `keystore.properties` (ignored by git) and fill it in. The environment variables `SYNERGY_KEYSTORE_PATH`, `SYNERGY_KEYSTORE_PASSWORD`, `SYNERGY_KEY_ALIAS` and `SYNERGY_KEY_PASSWORD` work too.
+3. Build (the version comes from `package.json`: 1.7.2 → version code 10702):
    ```bash
    npm run android:release
    ```
-   Output: `android/app/build/outputs/bundle/release/app-release.aab`.
+   Output: `store/synergy-<version>-<code>.aab`.
 
 ### Play Console checklist
 
 - [ ] Final app id and app name set; upload key created and backed up
 - [ ] Enrol in **Play App Signing** (Google holds the app key, you keep the upload key)
-- [ ] Privacy policy hosted at a public URL (source: `public/privacy.html`, fill in the placeholders)
+- [ ] Privacy policy hosted at a public URL (source: `public/privacy.html`)
 - [ ] Data safety form: see [docs/play-store.md](docs/play-store.md) (no data collected in this version)
 - [ ] Content rating questionnaire (IARC); declare random items (loot boxes) once they can be bought with real money
 - [ ] Target audience 13+, no ads declared (until AdMob is integrated)

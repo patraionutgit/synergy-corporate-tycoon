@@ -1,4 +1,4 @@
-package com.yourstudio.synergycorporatetycoon;
+package app.synergycorporatetycoon.game;
 
 import com.getcapacitor.BridgeActivity;
 

@@ -1,14 +1,14 @@
 // Android helper.
 //   node scripts/android.mjs run       build web, sync, install debug APK on the running emulator/device, launch it
-//   node scripts/android.mjs release   build a signed release .aab (keystore from env vars, see README)
+//   node scripts/android.mjs release   build a signed release .aab into store/ (keystore.properties or env vars, see README)
 import { execSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const mode = process.argv[2] ?? 'run';
 const root = process.cwd();
 const isWin = process.platform === 'win32';
-const APP_ID = 'com.yourstudio.synergycorporatetycoon';
+const APP_ID = 'app.synergycorporatetycoon.game';
 
 const env = { ...process.env };
 // Use Android Studio's bundled JDK when JAVA_HOME is not set.
@@ -28,18 +28,28 @@ const sh = (cmd, cwd = root) => {
 };
 const gradlew = `"${join(root, 'android', isWin ? 'gradlew.bat' : 'gradlew')}"`;
 
+if (mode === 'release' && !existsSync(join(root, 'keystore.properties'))) {
+  const missing = ['SYNERGY_KEYSTORE_PATH', 'SYNERGY_KEYSTORE_PASSWORD', 'SYNERGY_KEY_ALIAS', 'SYNERGY_KEY_PASSWORD'].filter((k) => !env[k]);
+  if (missing.length) {
+    console.error(`\nNo keystore.properties and missing env vars: ${missing.join(', ')}. See README → "Release build".`);
+    process.exit(1);
+  }
+}
+
 sh('npm run build');
 sh('npx cap sync android');
 sh('node scripts/patch-capacitor-gradle.mjs');
 
 if (mode === 'release') {
-  const missing = ['SYNERGY_KEYSTORE_PATH', 'SYNERGY_KEYSTORE_PASSWORD', 'SYNERGY_KEY_ALIAS', 'SYNERGY_KEY_PASSWORD'].filter((k) => !env[k]);
-  if (missing.length) {
-    console.error(`\nMissing env vars: ${missing.join(', ')}. See README → "Release build".`);
-    process.exit(1);
-  }
   sh(`${gradlew} bundleRelease --console=plain`, join(root, 'android'));
-  console.log(`\nSigned bundle: ${join(root, 'android/app/build/outputs/bundle/release/app-release.aab')}`);
+  // Same version code as android/app/build.gradle: 1.7.2 → 10702.
+  const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const [major, minor, patch] = version.split('.').map(Number);
+  const code = env.SYNERGY_VERSION_CODE ?? major * 10000 + minor * 100 + patch;
+  const out = join(root, 'store', `synergy-${version}-${code}.aab`);
+  mkdirSync(join(root, 'store'), { recursive: true });
+  copyFileSync(join(root, 'android/app/build/outputs/bundle/release/app-release.aab'), out);
+  console.log(`\nSigned bundle: ${out}`);
 } else {
   sh(`${gradlew} assembleDebug --console=plain -q`, join(root, 'android'));
   sh(`"${adb}" install -r android/app/build/outputs/apk/debug/app-debug.apk`);
