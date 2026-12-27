@@ -1,6 +1,6 @@
 # Google Play notes
 
-App ID: `app.synergycorporatetycoon.game`. Privacy policy source: `public/privacy.html` (also bundled in the app).
+App ID: `app.synergycorporatetycoon.game`. Privacy policy URL: https://patraionutgit.github.io/synergy-privacy/ (public repo `patraionutgit/synergy-privacy`, `index.html`). Source: `public/privacy.html`, also bundled in the app; when it changes, copy it to that repo too.
 
 ## Data safety form (this version)
 

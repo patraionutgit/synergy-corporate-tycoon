@@ -87,7 +87,7 @@ npm run assets
 
 - [ ] Final app id and app name set; upload key created and backed up
 - [ ] Enrol in **Play App Signing** (Google holds the app key, you keep the upload key)
-- [ ] Privacy policy hosted at a public URL (source: `public/privacy.html`)
+- [x] Privacy policy hosted at https://patraionutgit.github.io/synergy-privacy/ (source: `public/privacy.html`)
 - [ ] Data safety form: see [docs/play-store.md](docs/play-store.md) (no data collected in this version)
 - [ ] Content rating questionnaire (IARC); declare random items (loot boxes) once they can be bought with real money
 - [ ] Target audience 13+, no ads declared (until AdMob is integrated)
