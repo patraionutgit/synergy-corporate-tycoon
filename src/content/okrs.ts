@@ -20,7 +20,7 @@ export type OkrGoal =
   | { type: 'genUpgrades'; count: number }
   | { type: 'earnInsights'; amount: number }
   | { type: 'openFolders'; count: number }
-  | { type: 'events'; count: number };
+;
 
 export interface OkrConfig {
   id: string;

@@ -9,9 +9,11 @@ import {
   buy,
   buyCount,
   isPointlessBuy,
-  chooseEvent,
   claimOkr,
   computeMods,
+  grantMail,
+  openMail,
+  stepMail,
   headhunt,
   upgradeCv,
   upgradeVision,
@@ -43,14 +45,15 @@ import {
   type OfflineReport,
   type OkrLetter,
   type CvDraw,
+  type MailBonus,
 } from '../engine';
 import { formatNumber } from '../engine/format';
-import { t } from '../content/strings/i18n';
+import { t, tList } from '../content/strings/i18n';
 import { hapticLight, onAppStateChange, setupStatusBar } from '../services/platform';
 import { askNotificationPermission, clearReminders, scheduleReminders } from '../services/notifications';
 import { loadGame, saveGame, wipeSave } from '../services/persistence';
 import { playSfx } from '../services/sound';
-import { adService } from '../services/monetization';
+import { initAds, showRewarded } from '../services/ads';
 
 export type Screen = 'office' | 'vision' | 'coworkers' | 'okrs' | 'event' | 'shop' | 'settings';
 
@@ -69,6 +72,9 @@ export type Modal =
   | { type: 'headhunt' }
   | { type: 'cv'; id: string }
   | { type: 'boost' }
+  | { type: 'tapBoost' }
+  /** A caught email: the bonus waits here until collected. */
+  | { type: 'mail'; bonus: MailBonus }
   | { type: 'confirmBuy'; dept: DeptId; tier: number }
   /** OKR letter: closed until opened (then `letter` holds the rewards). */
   | { type: 'letter'; okrId: string; letter?: OkrLetter };
@@ -96,6 +102,8 @@ interface Store {
   modal: Modal | null;
   floaters: Floater[];
   toasts: Toast[];
+  /** A rewarded ad is loading or playing. */
+  adBusy: boolean;
 
   setScreen(s: Screen): void;
   setDept(d: DeptId): void;
@@ -126,8 +134,10 @@ interface Store {
   recruit(): void;
   headhuntCv(id: string): void;
   upgradeCv(id: string): void;
-  answerEvent(choice: string): void;
+  openMail(): void;
+  claimMail(watchAd: boolean): Promise<void>;
   coffeeBreak(): Promise<void>;
+  startTapBoost(): Promise<void>;
   updateSettings(patch: Partial<GameState['settings']>): void;
   advanceTutorial(to?: number): void;
   resetSave(): Promise<void>;
@@ -170,6 +180,22 @@ export const useGameStore = create<Store>((set, get) => {
     mods = computeMods(g());
     set((s) => ({ rev: s.rev + 1 }));
   };
+  /** Plays a rewarded ad; true only when it was watched to the end. */
+  const watchAd = async (): Promise<boolean> => {
+    if (get().adBusy) return false;
+    set({ adBusy: true });
+    adOpen = true;
+    try {
+      const res = await showRewarded();
+      catchUpAfterAd();
+      if (res === 'failed') get().toast(t('ads.failed'));
+      if (res === 'skipped') get().toast(t('ads.skipped'));
+      return res === 'rewarded';
+    } finally {
+      adOpen = false;
+      set({ adBusy: false });
+    }
+  };
 
   return {
     game: undefined as unknown as GameState,
@@ -181,6 +207,7 @@ export const useGameStore = create<Store>((set, get) => {
     modal: null,
     floaters: [],
     toasts: [],
+    adBusy: false,
 
     setScreen: (screen) => {
       fx('tap');
@@ -354,23 +381,45 @@ export const useGameStore = create<Store>((set, get) => {
       if (ok) void hapticLight(g().settings.haptics);
       commit();
     },
-    answerEvent: (choice) => {
-      const out: GameEvent[] = [];
-      chooseEvent(g(), choice, getMods(), out);
-      fx('claim');
+    openMail: () => {
+      const bonus = get().modal ? null : openMail(g());
+      if (bonus) {
+        fx('pack');
+        void hapticLight(g().settings.haptics);
+        set({ modal: { type: 'mail', bonus } });
+      }
       commit();
     },
-    coffeeBreak: async () => {
-      if (!canWatchBoostAd(g())) return;
-      const res = await adService.showRewarded('coffeeBreak');
-      if (res === 'failed') get().toast(t('boost.adFailed'));
-      if (res !== 'skipped') {
-        const s = g();
-        s.boostUntil = Math.max(s.boostUntil, s.time) + boostAdGainMs(s);
-        fx('promote');
-      }
-      set({ modal: null });
+    claimMail: async (ad) => {
+      const modal = get().modal;
+      if (modal?.type !== 'mail' || get().adBusy) return;
+      // No ad, or closed early: the email stays open, so the plain bonus is still there.
+      if (ad && !(await watchAd())) return;
+      const out: GameEvent[] = [];
+      grantMail(g(), modal.bonus, ad, out);
+      handleEvents(out);
+      fx(modal.bonus === 'stock' ? 'promote' : 'claim');
       commit();
+      void saveGame(g());
+      get().closeModal();
+    },
+    coffeeBreak: async () => {
+      if (!canWatchBoostAd(g()) || !(await watchAd())) return;
+      const s = g();
+      s.boostUntil = Math.max(s.boostUntil, s.time) + boostAdGainMs(s);
+      fx('promote');
+      commit();
+      void saveGame(s);
+      get().closeModal();
+    },
+    startTapBoost: async () => {
+      if (g().time < g().tapBoostUntil || !(await watchAd())) return;
+      const s = g();
+      s.tapBoostUntil = s.time + BALANCE.tapBoostSec * 1000;
+      fx('promote');
+      commit();
+      void saveGame(s);
+      get().closeModal();
     },
     updateSettings: (patch) => {
       Object.assign(g().settings, patch);
@@ -420,9 +469,6 @@ function handleEvents(events: GameEvent[]): void {
         // The KPI tile turns into a folder; the player opens it when they want.
         playSfx('claim', s.settings.sound);
         break;
-      case 'eventStart':
-        playSfx('tap', s.settings.sound);
-        break;
       case 'automationEnded':
         store.toast(t('events.automationEnded'));
         break;
@@ -462,6 +508,8 @@ function frame(now: number): void {
       acc -= BALANCE.tickMs;
       steps++;
     }
+    // Emails only fly where the player can see and tap them, after the tutorial.
+    if (steps && store.screen === 'office' && !store.modal && s.tutorialStep >= tList('hr.tutorial').length) stepMail(s);
     if (steps) {
       s.lastWall = Date.now();
       if (lastMorale >= BALANCE.moraleLowThreshold && s.morale < BALANCE.moraleLowThreshold) {
@@ -494,10 +542,23 @@ function maybePromptAttendance(): void {
   st.openModal({ type: 'attendance' });
 }
 
+// A full-screen ad pauses the game: its seconds are played normally, not as a vacation.
+let adOpen = false;
+const AD_CATCH_UP_MS = 3 * 60_000;
+function catchUpAfterAd(): void {
+  const s = useGameStore.getState().game;
+  const gap = Date.now() - s.lastWall;
+  if (gap > AD_CATCH_UP_MS) return resumeFromBackground();
+  acc = 0;
+  for (let left = gap; left > 0; left -= 500) mods = tick(s, Math.min(500, left));
+  if (gap > 0) s.lastWall = Date.now();
+}
+
 export function resumeFromBackground(): void {
   const store = useGameStore.getState();
   const s = store.game;
   const elapsed = Date.now() - s.lastWall;
+  if (adOpen && elapsed <= AD_CATCH_UP_MS) return catchUpAfterAd();
   acc = 0;
   if (elapsed <= 0) return; // clock rolled back: ignore
   const report = applyOffline(s, elapsed);
@@ -523,7 +584,11 @@ export async function bootGame(): Promise<void> {
   lastSave = lastFrame;
   requestAnimationFrame(frame);
 
-  if (state.settings.notifications) void askNotificationPermission();
+  void (async () => {
+    // One question at a time: notifications first, then the ad consent message.
+    if (state.settings.notifications) await askNotificationPermission().catch(() => undefined);
+    await initAds();
+  })();
   onAppStateChange((active) => {
     const st = useGameStore.getState().game;
     if (!active) {

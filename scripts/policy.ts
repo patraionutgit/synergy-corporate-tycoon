@@ -22,7 +22,6 @@ import {
   buy,
   bulkCost,
   canOpenPack,
-  chooseEvent,
   computeMods,
   isTierUnlocked,
   maxAffordable,
@@ -54,8 +53,8 @@ function headhuntForKpi(s: GameState): void {
 }
 
 /**
- * One decision (every ~3 s while playing, once after a break): answer events,
- * open packs, upgrade CVs, unlock roles, buy Vision, tap manual roles, then hire.
+ * One decision (every ~3 s while playing, once after a break): open
+ * packs, upgrade CVs, unlock roles, buy Vision, tap manual roles, then hire.
  * Higher roles are bought about once a minute keeping half of the role below
  * (it keeps producing); whatever VIS is left buys first roles.
  */
@@ -73,7 +72,6 @@ export function manage(s: GameState, manual: boolean, wallMs = 0): void {
     buyAdvisorCard(s, pickId);
     while (canUpgradeAdvisor(s, pickId)) upgradeAdvisor(s, pickId);
   }
-  if (s.event) chooseEvent(s, s.event.id === 'replyAllStorm' ? 'mute' : s.event.id === 'uselessMeeting' ? 'attend' : 'sprint', mods);
   collectAllInsights(s);
   while (canOpenPack(s)) openPack(s);
   headhuntForKpi(s);

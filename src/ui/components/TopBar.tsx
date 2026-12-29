@@ -13,6 +13,7 @@ import { CurrencyPill, SegmentedBar } from './basics';
 import { playerPortrait, Portrait } from './Portrait';
 import { OkrIcon } from './OkrIcon';
 import { Folder } from './Folder';
+import { FlyingMail } from './FlyingMail';
 
 export function TopBar() {
   const notation = useGame((s) => s.settings.notation);
@@ -209,6 +210,7 @@ function OkrTile({ index }: { index: number }) {
   );
 }
 
+/** The three open KPIs; a bonus email flies over them now and then. */
 export function OkrStrip() {
   const reviewReady = useGame((s) => s.reviewReady);
   const openCount = useGame((s) => activeOkrs(s).length);
@@ -216,10 +218,11 @@ export function OkrStrip() {
   // Review ready: the KPIs still open can be finished; once none are left, the strip offers the review.
   if (reviewReady && openCount === 0) {
     return (
-      <div style={{ padding: '8px 10px', background: 'var(--strip)', borderBottom: '4px solid var(--topbar-dark)', zoom: 1.25 }}>
+      <div style={{ padding: '8px 10px', background: 'var(--strip)', borderBottom: '4px solid var(--topbar-dark)', zoom: 1.25, position: 'relative' }}>
         <button type="button" className="chunky gold ol glow" style={{ width: '100%', fontSize: 18, minHeight: 56 }} onClick={() => openModal({ type: 'review' })}>
           {t('okr.openReview')}
         </button>
+        <FlyingMail />
       </div>
     );
   }
@@ -233,11 +236,13 @@ export function OkrStrip() {
         background: 'var(--strip)',
         borderBottom: '4px solid var(--topbar-dark)',
         zoom: 1.25, // full size inside the 80 % UI
+        position: 'relative',
       }}
     >
       <OkrTile index={0} />
       <OkrTile index={1} />
       <OkrTile index={2} />
+      <FlyingMail />
     </div>
   );
 }

@@ -1,7 +1,6 @@
 import type { Decimal } from './decimal';
 import type { DeptId } from '../content/departments';
 import type { RngState } from './rng';
-import type { BuffSpec, OfficeEventConfig } from '../content/events';
 import type { Notation } from './format';
 
 export interface GenState {
@@ -40,6 +39,15 @@ export interface CvState {
   cards: number;
 }
 
+/** A timed modifier (email bonus, Personal Brand campaign). */
+export interface BuffSpec {
+  prodMult?: number;
+  visMult?: number;
+  /** Restrict prodMult to one department (visMult is always global). */
+  dept?: DeptId;
+  durationSec: number;
+}
+
 export interface ActiveBuff extends BuffSpec {
   source: string;
   /** Simulated time (ms) when it ends. */
@@ -71,7 +79,6 @@ export interface RankStats {
   insightsEarned: number;
   /** Folders opened this year (KPI, shop and attendance folders). */
   foldersOpened: number;
-  events: number;
 }
 
 export interface LifetimeStats {
@@ -83,12 +90,6 @@ export interface LifetimeStats {
   jobHops: number;
   taps: number;
   rankStartTime: number;
-}
-
-export interface PendingEvent {
-  id: OfficeEventConfig['id'];
-  /** Sim ms when the toast expires. */
-  expires: number;
 }
 
 export interface Settings {
@@ -150,8 +151,11 @@ export interface GameState {
   boostUntil: number;
   /** Wall time (ms) until which the "pointless purchase" warning stays quiet. */
   buyWarnUntil: number;
-  nextEventAt: number;
-  event: PendingEvent | null;
+  /** TAP x10 (rewarded ad): sim time when it ends. */
+  tapBoostUntil: number;
+  /** Sim time the next bonus email is due, and until when the current one is flying (0 = none). */
+  mailAt: number;
+  mailUntil: number;
 
   stats: RankStats;
   life: LifetimeStats;
@@ -173,6 +177,4 @@ export type GameEvent =
   /** A role reached a new power of ten (`count` = exponent) and paid Insights. */
   | { type: 'levelUp'; dept: DeptId; tier: number; count: number; insights: number }
   | { type: 'reviewReady' }
-  | { type: 'eventStart'; id: PendingEvent['id'] }
-  | { type: 'eventEnd'; id: PendingEvent['id'] }
   | { type: 'automationEnded'; card: string };

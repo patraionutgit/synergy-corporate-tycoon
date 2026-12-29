@@ -10,6 +10,7 @@ import { formatInt, formatNumber } from '../../engine/format';
 import {
   comboMaxFor,
   comboMult,
+  tapBoost,
   cycleSec,
   hireResCost,
   hireVisCost,
@@ -84,7 +85,7 @@ export function RoleInfoModal({ dept, tier }: { dept: DeptId; tier: number }) {
       advisor: productionAdvisorMult(s),
       luck: Math.round(deptLuck(s, dept) * 100),
       crit: deptCritMult(s, dept),
-      comboMax: comboMaxFor(s, dept, tier),
+      comboMax: comboMaxFor(s, dept, tier) * tapBoost(s),
       combo: comboMult(s, dept, tier),
       insightsPerLevel: levelInsights(dept, tier),
       pending: gen.pendingInsights ?? 0,

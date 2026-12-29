@@ -88,14 +88,15 @@ npm run assets
 - [ ] Final app id and app name set; upload key created and backed up
 - [ ] Enrol in **Play App Signing** (Google holds the app key, you keep the upload key)
 - [x] Privacy policy hosted at https://patraionutgit.github.io/synergy-privacy/ (source: `public/privacy.html`)
-- [ ] Data safety form: see [docs/play-store.md](docs/play-store.md) (no data collected in this version)
+- [ ] Data safety form: see [docs/play-store.md](docs/play-store.md) (AdMob data)
 - [ ] Content rating questionnaire (IARC); declare random items (loot boxes) once they can be bought with real money
-- [ ] Target audience 13+, no ads declared (until AdMob is integrated)
+- [ ] Target audience 13+, ads and advertising ID declared; real IDs in `ads.config.json`
 - [ ] Store listing: icon `assets/play-store-icon-512.png`, feature graphic 1024×500, ≥ 2 phone screenshots, short and full description
 - [ ] Upload the `.aab` to **Internal testing** first, then closed testing (new personal accounts need 12 testers for 14 days), then production
 - [ ] targetSdk still meets the current Play requirement
 
-## Monetization (later)
+## Monetization
 
-- `src/services/monetization.ts` → `AdService` (rewarded ads for Coffee Break / double offline) and `PurchaseService` (Stock Option packs, cosmetics). Both are stubs; swap in AdMob and Google Play Billing / RevenueCat without touching the game code.
+- `src/services/ads.ts` → AdMob: banner under the game, rewarded videos for Coffee Break, TAP x10 and email bonuses, consent message (UMP). IDs in `ads.config.json`, see [docs/play-store.md](docs/play-store.md#admob).
+- `src/services/monetization.ts` → `PurchaseService` (Stock Option packs, cosmetics), still a stub for Google Play Billing / RevenueCat.
 - Nothing is pay-walled: every gate can be passed with in-game currencies, and recruitment odds are published in-game.

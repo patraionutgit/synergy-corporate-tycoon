@@ -1,5 +1,4 @@
 import { BALANCE } from '../content/balance';
-import { stepEvents } from './events';
 import { computeMods, type Mods } from './modifiers';
 import { checkOkrs } from './okrs';
 import { addVis, stepProduction } from './production';
@@ -29,7 +28,7 @@ export function tick(state: GameState, dtMs: number = BALANCE.tickMs, out?: Game
     }
   }
 
-  stepEvents(state, mods, out);
+  if (state.buffs.length) state.buffs = state.buffs.filter((b) => state.time < b.until);
   checkOkrs(state, out);
   return mods;
 }

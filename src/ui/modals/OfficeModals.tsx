@@ -5,7 +5,6 @@ import { t } from '../../content/strings/i18n';
 import { formatDuration, formatInt, formatNumber } from '../../engine/format';
 import { buyCount } from '../../engine/production';
 import type { OfflineReport } from '../../engine/offline';
-import { EVENT_BY_ID } from '../../engine/events';
 import { boostAdGainMs, boostAdWaitMs, canWatchBoostAd } from '../../engine/modifiers';
 import { getMods, useGame, useGameStore } from '../../store/gameStore';
 import { ChunkyButton, Modal, OutlinedText, SpeechBubble } from '../components/basics';
@@ -52,23 +51,46 @@ export function ConfirmBuyModal({ dept, tier }: { dept: DeptId; tier: number }) 
 export function BoostModal() {
   const left = useGame((s) => (s.time < s.boostUntil ? s.boostUntil - s.time : 0));
   const coffeeBreak = useGameStore((s) => s.coffeeBreak);
+  const busy = useGameStore((s) => s.adBusy);
   const canWatch = useGame((s) => canWatchBoostAd(s));
   const wait = useGame((s) => boostAdWaitMs(s));
   const gain = useGame((s) => Math.floor(boostAdGainMs(s) / 60000) * 60000);
   const close = useGameStore((s) => () => s.openModal(null));
   return (
-    <Modal title={t('boost.title')} onClose={close} headBg="var(--green)">
+    <Modal title={t('boost.title')} onClose={busy ? undefined : close} headBg="var(--green)">
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <Icon spec={GEN_ICONS.mug} size={64} />
         <div style={{ font: '800 15px/1.35 var(--font-body)' }}>{t('boost.body')}</div>
       </div>
       {left > 0 && <div style={{ font: '800 14px var(--font-body)', color: 'var(--gold)' }}>{t('boost.active', { time: formatDuration(left) })}</div>}
-      <ChunkyButton tone={canWatch ? 'green' : 'grey'} disabled={!canWatch} onClick={() => void coffeeBreak()} style={{ width: '100%' }}>
-        {t('boost.watch', { time: hoursMinutes(canWatch ? gain : BALANCE.boostDurationSec * 1000) })}
+      <ChunkyButton tone={canWatch && !busy ? 'green' : 'grey'} disabled={!canWatch || busy} onClick={() => void coffeeBreak()} style={{ width: '100%', flexDirection: 'column', gap: 0 }}>
+        <span>{t('boost.watch', { time: hoursMinutes(canWatch ? gain : BALANCE.boostDurationSec * 1000) })}</span>
+        <span style={{ fontSize: 13 }}>{busy ? t('ads.loading') : t('ads.watch')}</span>
       </ChunkyButton>
       <div style={{ font: '800 13px/1.35 var(--font-body)', color: 'var(--text-soft)', textAlign: 'center' }}>
         {canWatch ? t('boost.max') : t('boost.full', { time: formatDuration(wait) })}
       </div>
+    </Modal>
+  );
+}
+
+/** TAP x10: a rewarded ad multiplies every tap combo by 10 for 3 minutes. */
+export function TapBoostModal() {
+  const left = useGame((s) => (s.time < s.tapBoostUntil ? formatDuration(s.tapBoostUntil - s.time) : ''));
+  const start = useGameStore((s) => s.startTapBoost);
+  const busy = useGameStore((s) => s.adBusy);
+  const close = useGameStore((s) => () => s.openModal(null));
+  const off = busy || !!left;
+  return (
+    <Modal title={t('tapBoost.title')} onClose={busy ? undefined : close} headBg="var(--gold)">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <span className="ol" style={{ fontSize: 40, color: 'var(--gold)', transform: 'rotate(-6deg)' }}>x10</span>
+        <div style={{ font: '800 15px/1.35 var(--font-body)' }}>{t('tapBoost.body')}</div>
+      </div>
+      <ChunkyButton tone={off ? 'grey' : 'green'} disabled={off} onClick={() => void start()} style={{ width: '100%', flexDirection: 'column', gap: 0 }}>
+        <span>{left ? t('tapBoost.active', { time: left }) : t('tapBoost.watch')}</span>
+        {!left && <span style={{ fontSize: 13 }}>{busy ? t('ads.loading') : t('ads.watch')}</span>}
+      </ChunkyButton>
     </Modal>
   );
 }
@@ -111,50 +133,5 @@ export function WelcomeModal({ report }: { report: OfflineReport }) {
         {t('welcome.collect')}
       </ChunkyButton>
     </Modal>
-  );
-}
-
-/** Random office event toast (bottom sheet above the tab bar). */
-export function EventToast() {
-  const ev = useGame((s) => s.event);
-  const left = useGame((s) => (s.event ? Math.ceil((s.event.expires - s.time) / 1000) : 0));
-  const answer = useGameStore((s) => s.answerEvent);
-  if (!ev) return null;
-  const cfg = EVENT_BY_ID[ev.id];
-  return (
-    <div
-      role="alertdialog"
-      aria-label={t(`events.${ev.id}.title`)}
-      style={{
-        position: 'absolute',
-        left: 8,
-        right: 8,
-        bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 10px)',
-        zIndex: 40,
-        background: '#fff',
-        color: 'var(--outline)',
-        border: '4px solid var(--outline)',
-        borderRadius: 14,
-        padding: '10px 12px',
-        boxShadow: '0 6px 0 rgba(0,0,0,0.4)',
-        animation: 'pop-in 0.25s ease',
-      }}
-    >
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-        <div style={{ font: '400 18px/1.1 var(--font-display)' }}>{t(`events.${ev.id}.title`)}</div>
-        <span style={{ font: '900 13px var(--font-body)', color: '#9AA3B2' }}>{left}s</span>
-      </div>
-      <div style={{ font: '700 14px/1.3 var(--font-body)', margin: '4px 0 8px' }}>{t(`events.${ev.id}.body`)}</div>
-      <div style={{ display: 'flex', gap: 8 }}>
-        {cfg.choices.map((c, i) => (
-          <ChunkyButton key={c.id} tone={i === 0 ? 'green' : 'blue'} size={15} onClick={() => answer(c.id)} style={{ flex: 1, flexDirection: 'column', gap: 0 }}>
-            <span>{t(`events.${ev.id}.${c.id}`)}</span>
-            {t(`events.${ev.id}.${c.id}Hint`) !== `events.${ev.id}.${c.id}Hint` && (
-              <span style={{ fontSize: 11, fontFamily: 'var(--font-body)', fontWeight: 900, textShadow: 'none' }}>{t(`events.${ev.id}.${c.id}Hint`)}</span>
-            )}
-          </ChunkyButton>
-        ))}
-      </div>
-    </div>
   );
 }

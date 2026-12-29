@@ -123,8 +123,6 @@ function okrProgressRaw(state: GameState, okr: OkrConfig): Decimal | number {
       return s.insightsEarned ?? 0;
     case 'openFolders':
       return s.foldersOpened ?? 0;
-    case 'events':
-      return s.events;
   }
 }
 

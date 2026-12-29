@@ -1,25 +1,7 @@
 /**
- * Monetization stubs. Swap the implementations for AdMob (rewarded ads) and
- * Google Play Billing / RevenueCat later; the game only talks to these interfaces.
+ * Purchases stub: swap in Google Play Billing / RevenueCat later; the game only
+ * talks to this interface. Ads live in ads.ts.
  */
-
-export type AdResult = 'rewarded' | 'skipped' | 'failed';
-
-export interface AdService {
-  /** Shows a rewarded ad. Resolves with whether the reward should be granted. */
-  showRewarded(placement: 'coffeeBreak' | 'doubleOffline'): Promise<AdResult>;
-  isAvailable(): boolean;
-}
-
-/** MVP: grants the reward immediately, no ad shown. */
-export const adService: AdService = {
-  async showRewarded() {
-    return 'rewarded';
-  },
-  isAvailable() {
-    return true;
-  },
-};
 
 export interface Product {
   id: string;

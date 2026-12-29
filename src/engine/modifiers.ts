@@ -10,7 +10,7 @@ export interface Mods {
   speed: Record<DeptId, number>;
   vis: Record<DeptId, number>;
   cost: Record<DeptId, number>;
-  /** Multiplier on all VIS per second: rank multiplier × event buffs. */
+  /** Multiplier on all VIS per second: rank multiplier × timed buffs. */
   visGlobal: number;
   offlineMult: number;
   offlineCapHours: number;
@@ -143,7 +143,7 @@ export function computeMods(state: GameState, opts: { coworkers?: boolean } = {}
   if (state.time < state.boostUntil) global *= BALANCE.boostMult;
   for (const d of DEPT_IDS) m.prod[d] *= global;
 
-  // Timed buffs (events).
+  // Timed buffs (email bonus, campaigns).
   for (const b of state.buffs) {
     if (state.time >= b.until) continue;
     // prodMult can target one department; visMult always applies to all of them.

@@ -6,7 +6,6 @@ import {
   addCvCard,
   advance,
   automationStatus,
-  chooseEvent,
   computeMods as computeModsBase,
   createRng,
   cvDropRates,
@@ -170,27 +169,16 @@ describe('card effects', () => {
   });
 });
 
-describe('office events', () => {
-  it('spawn every 3-5 minutes and can be answered', () => {
+describe('timed buffs and parked cards', () => {
+  it('a buff can target one department while its VIS part is global, and ends on time', () => {
     const s = newGame(3, 0);
-    advance(s, BALANCE.eventMinGapSec * 1000 + 1000, 1000);
-    expect(s.event).not.toBeNull();
-    const id = s.event!.id;
-    const choice = id === 'uselessMeeting' ? 'cancel' : id === 'replyAllStorm' ? 'mute' : 'sprint';
-    expect(chooseEvent(s, choice, computeMods(s))).toBe(true);
-    expect(s.event).toBeNull();
-    expect(s.stats.events).toBe(1);
-  });
-
-  it('reply-all storm triples emails and halves VIS unless muted', () => {
-    const s = newGame(3, 0);
-    s.buffs.push({ prodMult: 3, dept: 'comms', visMult: 0.5, durationSec: 30, source: 'replyAllStorm', until: 30_000 });
-    s.event = { id: 'replyAllStorm', expires: 20_000 };
+    s.buffs.push({ prodMult: 3, dept: 'comms', visMult: 0.5, durationSec: 30, source: 'test', until: 30_000 });
     let m = computeMods(s);
     expect(m.prod.comms).toBeCloseTo(3);
     expect(m.prod.kitchen).toBeCloseTo(1);
     expect(m.vis.kitchen).toBeCloseTo(0.5);
-    chooseEvent(s, 'mute', m);
+    advance(s, 31_000, 1000);
+    expect(s.buffs).toHaveLength(0);
     m = computeMods(s);
     expect(m.prod.comms).toBeCloseTo(1);
   });

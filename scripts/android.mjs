@@ -36,6 +36,18 @@ if (mode === 'release' && !existsSync(join(root, 'keystore.properties'))) {
   }
 }
 
+// Real ads only go into a release; --test-ads builds one with Google's test ads (never upload it).
+const testAds = process.argv.includes('--test-ads');
+if (mode === 'release' && !testAds) {
+  const ads = JSON.parse(readFileSync(join(root, 'ads.config.json'), 'utf8'));
+  const empty = Object.keys(ads).filter((k) => !ads[k]);
+  if (empty.length) {
+    console.error(`\nads.config.json has no ${empty.join(', ')}: fill in the AdMob IDs, or add --test-ads for a build you do not upload.`);
+    process.exit(1);
+  }
+  env.SYNERGY_ADS = 'live';
+}
+
 sh('npm run build');
 sh('npx cap sync android');
 sh('node scripts/patch-capacitor-gradle.mjs');
@@ -46,7 +58,7 @@ if (mode === 'release') {
   const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   const [major, minor, patch] = version.split('.').map(Number);
   const code = env.SYNERGY_VERSION_CODE ?? major * 10000 + minor * 100 + patch;
-  const out = join(root, 'store', `synergy-${version}-${code}.aab`);
+  const out = join(root, 'store', `synergy-${version}-${code}${testAds ? '-test-ads' : ''}.aab`);
   mkdirSync(join(root, 'store'), { recursive: true });
   copyFileSync(join(root, 'android/app/build/outputs/bundle/release/app-release.aab'), out);
   console.log(`\nSigned bundle: ${out}`);

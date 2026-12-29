@@ -32,6 +32,8 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --tabbar-h: 74px;
+  /* Space for the ad banner under the game (services/ads.ts). */
+  --ad-h: 0px;
 }
 
 * {
@@ -79,7 +81,8 @@ a:focus-visible {
 .app {
   position: relative;
   max-width: 600px;
-  height: 100%;
+  /* --ad-h is in screen pixels; the UI is zoomed to 80 %. */
+  height: calc(100% - var(--ad-h) / 0.8);
   margin: 0 auto;
   overflow: hidden;
   display: flex;
@@ -743,6 +746,49 @@ a:focus-visible {
 .pop { animation: purchase-pop 0.25s ease; }
 .glow { animation: pulse-glow 1.4s ease-in-out infinite; }
 
+/* ── Bonus email crossing the KPI strip ───────────────────────────── */
+
+.mail-lane {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  background: linear-gradient(#5a87c8, #3a5f9c);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mail-hint { font-size: 17px; opacity: 0.55; }
+
+.mail-fly {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: 96px;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: mail-fly 10s linear both;
+}
+
+@keyframes mail-fly {
+  from { left: -96px; }
+  to { left: 100%; }
+}
+
+.mail-bob { position: relative; display: block; line-height: 0; animation: mail-bob 1.1s ease-in-out infinite; }
+.mail-bob .badge { line-height: 16px; }
+
+@keyframes mail-bob {
+  0%, 100% { transform: translateY(-4px) rotate(-6deg); }
+  50% { transform: translateY(4px) rotate(6deg); }
+}
+
 /* Reduced motion: system setting or in-game toggle */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -751,7 +797,12 @@ a:focus-visible {
     transition-duration: 0.001ms !important;
   }
   .floater { animation: none; opacity: 0; }
+  .mail-fly { animation: none; left: calc(50% - 48px); }
+  .mail-hint { display: none; }
 }
+
+.reduce-motion .mail-fly { animation: none; left: calc(50% - 48px); }
+.reduce-motion .mail-hint { display: none; }
 
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
   animation-duration: 0.001ms !important;

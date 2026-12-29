@@ -8,7 +8,7 @@ export * from './production';
 export * from './okrs';
 export * from './rank';
 export * from './coworkers';
-export * from './events';
+export * from './mail';
 export * from './offline';
 export * from './save';
 export * from './game';

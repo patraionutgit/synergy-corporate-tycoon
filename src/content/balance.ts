@@ -65,6 +65,9 @@ export const BALANCE = {
   comboStep: 0.2,
   comboMax: 3,
   comboWindowMs: 1000,
+  /** TAP x10 (rewarded ad): multiplies every tap combo for this long. */
+  tapBoostMult: 10,
+  tapBoostSec: 180,
 
   /** Personal Brand: level L costs brandCostBase × brandCostGrowth^L VIS and adds brandBonusPerLevel production. */
   brandCostBase: 500,
@@ -95,7 +98,7 @@ export const BALANCE = {
   offlineCapHours: 8,
   offlineMinSec: 300,
 
-  /** Coffee Break boost (rewarded ad later). */
+  /** Coffee Break boost (rewarded ad). */
   boostMult: 2,
   boostDurationSec: 4 * 3600,
   /** Most Coffee Break time you can stack with ads, so players come back regularly. */
@@ -103,10 +106,20 @@ export const BALANCE = {
   /** Another ad can be watched once less than this is left; it tops up to boostMaxSec. */
   boostAdBelowSec: 10 * 3600,
 
-  /** Random events: one every 3–5 minutes of active play. */
-  eventMinGapSec: 180,
-  eventMaxGapSec: 300,
-  eventToastSec: 20,
+  /** Bonus emails: one every 30–60 s in the office, crossing the screen in 10 s. */
+  mailMinGapSec: 30,
+  mailMaxGapSec: 60,
+  mailFlySec: 10,
+  /** Chance (%) of each bonus. */
+  mailWeights: { passive: 47.5, stack: 47.5, stock: 5 },
+  /** x2 production and Visibility for this long (without / with an ad). */
+  mailPassiveSec: 30,
+  mailPassiveAdSec: 120,
+  /** More units of every role, in % (without / with an ad). */
+  mailStackPct: 10,
+  mailStackAdPct: 25,
+  /** Stock Options: base, +1 per 10 years; an ad doubles them. */
+  mailStockBase: 10,
 
   /** Free daily shop gift. */
   shopGiftHours: 24,

@@ -158,10 +158,10 @@ function BuyAmountPicker() {
   );
 }
 
-/** Active event production bonus, with its countdown. */
+/** Active production bonus (email x2 first, then campaigns), with its countdown. */
 function BuffTimer() {
   const info = useGame((s) => {
-    const b = s.buffs.filter((x) => x.prodMult && x.prodMult > 1 && s.time < x.until).sort((a, c) => c.until - a.until)[0];
+    const b = s.buffs.filter((x) => x.prodMult && x.prodMult > 1 && s.time < x.until).sort((a, c) => Number(c.source === 'mail') - Number(a.source === 'mail') || c.until - a.until)[0];
     return b ? JSON.stringify({ x: +b.prodMult!.toFixed(2), dept: b.dept ?? '', left: formatDuration(b.until - s.time) }) : '';
   });
   if (!info) return null;
@@ -179,28 +179,39 @@ function BuffTimer() {
   );
 }
 
+/** White two-line button for a boost paid with an ad: its name, and what it gives or the time left. */
+function BoostButton({ label, sub, active, onClick }: { label: string; sub: string; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      style={{
+        background: active ? 'var(--gold)' : '#fff',
+        color: active ? 'var(--outline)' : '#2F8A2B',
+        border: '3px solid var(--outline)',
+        borderRadius: 8,
+        font: '400 13px/1.1 var(--font-display)',
+        padding: '2px 7px',
+        minHeight: 36,
+        flexShrink: 0,
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {label}
+      <span style={{ display: 'block', fontSize: 14 }}>{sub}</span>
+    </button>
+  );
+}
+
 function Controls() {
   const openModal = useGameStore((s) => s.openModal);
   const boostLeft = useGame((s) => (s.time < s.boostUntil ? formatDuration(s.boostUntil - s.time) : ''));
+  const tapLeft = useGame((s) => (s.time < s.tapBoostUntil ? formatDuration(s.tapBoostUntil - s.time) : ''));
   const dept = useGameStore((s) => s.dept);
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px 6px', position: 'relative', zIndex: 5 }}>
-      <button
-        type="button"
-        onClick={() => openModal({ type: 'boost' })}
-        style={{
-          background: '#fff',
-          color: '#2F8A2B',
-          border: '3px solid var(--outline)',
-          borderRadius: 8,
-          font: '400 15px var(--font-display)',
-          padding: '2px 8px',
-          minHeight: 32,
-          flexShrink: 0,
-        }}
-      >
-        {boostLeft ? t('office.coffeeBreakActive', { time: boostLeft }) : t('office.coffeeBreak')}
-      </button>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 10px 6px', position: 'relative', zIndex: 5 }}>
+      <BoostButton label={t('office.coffeeBreak')} sub={boostLeft ? t('office.coffeeBreakActive', { time: boostLeft }) : t('office.coffeeBreakIdle')} active={!!boostLeft} onClick={() => openModal({ type: 'boost' })} />
+      <BoostButton label={t('office.tapBoost')} sub={tapLeft || t('office.tapBoostIdle')} active={!!tapLeft} onClick={() => openModal({ type: 'tapBoost' })} />
       <div style={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'center' }}>
         <BuffTimer />
       </div>

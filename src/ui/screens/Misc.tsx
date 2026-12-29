@@ -9,6 +9,7 @@ import type { GameState } from '../../engine/types';
 import { useGame, useGameStore } from '../../store/gameStore';
 import { askNotificationPermission } from '../../services/notifications';
 import { ChunkyButton, Modal, OutlinedText } from '../components/basics';
+import { canChangeAdConsent, changeAdConsent } from '../../services/ads';
 import { rankName } from '../helpers';
 
 /** Bundled copy of the privacy policy (also host it publicly for the Play listing). */
@@ -198,6 +199,11 @@ export function SettingsScreen() {
         <ChunkyButton tone="blue" onClick={() => setPrivacy(true)}>
           {t('settings.privacy')}
         </ChunkyButton>
+        {canChangeAdConsent() && (
+          <ChunkyButton tone="blue" onClick={() => void changeAdConsent()}>
+            {t('settings.adChoices')}
+          </ChunkyButton>
+        )}
         <ChunkyButton tone="red" onClick={() => setConfirm(true)}>
           {t('settings.reset')}
         </ChunkyButton>

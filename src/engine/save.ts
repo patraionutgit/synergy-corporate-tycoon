@@ -129,6 +129,14 @@ export const MIGRATIONS: Record<number, (raw: any) => any> = {
     }
     return { ...raw, version: 12, depts };
   },
+  // v12 → v13: random office events are gone (emails with bonuses instead), TAP x10 added.
+  12: (raw) => {
+    const rest = { ...raw };
+    delete rest.event;
+    delete rest.nextEventAt;
+    const campaigns = (raw.buffs ?? []).filter((b: any) => !/^(uselessMeeting|replyAllStorm|fridayDeadline)/.test(b.source));
+    return { ...rest, version: 13, buffs: campaigns, tapBoostUntil: 0, mailAt: (raw.time ?? 0) + 30_000, mailUntil: 0 };
+  },
 };
 
 export function migrate(raw: any): any {

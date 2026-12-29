@@ -4,7 +4,7 @@ import { D, ZERO } from './decimal';
 import { createRng } from './rng';
 import type { DeptState, GameState, RankStats } from './types';
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 
 const perDept = <T>(fn: (d: DeptId) => T): Record<DeptId, T> =>
   Object.fromEntries(DEPT_IDS.map((d) => [d, fn(d)])) as Record<DeptId, T>;
@@ -29,7 +29,6 @@ export function newRankStats(): RankStats {
     genUpgrades: 0,
     insightsEarned: 0,
     foldersOpened: 0,
-    events: 0,
   };
 }
 
@@ -63,8 +62,9 @@ export function newGame(seed: number, wallNow: number): GameState {
     buffs: [],
     boostUntil: 0,
     buyWarnUntil: 0,
-    nextEventAt: BALANCE.eventMinGapSec * 1000,
-    event: null,
+    tapBoostUntil: 0,
+    mailAt: BALANCE.mailMaxGapSec * 1000,
+    mailUntil: 0,
     stats: newRankStats(),
     life: {
       visEarned: ZERO,
@@ -97,8 +97,7 @@ export function resetRun(state: GameState): void {
   state.okrBaseDone = {};
   state.reviewSlots = [];
   state.stats = newRankStats();
-  state.buffs = [];
-  state.event = null;
+  state.buffs = state.buffs.filter((b) => b.source === 'mail'); // campaigns end with the year
   state.life.rankStartTime = state.time;
 }
 

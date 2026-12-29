@@ -17,7 +17,8 @@ import { CvModal, HeadhuntModal, PackModal, RecruitModal } from './modals/CvModa
 import { VisionScreen } from './screens/Vision';
 import { JobHopModal, ReviewModal } from './modals/ReviewModal';
 import { LetterModal } from './modals/LetterModal';
-import { BoostModal, ConfirmBuyModal, EventToast, WelcomeModal } from './modals/OfficeModals';
+import { MailModal } from './modals/MailModal';
+import { BoostModal, ConfirmBuyModal, TapBoostModal, WelcomeModal } from './modals/OfficeModals';
 
 function Modals() {
   const modal = useGameStore((s) => s.modal);
@@ -25,6 +26,10 @@ function Modals() {
   switch (modal.type) {
     case 'boost':
       return <BoostModal />;
+    case 'tapBoost':
+      return <TapBoostModal />;
+    case 'mail':
+      return <MailModal bonus={modal.bonus} />;
     case 'confirmBuy':
       return <ConfirmBuyModal dept={modal.dept} tier={modal.tier} />;
     case 'review':
@@ -87,6 +92,11 @@ function useBackButton() {
         const st = useGameStore.getState();
         // Folders and packs being revealed must be collected with their own button.
         if (st.modal && (st.modal.type === 'pack' || st.modal.type === 'letter' || st.modal.type === 'shopFolder' || st.modal.type === 'attendanceReward')) return true;
+        if (st.adBusy) return true;
+        if (st.modal?.type === 'mail') {
+          void st.claimMail(false);
+          return true;
+        }
         if (st.modal) {
           st.openModal(null);
           return true;
@@ -107,7 +117,6 @@ function Game() {
   return (
     <div className={`app ${reduced ? 'reduce-motion' : ''}`}>
       <Screen />
-      <EventToast />
       <TabBar />
       <Modals />
       <Toasts />

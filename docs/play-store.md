@@ -6,13 +6,25 @@ App ID: `app.synergycorporatetycoon.game`. Privacy policy URL: https://patraionu
 
 | Question | Answer |
 |---|---|
-| Does your app collect or share any of the required user data types? | **No** |
+| Does your app collect or share any of the required user data types? | **Yes** (by the AdMob SDK) |
+| Data types, all both collected and shared | Approximate location; App interactions; Crash logs; Diagnostics; Device or other IDs |
+| Purposes | Advertising or marketing; Analytics; Fraud prevention, security and compliance |
+| Processed ephemerally / required | No / required (the user cannot turn collection off) |
+| Encrypted in transit | Yes |
+| Can users request deletion? | No (no accounts, we hold no data) |
 | Account creation | None |
-| Ads | **No** (`AdService` is a stub) |
-| Advertising ID | **No** |
+| Ads | **Yes** (AdMob banner and rewarded videos) |
+| Advertising ID | **Yes**: advertising or marketing, analytics, fraud prevention |
 | In-app purchases | None (`PurchaseService` is a stub; the paid items are hidden) |
 
-Before enabling AdMob, analytics or billing: update this form (approximate location, app interactions, crash logs, diagnostics, device IDs), the advertising ID declaration, the ads declaration and the privacy policy, and add the Google UMP consent message.
+Before enabling billing or our own analytics: update this form and the privacy policy.
+
+## AdMob
+
+- `ads.config.json` holds the real IDs: `androidAppId` (ca-app-pub-…~…), `bannerId` and `rewardedId` (ca-app-pub-…/…). They are not secret: they ship inside the app.
+- Only `npm run android:release` uses real ads, and it stops while an ID is missing. Every other build shows Google's test ads. Never tap your own real ads.
+- AdMob → Privacy & messaging: publish a European regulations (GDPR) message for this app. Without it, release builds show no ads.
+- Order for the first version with ads: publish the new privacy policy, update Ads, Advertising ID, Data safety and the description in Play Console, then upload the bundle.
 
 ## Random items
 
@@ -61,7 +73,7 @@ BUILD YOUR TEAM
 GET NOTICED
 • Turn work into Visibility, the only currency that matters
 • Grow your personal brand and run campaigns
-• Survive office events such as the reply-all storm
+• Catch the bonus emails before they fly away
 
 CLIMB, THEN CLIMB AGAIN
 • 200 years of career and 24 ranks
@@ -71,7 +83,7 @@ CLIMB, THEN CLIMB AGAIN
 PLAY YOUR WAY
 • The office keeps working while you are away
 • Tap to speed things up, or let your teams do it
-• No ads and no in-app purchases
+• Optional video ads for extra bonuses, and no in-app purchases
 • Plays offline, no account needed
 
 Disclaimer: no productivity was harmed in the making of this game.

@@ -38,30 +38,43 @@ export function isAutomated(state: GameState, dept: DeptId, tier: number): boole
   return !!cv && (cv.cards > 0 || cv.level > 1);
 }
 
-/** Tap combo multiplier of a role right now (1 when there is no combo). */
-export function comboMult(state: GameState, dept: DeptId, tier: number): number {
+/** The combo built by tapping, before TAP x10 (1 when there is no combo). */
+function comboBase(state: GameState, dept: DeptId, tier: number): number {
   const g = state.depts[dept].gens[tier];
   if (!g.combo || g.comboAt === undefined || state.time - g.comboAt > BALANCE.comboWindowMs) return 1;
   return g.combo;
+}
+
+/** x10 on every tap combo while TAP x10 runs. */
+export function tapBoost(state: GameState): number {
+  return state.time < state.tapBoostUntil ? BALANCE.tapBoostMult : 1;
+}
+
+/** Tap combo multiplier of a role right now (1 when there is no combo): x5 is x50 with TAP x10. */
+export function comboMult(state: GameState, dept: DeptId, tier: number): number {
+  const c = comboBase(state, dept, tier);
+  return c > 1 ? c * tapBoost(state) : 1;
 }
 
 /**
  * Effective cycle duration in seconds (tier is 0-based), including employee CV
  * levels when `state` is given. A tap combo divides a slow cycle (24 s at x5
  * is 4.8 s); a role already at the 1 s cycle gets the combo as output instead.
+ * TAP x10 always goes to the output: a cycle of milliseconds would lose most of it.
  */
 export function cycleSec(dept: DeptId, tier: number, mods: Mods, state?: GameState): number {
   const base = BALANCE.cycleSec[tier] / mods.speed[dept];
   if (!state) return base;
   const sec = cvCycle(state, dept, tier, base).sec;
-  return sec > BALANCE.fastCycleSec ? sec / comboMult(state, dept, tier) : sec;
+  return sec > BALANCE.fastCycleSec ? sec / comboBase(state, dept, tier) : sec;
 }
 
 /** Units produced per owned unit per cycle (work units for tier 0, lower-tier units otherwise). */
 export function outputPerUnit(state: GameState, dept: DeptId, tier: number, mods: Mods): number {
   const mgr = Math.pow(2, (state.cvs[cvId(dept, MANAGER)]?.level ?? 1) - 1);
   const cyc = cvCycle(state, dept, tier, BALANCE.cycleSec[tier] / mods.speed[dept]);
-  const amount = cyc.amount * (cyc.sec <= BALANCE.fastCycleSec ? comboMult(state, dept, tier) : 1);
+  const combo = comboBase(state, dept, tier);
+  const amount = cyc.amount * (cyc.sec <= BALANCE.fastCycleSec ? combo : 1) * (combo > 1 ? tapBoost(state) : 1);
   const boost = Math.pow(BALANCE.levelBoost, state.depts[dept].gens[tier].boosts ?? 0);
   return DEPARTMENTS[dept].tiers[tier].output * mods.prod[dept] * mgr * amount * productionAdvisorMult(state) * boost;
 }
@@ -218,7 +231,7 @@ export function tapGenerator(state: GameState, dept: DeptId, tier: number, mods:
     gen.progress = Math.min(gen.progress + BALANCE.tapSkipSec / cycleSec(dept, tier, mods, state), 1);
   }
   // Combo: taps less than a second apart add x0.2, up to x3 on the newest role (x4, x5... on older ones).
-  gen.combo = Math.min(comboMaxFor(state, dept, tier), comboMult(state, dept, tier) + BALANCE.comboStep);
+  gen.combo = Math.min(comboMaxFor(state, dept, tier), comboBase(state, dept, tier) + BALANCE.comboStep);
   gen.comboAt = state.time;
   state.stats.taps[dept] += 1;
   state.life.taps += 1;

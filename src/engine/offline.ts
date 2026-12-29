@@ -3,6 +3,7 @@ import { DEPARTMENTS, DEPT_IDS, TIER_COUNT, type DeptId } from '../content/depar
 import { D, Decimal, ZERO } from './decimal';
 import { computeMods, type Mods } from './modifiers';
 import { addVis, addWork, cycleSec, isAutomated, notePeaks, outputPerUnit } from './production';
+import { scheduleMail } from './mail';
 import { visPerSec } from './vision';
 import { isDeptUnlocked, perDept } from './state';
 import { deptCritMult, deptLuck } from './advisors';
@@ -90,11 +91,13 @@ export interface OfflineReport {
 export function applyOffline(state: GameState, elapsedMs: number): OfflineReport | null {
   const away = Math.max(0, elapsedMs) / 1000;
   if (away < 1) return null;
+  // A tap combo from the last second must not run for the whole time away.
+  for (const d of DEPT_IDS) for (const g of state.depts[d].gens) g.combo = undefined;
   const mods = computeMods(state);
   const capSec = mods.offlineCapHours * 3600;
   const credited = Math.min(away, capSec);
   const boostLeft = Math.max(0, (state.boostUntil - state.time) / 1000);
-  // Event buffs do not carry into the vacation; the boost does for its remaining time.
+  // Timed buffs do not count while away (their clock keeps running); the boost does for its remaining time.
   const baseMods = computeMods({ ...state, buffs: [], boostUntil: 0 });
   const boostFrac = Math.min(1, boostLeft / credited);
   const rateMult = mods.offlineMult * (1 + (BALANCE.boostMult - 1) * boostFrac);
@@ -106,8 +109,7 @@ export function applyOffline(state: GameState, elapsedMs: number): OfflineReport
 
   state.time += away * 1000;
   state.morale = 100;
-  state.event = null;
-  state.buffs = [];
-  state.nextEventAt = state.time + BALANCE.eventMinGapSec * 1000;
+  state.buffs = state.buffs.filter((b) => state.time < b.until);
+  scheduleMail(state);
   return { awaySec: away, creditedSec: credited, capped: away > capSec, produced, visGained: D(state.vis.sub(visBefore)) };
 }
