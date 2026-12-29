@@ -22,9 +22,9 @@ Fill in the details above. I tick the declarations and press Create.
 
 STEP 2. INTERNAL TESTING
 1. Testing > Internal testing > Create new release. Play App Signing: Google manages the app signing key.
-2. I upload: store\synergy-1.8.2-10802.aab
-3. Check that Play shows version 1.8.2, code 10802 and the package name above. Tell me about every error and warning.
-4. Release name: 1.8.2. Release notes:
+2. I upload: store\synergy-1.9.0-10900.aab
+3. Check that Play shows version 1.9.0, code 10900 and the package name above. Tell me about every error and warning.
+4. Release name: 1.9.0. Release notes:
 <en-US>
 First test version. Climb from Intern to CEO, and see what comes after.
 </en-US>
@@ -37,7 +37,7 @@ STEP 3. APP CONTENT
 - App access: all functionality is available without special access (no login).
 - Content rating: category Game, contact email above. It is a cartoon office comedy. No violence, blood, fear, sexual content, bad language, drugs, alcohol, tobacco, real or simulated gambling, user-generated content, chat, location sharing or digital purchases. It has random CV card folders, obtained only with currency earned in the game, never with real money. If a question asks about random items, tell me the exact wording before you answer. Show me the summary before submitting.
 - Target audience: 13-15, 16-17, 18 and over. Not under 13. If asked whether the store listing could unintentionally appeal to children, show me the question.
-- Data safety: Yes, the app collects and shares data, through the AdMob SDK only. Types, each both collected and shared: Approximate location; App interactions; Crash logs; Diagnostics; Device or other IDs. Purposes for each: Advertising or marketing; Analytics; Fraud prevention, security and compliance. Not processed ephemerally; collection is required. Encrypted in transit: Yes. No accounts; no way to request deletion, because we hold no data. Show me the summary before submitting.
+- Data safety: Yes, the app collects and shares data, through the AdMob and Firebase Analytics SDKs only. Types, each both collected and shared: Approximate location; App interactions; Crash logs; Diagnostics; Device or other IDs. Purposes for each: Advertising or marketing; Analytics; Fraud prevention, security and compliance. Not processed ephemerally; collection is required. Encrypted in transit: Yes. No accounts; no way to request deletion, because we hold no data. Show me the summary before submitting.
 - Advertising ID: Yes. Purposes: advertising or marketing, analytics, fraud prevention.
 - Government app: No. Financial features: none. Health features: none. News app: No.
 

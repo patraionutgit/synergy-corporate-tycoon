@@ -28,6 +28,7 @@ export function newRankStats(): RankStats {
     packsOpened: 0,
     genUpgrades: 0,
     insightsEarned: 0,
+    activeMs: 0,
     foldersOpened: 0,
   };
 }

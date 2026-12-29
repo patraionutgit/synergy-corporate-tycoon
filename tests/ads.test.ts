@@ -9,6 +9,7 @@ const fake = vi.hoisted(() => ({
 const emit = (name: string) => (fake.listeners[name] ?? []).slice().forEach((f) => f());
 
 vi.mock('../src/services/platform', () => ({ isNative: () => true }));
+vi.mock('../src/services/analytics', () => ({ applyAnalyticsConsent: async () => undefined }));
 vi.mock('@capacitor-community/admob', () => ({
   AdmobConsentStatus: { REQUIRED: 'REQUIRED', OBTAINED: 'OBTAINED', NOT_REQUIRED: 'NOT_REQUIRED' },
   BannerAdPluginEvents: { SizeChanged: 'size', FailedToLoad: 'bannerFailed' },

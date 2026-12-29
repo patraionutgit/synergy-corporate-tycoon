@@ -8,6 +8,7 @@ import {
   RewardAdPluginEvents,
 } from '@capacitor-community/admob';
 import config from '../../ads.config.json';
+import { applyAnalyticsConsent } from './analytics';
 import { isNative } from './platform';
 
 /**
@@ -60,7 +61,9 @@ async function askConsent(): Promise<boolean> {
     let info = await AdMob.requestConsentInfo();
     if (info.status === AdmobConsentStatus.REQUIRED && info.isConsentFormAvailable) info = await AdMob.showConsentForm();
     consentAsked = info.status === AdmobConsentStatus.OBTAINED;
-    return info.status === AdmobConsentStatus.OBTAINED || info.status === AdmobConsentStatus.NOT_REQUIRED;
+    const ok = consentAsked || info.status === AdmobConsentStatus.NOT_REQUIRED;
+    if (ok) void applyAnalyticsConsent(consentAsked);
+    return ok;
   } catch (e) {
     console.warn('Ad consent failed', e);
     return !LIVE; // the test account has no consent message

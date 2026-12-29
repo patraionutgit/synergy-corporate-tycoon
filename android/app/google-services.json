@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "426145460664",
+    "project_id": "synergy-corporate-tycoon",
+    "storage_bucket": "synergy-corporate-tycoon.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:426145460664:android:4965549752149e286a1f4d",
+        "android_client_info": {
+          "package_name": "app.synergycorporatetycoon.game"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAOxfygV6zuVcACcsC6XHe30kjkM8ylu3M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

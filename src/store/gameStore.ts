@@ -54,6 +54,7 @@ import { askNotificationPermission, clearReminders, scheduleReminders } from '..
 import { loadGame, saveGame, wipeSave } from '../services/persistence';
 import { playSfx } from '../services/sound';
 import { initAds, showRewarded } from '../services/ads';
+import { track, trackPlayer, yearSummary } from '../services/analytics';
 
 export type Screen = 'office' | 'vision' | 'coworkers' | 'okrs' | 'event' | 'shop' | 'settings';
 
@@ -181,12 +182,13 @@ export const useGameStore = create<Store>((set, get) => {
     set((s) => ({ rev: s.rev + 1 }));
   };
   /** Plays a rewarded ad; true only when it was watched to the end. */
-  const watchAd = async (): Promise<boolean> => {
+  const watchAd = async (placement: 'coffee_break' | 'tap_x10' | 'email'): Promise<boolean> => {
     if (get().adBusy) return false;
     set({ adBusy: true });
     adOpen = true;
     try {
       const res = await showRewarded();
+      track.bonusAd(g(), placement, res);
       catchUpAfterAd();
       if (res === 'failed') get().toast(t('ads.failed'));
       if (res === 'skipped') get().toast(t('ads.skipped'));
@@ -212,6 +214,7 @@ export const useGameStore = create<Store>((set, get) => {
     setScreen: (screen) => {
       fx('tap');
       set({ screen });
+      track.screen(screen);
     },
     setDept: (dept) => set({ dept }),
     setBuyAmount: (a) => set({ buyAmount: a }),
@@ -271,6 +274,7 @@ export const useGameStore = create<Store>((set, get) => {
     unlockTier: (dept, tier) => {
       const ok = unlockTier(g(), dept, tier);
       fx(ok ? 'promote' : 'error');
+      if (ok) track.roleUnlocked(g(), dept, tier);
       if (ok) void hapticLight(g().settings.haptics);
       commit();
     },
@@ -345,7 +349,10 @@ export const useGameStore = create<Store>((set, get) => {
       commit();
     },
     acceptPromotion: () => {
+      const summary = yearSummary(g());
       if (promote(g())) {
+        track.yearCompleted(summary);
+        trackPlayer(g());
         fx('promote');
         // CVs that start dropping this year are shown right away.
         const year = g().years;
@@ -356,7 +363,10 @@ export const useGameStore = create<Store>((set, get) => {
       commit();
     },
     doJobHop: () => {
+      const year = g().years;
       if (jobHop(g()) > 0) {
+        track.jobHop(year);
+        trackPlayer(g());
         fx('promote');
         set({ modal: null, screen: 'office', dept: 'kitchen' });
         void saveGame(g());
@@ -394,9 +404,10 @@ export const useGameStore = create<Store>((set, get) => {
       const modal = get().modal;
       if (modal?.type !== 'mail' || get().adBusy) return;
       // No ad, or closed early: the email stays open, so the plain bonus is still there.
-      if (ad && !(await watchAd())) return;
+      if (ad && !(await watchAd('email'))) return;
       const out: GameEvent[] = [];
       grantMail(g(), modal.bonus, ad, out);
+      track.emailClaimed(g(), modal.bonus, ad);
       handleEvents(out);
       fx(modal.bonus === 'stock' ? 'promote' : 'claim');
       commit();
@@ -404,7 +415,7 @@ export const useGameStore = create<Store>((set, get) => {
       get().closeModal();
     },
     coffeeBreak: async () => {
-      if (!canWatchBoostAd(g()) || !(await watchAd())) return;
+      if (!canWatchBoostAd(g()) || !(await watchAd('coffee_break'))) return;
       const s = g();
       s.boostUntil = Math.max(s.boostUntil, s.time) + boostAdGainMs(s);
       fx('promote');
@@ -413,7 +424,7 @@ export const useGameStore = create<Store>((set, get) => {
       get().closeModal();
     },
     startTapBoost: async () => {
-      if (g().time < g().tapBoostUntil || !(await watchAd())) return;
+      if (g().time < g().tapBoostUntil || !(await watchAd('tap_x10'))) return;
       const s = g();
       s.tapBoostUntil = s.time + BALANCE.tapBoostSec * 1000;
       fx('promote');
@@ -429,6 +440,7 @@ export const useGameStore = create<Store>((set, get) => {
     advanceTutorial: (to) => {
       const s = g();
       s.tutorialStep = to ?? s.tutorialStep + 1;
+      track.tutorialStep(s.tutorialStep, s.tutorialStep >= tList('hr.tutorial').length);
       commit();
     },
     resetSave: async () => {
@@ -511,6 +523,7 @@ function frame(now: number): void {
     // Emails only fly where the player can see and tap them, after the tutorial.
     if (steps && store.screen === 'office' && !store.modal && s.tutorialStep >= tList('hr.tutorial').length) stepMail(s);
     if (steps) {
+      s.stats.activeMs += steps * BALANCE.tickMs;
       s.lastWall = Date.now();
       if (lastMorale >= BALANCE.moraleLowThreshold && s.morale < BALANCE.moraleLowThreshold) {
         store.toast(t('hr.morale', { n: Math.round(s.morale) }));
@@ -588,6 +601,7 @@ export async function bootGame(): Promise<void> {
     // One question at a time: notifications first, then the ad consent message.
     if (state.settings.notifications) await askNotificationPermission().catch(() => undefined);
     await initAds();
+    trackPlayer(state);
   })();
   onAppStateChange((active) => {
     const st = useGameStore.getState().game;

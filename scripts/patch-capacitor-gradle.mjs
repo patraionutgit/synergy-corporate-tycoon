@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const roots = ['@capacitor', '@capacitor-community'].map((d) => join(process.cwd(), 'node_modules', d)).filter((d) => existsSync(d));
+const roots = ['@capacitor', '@capacitor-community', '@capacitor-firebase'].map((d) => join(process.cwd(), 'node_modules', d)).filter((d) => existsSync(d));
 if (!roots.length) process.exit(0);
 
 const files = [];

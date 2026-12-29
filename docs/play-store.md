@@ -6,7 +6,7 @@ App ID: `app.synergycorporatetycoon.game`. Privacy policy URL: https://patraionu
 
 | Question | Answer |
 |---|---|
-| Does your app collect or share any of the required user data types? | **Yes** (by the AdMob SDK) |
+| Does your app collect or share any of the required user data types? | **Yes** (AdMob and Firebase Analytics SDKs) |
 | Data types, all both collected and shared | Approximate location; App interactions; Crash logs; Diagnostics; Device or other IDs |
 | Purposes | Advertising or marketing; Analytics; Fraud prevention, security and compliance |
 | Processed ephemerally / required | No / required (the user cannot turn collection off) |
@@ -17,7 +17,7 @@ App ID: `app.synergycorporatetycoon.game`. Privacy policy URL: https://patraionu
 | Advertising ID | **Yes**: advertising or marketing, analytics, fraud prevention |
 | In-app purchases | None (`PurchaseService` is a stub; the paid items are hidden) |
 
-Before enabling billing or our own analytics: update this form and the privacy policy.
+Before enabling billing: update this form and the privacy policy.
 
 ## AdMob
 
@@ -25,6 +25,12 @@ Before enabling billing or our own analytics: update this form and the privacy p
 - Only `npm run android:release` uses real ads, and it stops while an ID is missing. Every other build shows Google's test ads. Never tap your own real ads.
 - AdMob → Privacy & messaging: publish a European regulations (GDPR) message for this app. Without it, release builds show no ads.
 - Order for the first version with ads: publish the new privacy policy, update Ads, Advertising ID, Data safety and the description in Play Console, then upload the bundle.
+
+## Analytics
+
+- Firebase project `synergy-corporate-tycoon`, `android/app/google-services.json`. Set up with `docs/firebase-prompt.md`; events and parameters are in `src/services/analytics.ts` and must keep the same names.
+- Only release builds send data. To check events in a test build: `SYNERGY_ANALYTICS=1 npm run android`, then `adb shell setprop log.tag.FA-SVC VERBOSE` and read logcat.
+- In the EEA, UK and Switzerland it stays off unless the player accepts purposes 1 and 9 in the consent message, so real player numbers are higher than the reports show.
 
 ## Random items
 

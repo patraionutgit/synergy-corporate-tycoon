@@ -77,6 +77,8 @@ export interface RankStats {
   genUpgrades: number;
   /** Insights collected this year (role levels, folders, attendance). */
   insightsEarned: number;
+  /** Time with the game open this year, in ms. */
+  activeMs: number;
   /** Folders opened this year (KPI, shop and attendance folders). */
   foldersOpened: number;
 }
