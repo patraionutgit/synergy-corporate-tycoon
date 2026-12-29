@@ -22,9 +22,9 @@ Fill in the details above. I tick the declarations and press Create.
 
 STEP 2. INTERNAL TESTING
 1. Testing > Internal testing > Create new release. Play App Signing: Google manages the app signing key.
-2. I upload: store\synergy-1.8.0-10800.aab
-3. Check that Play shows version 1.8.0, code 10800 and the package name above. Tell me about every error and warning.
-4. Release name: 1.8.0. Release notes:
+2. I upload: store\synergy-1.8.1-10801.aab
+3. Check that Play shows version 1.8.1, code 10801 and the package name above. Tell me about every error and warning.
+4. Release name: 1.8.1. Release notes:
 <en-US>
 First test version. Climb from Intern to CEO, and see what comes after.
 </en-US>
